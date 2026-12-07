@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+.bun/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Build Outputs
+dist/
+build/
+.turbo/
+.vite/
+.expo/
+*.tsbuildinfo
+
+# Logs & Runtime
+*.log
+npm-debug.log*
+logs/
+pids/
+*.pid
+
+# Local WhatsApp / Auth / Temp
+auth_info*/
+baileys_auth*/
+tmp/
+.cache/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

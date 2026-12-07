@@ -1,0 +1,86 @@
+# Terms of Service
+
+These Terms are a contract between [COMPANY NAME], a company registered in Nigeria (RC [NUMBER]) with its office at [ADDRESS] ("Venddly", "we", "us"), and the business or person who opens a Venddly account ("you", the "Merchant"). By ticking the box when you sign up, or by using Venddly, you agree to these Terms and to the other documents they refer to.
+
+## 1. What Venddly is
+
+Venddly is software that helps you sell on WhatsApp. It links to your own WhatsApp number as a companion device and uses artificial intelligence ("the AI") to answer your customers, show your products, create orders and send payment links. Venddly is not a bank, not a marketplace and not your agent in any sale. You sell your own goods and services and the sale is between you and your customer.
+
+## 2. Your account
+
+- You must be at least 18 and able to enter a contract. If you sign up for a business, you confirm you can bind it.
+- You must give correct information (business name, contact details, bank account) and keep it up to date.
+- You are responsible for everything done through your account and for keeping your login safe. Tell us at once if you think someone else has access.
+- We do not ask you for personal identity documents. We may ask for more information if the law or our payment partner requires it, and we may pause payouts until you give it.
+
+## 3. Linking your WhatsApp
+
+- You must have the right to use the WhatsApp number you link and to let Venddly act on it.
+- WhatsApp is run by Meta, not by us. Meta's rules can change and may limit or end your WhatsApp access. We cannot promise WhatsApp will stay available, and we are not responsible for Meta's decisions.
+- The AI only replies to customers. It is off until you choose to go live, and you can pause it at any time.
+- Venddly reads contact names and numbers so that personal chats can be protected. See the Privacy Policy and the contact sync consent in the Data Processing Terms.
+
+## 4. Your content and your products
+
+- You own your product details, photos, prices and messages. You give Venddly a limited licence to store and use them to run the service for you, including showing them to your customers through the AI.
+- You promise you have the right to sell what you list, that your descriptions are accurate, and that your goods and services are legal.
+- You are responsible for delivery, quality, refunds to customers and any consumer-law duties you owe your customers.
+
+## 5. The AI and its limits
+
+- The AI can make mistakes. It may give a wrong price, a wrong answer or misunderstand a customer.
+- You are responsible for the rules you set (for example discounts and order limits) and for checking its work using the tools we provide.
+- Take over a chat any time. We do not promise that the AI will always follow your instructions.
+- Do not rely on the AI for legal, medical or financial advice to your customers.
+
+## 6. Payments
+
+Customer payments are processed by Paystack. Money from sales is split by Paystack: your share goes to your bank account and our cut goes to us. The Payments Terms explain cuts, fees, payout timing, refunds and disputes and form part of these Terms.
+
+## 7. Plans, credits and fees
+
+You pay for Venddly through a monthly plan or credits as set out in the Credits and Subscription Terms. Prices are shown in the app before you pay and may change on notice.
+
+## 8. Rules of use
+
+You must follow the Acceptable Use Policy. We may suspend or end your access if you break it.
+
+## 9. Our rights
+
+- We own Venddly, its software, design, name and logo. You get a limited, personal licence to use it while you follow these Terms.
+- You may not copy it, reverse engineer it, resell it or use it to build a competing product.
+- We may update the service. If we make a material change that hurts you, we will tell you in advance in the app or by email.
+
+## 10. Availability
+
+We aim to keep Venddly running but we do not promise it will be error-free or always available. We may pause it for maintenance.
+
+## 11. Ending this agreement
+
+- You may cancel your plan in the app. Paid access continues until the end of the period you paid for. Unused credits expire as set out in the Credits and Subscription Terms.
+- We may suspend or end your account at once if you break these Terms, create risk for customers or us, or the law requires it. We will give you a reason where we can.
+- After the account ends we keep or delete data as set out in the Privacy Policy. Any money you owe us stays due.
+
+## 12. Liability
+
+To the extent the law allows: (a) we are not liable for lost sales, lost profit or indirect losses, or for what customers or Meta or Paystack do; (b) our total liability to you for any claim is limited to the fees you paid to us in the [3] months before the claim. Nothing in these Terms limits liability that cannot be limited by law.
+
+## 13. You protect us
+
+You will cover our reasonable losses if a customer, regulator or other third party makes a claim against us because of your goods or services, your content, or your breach of these Terms.
+
+## 14. Disputes and governing law
+
+These Terms are governed by the laws of the Federal Republic of Nigeria. We will try to settle a dispute by talking first. If that fails, [either side may refer it to mediation or arbitration in Lagos / the courts of Lagos State have exclusive jurisdiction].
+
+## 15. Changes to these Terms
+
+We may change these Terms. We will give at least [14] days' notice of material changes in the app or by email. If you keep using Venddly after that, you accept the change. If you do not agree, you can cancel before it starts.
+
+## 16. General
+
+These Terms and the documents they refer to are the whole agreement. If a part is found invalid, the rest still applies. We may assign this agreement as part of a sale of our business. You may not assign it without our written consent.
+
+## 17. Contact
+
+[COMPANY NAME], [ADDRESS], [SUPPORT EMAIL], [PHONE].

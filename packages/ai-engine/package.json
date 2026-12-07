@@ -1,0 +1,23 @@
+{
+  "name": "@venddly/ai-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "@google/generative-ai": "^0.24.1",
+    "@venddly/db": "workspace:*",
+    "@venddly/payments": "workspace:*",
+    "@venddly/shared": "workspace:*",
+    "groq-sdk": "^0.15.0"
+  }
+}

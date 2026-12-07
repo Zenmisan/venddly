@@ -1,0 +1,152 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/dm-sans";
+
+/*
+ * Venddly theme tokens from the "Vendly Design" Figma variables.
+ * Values mirror VENDDLY_COLORS in @venddly/shared (via src/theme/designTokens.ts) (tokens.test.ts fails if they drift).
+ * index.html picks the theme before first paint: saved choice, else the device setting, else dark.
+ */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --vd-bg-page: #10231F;
+  --vd-bg-surface: #182C28;
+  --vd-bg-subtle: #263B36;
+  --vd-border-default: #364A44;
+  --vd-text-primary: #FFFFFF;
+  --vd-text-secondary: #AEBFB8;
+  --vd-text-inverse: #10231F;
+  --vd-accent-default: #62DBAD;
+  --vd-accent-subtle: #20453B;
+  --vd-status-success: #9CE0AE;
+  --vd-status-success-subtle: #263B36;
+  --vd-status-warning: #F9CE86;
+  --vd-status-warning-subtle: #263B36;
+  --vd-status-danger: #FFA6A1;
+  --vd-status-danger-subtle: #263B36;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --vd-bg-page: #F7F7F1;
+  --vd-bg-surface: #FFFFFF;
+  --vd-bg-subtle: #ECEFE8;
+  --vd-border-default: #DAE2D9;
+  --vd-text-primary: #10231F;
+  --vd-text-secondary: #52635D;
+  --vd-text-inverse: #FFFFFF;
+  --vd-accent-default: #00664E;
+  --vd-accent-subtle: #DDF2E7;
+  --vd-status-success: #19613A;
+  --vd-status-success-subtle: #E0F2E4;
+  --vd-status-warning: #83510C;
+  --vd-status-warning-subtle: #FFF0D2;
+  --vd-status-danger: #AC302E;
+  --vd-status-danger-subtle: #FDE7E6;
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "DM Sans Variable", "Inter Variable", system-ui, sans-serif;
+
+  --color-canvas: var(--vd-bg-page);
+  --color-surface: var(--vd-bg-surface);
+  --color-subtle: var(--vd-bg-subtle);
+  --color-line: var(--vd-border-default);
+  --color-fg: var(--vd-text-primary);
+  --color-fg-secondary: var(--vd-text-secondary);
+  --color-fg-inverse: var(--vd-text-inverse);
+  --color-accent: var(--vd-accent-default);
+  --color-accent-fg: var(--vd-text-inverse);
+  --color-accent-subtle: var(--vd-accent-subtle);
+  --color-success: var(--vd-status-success);
+  --color-success-subtle: var(--vd-status-success-subtle);
+  --color-warning: var(--vd-status-warning);
+  --color-warning-subtle: var(--vd-status-warning-subtle);
+  --color-danger: var(--vd-status-danger);
+  --color-danger-subtle: var(--vd-status-danger-subtle);
+
+  --radius-md: 10px;
+  --radius-lg: 16px;
+}
+
+/* Figma text styles (Text/Display ... Text/Caption). */
+@utility type-display {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+}
+@utility type-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.25px;
+}
+@utility type-subtitle {
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: -0.25px;
+}
+@utility type-body {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+}
+@utility type-body-sm {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+}
+@utility type-label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+@utility type-caption {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+@utility type-button {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    background: var(--vd-bg-page);
+    color: var(--vd-text-primary);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 24px;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--vd-accent-default);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

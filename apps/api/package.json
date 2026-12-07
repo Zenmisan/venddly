@@ -1,0 +1,32 @@
+{
+  "name": "@venddly/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "dev": "bun --hot src/index.ts",
+    "start": "bun run src/index.ts"
+  },
+  "dependencies": {
+    "@fastify/compress": "^8.3.1",
+    "@fastify/cors": "^11.2.0",
+    "@fastify/helmet": "^13.0.2",
+    "@fastify/multipart": "^10.0.0",
+    "@fastify/websocket": "^11.1.0",
+    "@venddly/ai-engine": "workspace:*",
+    "@venddly/db": "workspace:*",
+    "@venddly/fleet": "workspace:*",
+    "@venddly/payments": "workspace:*",
+    "@venddly/shared": "workspace:*",
+    "@venddly/workers": "workspace:*",
+    "fastify": "^5.8.5",
+    "nodemailer": "^7.0.5",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "^7.0.1"
+  }
+}

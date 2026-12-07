@@ -1,0 +1,105 @@
+B. WhatsApp contact sync consent (shown to the merchant in onboarding).
+
+What we do: Venddly reads the names and phone numbers in your WhatsApp contacts.
+We do this so the AI never replies to family, friends and others you mark as personal, and
+so you can see who is a customer.
+
+What we do not do: we do not read or store the messages in chats you mark personal or
+put on the ignore list. We do not use your contacts to market to them or to share with
+others.
+
+Your choices: you can turn contact sync off at any time in Settings, and mark any contact
+as personal or ignored. If you skip contact sync, the AI may reply to anyone who messages
+you, and you will need to build a safe list instead.
+
+Your promise: you confirm you are allowed to share your contacts' names and numbers
+with Venddly for this purpose. LAWYER: decide whether contacts need to be told, and
+whether to treat the number list as data Venddly stores or only processes in memory.
+
+C. Sub-processors list (template).
+
+    Hosting and database: [PROVIDER], [COUNTRY]
+    AI model provider: [PROVIDER], [COUNTRY]
+    Payments: Paystack
+    Messaging link: WhatsApp / Meta
+    Email and SMS: [PROVIDER]
+    Error logging: [PROVIDER]
+
+
+8. In-App Consent Wording and Consent Log
+The exact words shown next to tick boxes and buttons in the app. Each acceptance is
+saved in the consent log.
+
+Sign-up screen
+
+    Tick box (required): "I agree to the Terms of Service, the Payments Terms, the
+    Acceptable Use Policy and the Privacy Policy." Each name opens the document.
+    Tick box (optional, off by default): "Send me tips and product updates by email."
+
+Contact sync screen
+
+
+
+
+                                                                                        Page 17 of 19
+   Button: "Sync contacts". Small text above it: "Venddly reads names and phone
+   numbers only, to protect personal chats. We never store messages from personal
+   chats."
+   Tick box (required before syncing): "I am allowed to share my contacts' names and
+   numbers with Venddly for this purpose."
+
+Go live screen
+
+   Text: "Once you go live, the AI replies to your customers. It can make mistakes. You
+   can pause it or take over any chat at any time."
+   Tick box (required): "I understand and want to go live."
+
+Bank account screen
+
+   Text: "Customers pay through Paystack. Your share goes straight to this account. Our
+   cut is [X]%, shown on every order."
+   Tick box (required): "This account is mine, and I agree to the Payments Terms,
+   including how refunds and chargebacks are recovered."
+
+Top-up screen (credits)
+
+   Text beside the Pay button: "Credits expire [90] days after purchase. They cannot be
+   withdrawn or transferred."
+   Tick box (required): "I understand credits expire."
+
+Plan screen (auto-renew)
+
+   Text: "Your card will be charged [PRICE] on [DATE] and every month until you cancel.
+   We remind you 3 days before."
+   Tick box (required): "I agree to be charged automatically." The manual renewal option
+   has no tick box.
+
+Faster payout screen
+
+   Text: "Get paid sooner for a fee of [FEE]. The fee is taken from the amount we pay
+   you."
+   Tick box (required): "I agree to the fee."
+
+Consent log: what to save for each acceptance
+
+   Who: merchant account ID and the person's name.
+   What: the document and its version number.
+   When: date and time in UTC.
+
+
+
+
+                                                                                     Page 18 of 19
+   How: the screen, the wording shown, and the button or box used.
+   Where from: IP address and device or browser.
+   Keep: for the length of the account plus [6] years. LAWYER: confirm retention and the
+   evidence rules for electronic acceptance.
+
+Re-acceptance. When a document changes materially, ask the merchant to accept the
+new version the next time they open the app. Keep the old record.
+
+
+
+
+                                                                                  Page 19 of 19
+

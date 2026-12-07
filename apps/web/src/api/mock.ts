@@ -1,0 +1,122 @@
+import type { FetchLike } from './client';
+import { inboxRoutes } from './mockInbox';
+import type { HomeResponse, MeResponse, PublicOrderResponse, StatusStripResponse } from './types';
+
+/**
+ * In-browser mock of docs/API_CONTRACT.md, used while apps/api (Track 2A) is being built.
+ * Enabled with VITE_API_MODE=mock (the default in dev). Data mirrors the UI/UX Plan wireframes.
+ */
+
+export const MOCK_STORE_ID = '0193f2a0-7c1e-7b3a-9e2f-1a2b3c4d5e6f';
+
+const now = () => new Date().toISOString();
+const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+
+const me: MeResponse = {
+  user: { id: 'neon_usr_mamacee', email: 'mamacee@example.com', name: 'Mama Cee' },
+  stores: [
+    { id: MOCK_STORE_ID, name: "Mama Cee's Fabrics", slug: 'mama-cee', role: 'OWNER', isLive: true, onboardingStep: 11 },
+  ],
+};
+
+const statusStrip: StatusStripResponse = {
+  whatsappStatus: 'CONNECTED',
+  aiLive: true,
+  aiOffReason: null,
+  planTier: 'STARTER',
+  usagePercent: 62,
+  creditsRemaining: 0,
+  inHeadroom: false,
+  pendingHandoffs: 3,
+  payoutVerified: false,
+};
+
+const home: HomeResponse = {
+  // Matches the Figma Home screen (node 27:2252).
+  todaySalesKobo: 48_500_00,
+  todayOrdersCount: 7,
+  needsYou: [
+    { type: 'HANDOFF', title: 'Chioma', detail: 'Asked for a discount on 2 bags', entityId: 'conv-chioma', createdAt: minutesAgo(5) },
+    { type: 'HANDOFF', title: 'Tunde', detail: 'Payment link not paid after 1 hour', entityId: 'conv-tunde', createdAt: minutesAgo(60) },
+    { type: 'HANDOFF', title: 'Ada', detail: 'Wants delivery to Abuja', entityId: 'conv-ada', createdAt: minutesAgo(90) },
+  ],
+  setupChecklist: [
+    { id: 'whatsapp', label: 'Link WhatsApp', done: true },
+    { id: 'products', label: 'Add your first products', done: true },
+    { id: 'payout', label: 'Add your bank account', done: false },
+    { id: 'ignore-list', label: 'Protect personal chats', done: false },
+    { id: 'go-live', label: 'Go live', done: false },
+  ],
+  recentChats: [
+    {
+      conversationId: 'conv-amaka',
+      customerName: 'Amaka',
+      lastMessagePreview: 'Thank you, I have paid',
+      stateLabel: 'Paid',
+      orderTotalKobo: 16_500_00,
+      updatedAt: minutesAgo(2),
+    },
+    {
+      conversationId: 'conv-chi',
+      customerName: 'Chi',
+      lastMessagePreview: 'Do you have size 12?',
+      stateLabel: 'Browsing',
+      orderTotalKobo: null,
+      updatedAt: minutesAgo(14),
+    },
+  ],
+  latestBriefing: {
+    summary: 'Yesterday you made ₦48,000 from 9 orders. Ankara Set is your best seller and is running low.',
+    createdAt: now(),
+  },
+};
+
+const publicOrder: PublicOrderResponse = {
+  orderNumber: '1042',
+  storeName: "Mama Cee's Fabrics",
+  status: 'PAID',
+  items: [{ name: 'Ankara Set', variantLabel: 'Size 12', quantity: 1, unitPriceKobo: 15_500_00 }],
+  subtotalKobo: 15_500_00,
+  deliveryFeeKobo: 1_000_00,
+  totalKobo: 16_500_00,
+  paidAt: minutesAgo(30),
+  deliveryAddress: '12 Admiralty Way, Lekki, Lagos',
+  soldByLabel: "Sold by Mama Cee's Fabrics · Payments processed by Paystack",
+};
+
+type Handler = (match: RegExpMatchArray, init: RequestInit, url: URL) => unknown;
+
+const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
+  ...inboxRoutes,
+  ['GET', /^\/api\/v1\/me$/, () => me],
+  ['GET', /^\/api\/v1\/stores\/[^/]+\/status-strip$/, () => statusStrip],
+  ['GET', /^\/api\/v1\/stores\/[^/]+\/home$/, () => home],
+  ['GET', /^\/api\/v1\/public\/orders\/[^/]+$/, () => publicOrder],
+  ['POST', /^\/api\/v1\/stores$/, () => ({ store: { id: MOCK_STORE_ID, name: me.stores[0]!.name, slug: me.stores[0]!.slug } })],
+  ['POST', /^\/api\/v1\/consents$/, () => ({ id: 'consent-mock', acceptedAtUtc: new Date().toISOString() })],
+  ['PATCH', /^\/api\/v1\/stores\/[^/]+\/onboarding$/, () => ({ onboardingStep: 3 })],
+];
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+export function createMockFetch(options: { latencyMs?: number } = {}): FetchLike {
+  const latency = options.latencyMs ?? 250;
+  return async (input, init = {}) => {
+    if (latency > 0) await new Promise((r) => setTimeout(r, latency));
+    const method = (init.method ?? 'GET').toUpperCase();
+    const url = new URL(input, 'http://mock.local');
+    for (const [m, pattern, handler] of routes) {
+      const match = url.pathname.match(pattern);
+      if (m === method && match) {
+        const out = handler(match, init, url) as { __status?: number } | undefined;
+        if (out && typeof out === 'object' && '__status' in out) {
+          const { __status, ...rest } = out;
+          return json(rest, __status);
+        }
+        return json(out);
+      }
+    }
+    return json({ error: { code: 'NOT_FOUND', message: 'We could not find that. Go back and try again.' } }, 404);
+  };
+}

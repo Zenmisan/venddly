@@ -1,0 +1,28 @@
+{
+  "name": "venddly",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "db:validate": "bun --cwd packages/db prisma validate",
+    "db:generate": "bun --cwd packages/db prisma generate",
+    "db:push": "bun --cwd packages/db prisma db push",
+    "db:migrate": "bun --cwd packages/db prisma migrate dev",
+    "db:seed": "bun run packages/db/prisma/seed.ts",
+    "dev": "bun --cwd apps/api dev",
+    "typecheck": "bun --cwd packages/shared typecheck && bun --cwd packages/db typecheck && bun --cwd packages/payments typecheck && bun --cwd packages/ai-engine typecheck && bun --cwd apps/workers typecheck && bun --cwd apps/fleet typecheck && bun --cwd apps/api typecheck",
+    "test": "bun test packages/shared/src packages/payments/src packages/ai-engine/src apps/api/src",
+    "infra:local:up": "docker compose -f infra/docker/docker-compose.local.yml up -d",
+    "infra:local:down": "docker compose -f infra/docker/docker-compose.local.yml down"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.8.2"
+  },
+  "engines": {
+    "bun": ">=1.1.0"
+  }
+}

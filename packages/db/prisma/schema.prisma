@@ -1,0 +1,713 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  extensions = [pgvector(map: "vector"), pg_trgm]
+}
+
+// ============================================================================
+// Enums
+// ============================================================================
+
+enum StoreRole {
+  OWNER
+  SALES_REP
+  INVENTORY_MANAGER
+}
+
+enum PlanTier {
+  FREE
+  STARTER
+  PRO
+  PAYG
+  ENTERPRISE
+}
+
+enum StoreRiskStage {
+  NEW
+  BUILDING
+  TRUSTED
+}
+
+enum ChatMode {
+  SMART_AUTO
+  STRICT_BUSINESS
+  DEDICATED_LINE
+}
+
+enum ConversationState {
+  NEW
+  AWAITING_INTENT
+  BUSINESS_ACTIVE
+  PERSONAL
+  PAUSED
+  HANDOFF
+  OPTED_OUT
+}
+
+enum MessageSender {
+  BUYER
+  AI
+  MERCHANT
+  SYSTEM
+}
+
+enum OrderStatus {
+  PENDING_APPROVAL
+  PENDING_PAYMENT
+  PAID
+  PROCESSING
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELED
+  REFUNDED
+  DISPUTED
+}
+
+enum RefundStatus {
+  PENDING
+  SUCCESSFUL
+  FAILED
+}
+
+enum DisputeStatus {
+  OPEN
+  EVIDENCE_SUBMITTED
+  WON
+  LOST
+}
+
+enum ConsentDocumentType {
+  TERMS_OF_SERVICE
+  PAYMENTS_TERMS
+  CREDITS_AND_SUBSCRIPTION_TERMS
+  PRIVACY_POLICY
+  ACCEPTABLE_USE_POLICY
+  CONTACT_SYNC_CONSENT
+  GO_LIVE_ACKNOWLEDGMENT
+  BANK_ACCOUNT_TERMS
+  CREDIT_EXPIRY_NOTICE
+  AUTO_RENEW_CONSENT
+}
+
+// ============================================================================
+// 1. User (Mirror of Neon Auth `neon_auth.user` in `public` schema)
+//    `id` has NO default: always explicitly copied from `neon_auth.user.id`.
+// ============================================================================
+
+model User {
+  id            String         @id
+  email         String         @unique
+  name          String?
+  phoneNumber    String?
+  avatarUrl      String?
+  marketingOptIn Boolean        @default(false)
+  createdAt      DateTime       @default(now()) @db.Timestamptz
+  updatedAt     DateTime       @updatedAt @db.Timestamptz
+
+  memberships   StoreMember[]
+  consentLogs   ConsentLog[]
+  notifications Notification[]
+  pushTokens    PushToken[]
+
+  @@map("users")
+}
+
+// ============================================================================
+// 2. Store & 3. StoreMember (RBAC)
+// ============================================================================
+
+model Store {
+  id                       String              @id @default(uuid(7))
+  name                     String
+  slug                     String              @unique
+  category                 String?
+  description              String?
+  aiName                   String?
+  aiTone                   String              @default("Friendly")
+  customGreeting           String?
+  buyerDisclosureText      String?
+  chatMode                 ChatMode            @default(SMART_AUTO)
+  manualPauseMinutes       Int                 @default(120)
+  awayMessageEnabled       Boolean             @default(false)
+  awayMessageText          String?
+  businessHoursJson        Json?
+  notificationPrefsJson    Json?
+  aiGuardrailsJson         Json?
+  portfolioUrls            String[]            @default([])
+  timezone                 String              @default("Africa/Lagos")
+  isLive                   Boolean             @default(false)
+  aiPausedManually         Boolean             @default(false)
+  onboardingStep           Int                 @default(1)
+
+  // Paystack Native Split / Subaccount (Zero Escrow)
+  paystackSubaccountCode   String?
+  payoutBankCode           String?
+  payoutBankName           String?
+  payoutAccountNumber      String?
+  payoutAccountName        String?
+  payoutVerified           Boolean             @default(false)
+  dvaAccountNumber         String?
+  dvaBankName              String?
+  dvaEnabled               Boolean             @default(false)
+
+  // 3-Stage New-Store Risk Controls & Post-Payout Debt Recovery
+  riskStage                StoreRiskStage      @default(NEW)
+  cleanOrdersCount         Int                 @default(0)
+  firstSaleAt              DateTime?           @db.Timestamptz
+  outstandingDebtKobo      Int                 @default(0)
+  platformCutBps           Int                 @default(350) // 3.50% placeholder (includes Paystack fee)
+
+  createdAt                DateTime            @default(now()) @db.Timestamptz
+  updatedAt                DateTime            @updatedAt @db.Timestamptz
+
+  members                  StoreMember[]
+  whatsappConnections      WhatsAppConnection[]
+  whatsappAuthKeys         WhatsAppAuthKey[]
+  syncedContacts           SyncedContact[]
+  ignoredContacts          IgnoredContact[]
+  products                 Product[]
+  deliveryZones            DeliveryZone[]
+  aiRules                  AiRule[]
+  customers                Customer[]
+  conversations            Conversation[]
+  orders                   Order[]
+  refunds                  Refund[]
+  disputes                 Dispute[]
+  subscription             Subscription?
+  creditLedgerEntries      CreditLedgerEntry[]
+  settlementRecords        SettlementRecord[]
+  invoices                 VenddlyInvoice[]
+  consentLogs              ConsentLog[]
+  notifications            Notification[]
+  advisorBriefings         AdvisorBriefing[]
+
+  @@map("stores")
+}
+
+model StoreMember {
+  id         String    @id @default(uuid(7))
+  storeId    String
+  store      Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       StoreRole @default(OWNER)
+  invitedBy  String?
+  acceptedAt DateTime? @db.Timestamptz
+  createdAt  DateTime  @default(now()) @db.Timestamptz
+
+  @@unique([storeId, userId])
+  @@index([userId])
+  @@map("store_members")
+}
+
+// ============================================================================
+// 4. WhatsAppConnection, 5. WhatsAppAuthKey, 6. SyncedContact, 7. IgnoredContact
+// ============================================================================
+
+model WhatsAppConnection {
+  id               String    @id @default(uuid(7))
+  storeId          String
+  store            Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  transport        String    @default("BAILEYS_V7") // BAILEYS_V7 | WHATSMEOW | META_CLOUD | TELEGRAM
+  phoneNumber      String?
+  displayName      String?
+  status           String    @default("DISCONNECTED") // DISCONNECTED | PAIRING | CONNECTED | LOGGED_OUT
+  qrCode           String?
+  pairingCode      String?
+  lastConnectedAt  DateTime? @db.Timestamptz
+  lastDisconnectAt DateTime? @db.Timestamptz
+  contactSyncDone  Boolean   @default(false)
+  createdAt        DateTime  @default(now()) @db.Timestamptz
+  updatedAt        DateTime  @updatedAt @db.Timestamptz
+
+  @@index([storeId])
+  @@map("whatsapp_connections")
+}
+
+model WhatsAppAuthKey {
+  id        String   @id @default(uuid(7))
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  keyId     String
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@unique([storeId, keyId])
+  @@index([storeId])
+  @@map("whatsapp_auth_keys")
+}
+
+// Names and phone/LID identifiers ONLY — personal chat messages are never stored.
+model SyncedContact {
+  id          String   @id @default(uuid(7))
+  storeId     String
+  store       Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  phoneNumber String?
+  whatsappLid String?
+  displayName String?
+  createdAt   DateTime @default(now()) @db.Timestamptz
+  updatedAt   DateTime @updatedAt @db.Timestamptz
+
+  @@unique([storeId, phoneNumber])
+  @@unique([storeId, whatsappLid])
+  @@index([storeId])
+  @@map("synced_contacts")
+}
+
+model IgnoredContact {
+  id          String   @id @default(uuid(7))
+  storeId     String
+  store       Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  phoneNumber String?
+  whatsappLid String?
+  displayName String?
+  source      String   @default("MANUAL") // ONBOARDING | INBOX | MANUAL | MOBILE_CONTACTS
+  createdAt   DateTime @default(now()) @db.Timestamptz
+
+  @@unique([storeId, phoneNumber])
+  @@unique([storeId, whatsappLid])
+  @@index([storeId])
+  @@map("ignored_contacts")
+}
+
+// ============================================================================
+// 8. Product, 9. ProductVariant, 10. DeliveryZone, 11. AiRule
+// ============================================================================
+
+model Product {
+  id                 String                       @id @default(uuid(7))
+  storeId            String
+  store              Store                        @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  name               String
+  description        String?
+  category           String?
+  priceKobo          Int
+  stock              Int                          @default(0)
+  reservedStock      Int                          @default(0)
+  soldCount          Int                          @default(0)
+  lowStockThreshold  Int                          @default(3)
+  isMadeToOrder      Boolean                      @default(false)
+  isActive           Boolean                      @default(true)
+  imageUrls          String[]                     @default([])
+  cancellationPolicy Json?
+  embedding          Unsupported("vector(512)")?
+  createdAt          DateTime                     @default(now()) @db.Timestamptz
+  updatedAt          DateTime                     @updatedAt @db.Timestamptz
+
+  variants           ProductVariant[]
+  cartItems          CartItem[]
+  orderItems         OrderItem[]
+
+  @@index([storeId, isActive])
+  @@map("products")
+}
+
+model ProductVariant {
+  id            String      @id @default(uuid(7))
+  productId     String
+  product       Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  label         String
+  sku           String?
+  priceKobo     Int
+  stock         Int         @default(0)
+  reservedStock Int         @default(0)
+  createdAt     DateTime    @default(now()) @db.Timestamptz
+  updatedAt     DateTime    @updatedAt @db.Timestamptz
+
+  cartItems     CartItem[]
+  orderItems    OrderItem[]
+
+  @@index([productId])
+  @@map("product_variants")
+}
+
+model DeliveryZone {
+  id                        String   @id @default(uuid(7))
+  storeId                   String
+  store                     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  name                      String
+  feeKobo                   Int
+  estimatedTimeText         String?
+  freeDeliveryThresholdKobo Int?
+  pickupAvailable           Boolean  @default(false)
+  createdAt                 DateTime @default(now()) @db.Timestamptz
+  updatedAt                 DateTime @updatedAt @db.Timestamptz
+
+  @@index([storeId])
+  @@map("delivery_zones")
+}
+
+model AiRule {
+  id              String   @id @default(uuid(7))
+  storeId         String
+  store           Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  triggerTopic    String
+  instruction     String
+  sourceMessageId String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now()) @db.Timestamptz
+  updatedAt       DateTime @updatedAt @db.Timestamptz
+
+  @@index([storeId, isActive])
+  @@map("ai_rules")
+}
+
+// ============================================================================
+// 12. Customer, 13. Conversation, 14. Message, 15. Cart, 16. CartItem
+// ============================================================================
+
+model Customer {
+  id            String         @id @default(uuid(7))
+  storeId       String
+  store         Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  phoneNumber   String?
+  whatsappLid   String?
+  name          String?
+  notes         String?
+  tags          String[]       @default([])
+  optedOut      Boolean        @default(false)
+  optedOutAt    DateTime?      @db.Timestamptz
+  createdAt     DateTime       @default(now()) @db.Timestamptz
+  updatedAt     DateTime       @updatedAt @db.Timestamptz
+
+  conversations Conversation[]
+  cart          Cart?
+  orders        Order[]
+
+  @@unique([storeId, phoneNumber])
+  @@unique([storeId, whatsappLid])
+  @@index([storeId])
+  @@map("customers")
+}
+
+model Conversation {
+  id              String            @id @default(uuid(7))
+  storeId         String
+  store           Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  customerId      String
+  customer        Customer          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  channel         String            @default("WHATSAPP") // WHATSAPP | TELEGRAM | SANDBOX
+  state           ConversationState @default(NEW)
+  rollingSummary  String?
+  aiPausedUntil   DateTime?         @db.Timestamptz
+  aiPausedReason  String?           // MANUAL_TAKEOVER | PHONE_REPLY | CREDIT_EXHAUSTED | HANDOFF
+  awayMsgSentAt   DateTime?         @db.Timestamptz
+  lastMessageAt   DateTime          @default(now()) @db.Timestamptz
+  createdAt       DateTime          @default(now()) @db.Timestamptz
+  updatedAt       DateTime          @updatedAt @db.Timestamptz
+
+  messages        Message[]
+
+  @@unique([storeId, customerId, channel])
+  @@index([storeId, lastMessageAt])
+  @@map("conversations")
+}
+
+model Message {
+  id             String        @id @default(uuid(7))
+  conversationId String
+  conversation   Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         MessageSender
+  content        String
+  mediaUrl       String?
+  mediaType      String?
+  whatsappMsgId  String?
+  feedback       String?       // UP | DOWN
+  createdAt      DateTime      @default(now()) @db.Timestamptz
+
+  @@index([conversationId, createdAt])
+  @@index([whatsappMsgId])
+  @@map("messages")
+}
+
+model Cart {
+  id         String     @id @default(uuid(7))
+  customerId String     @unique
+  customer   Customer   @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  updatedAt  DateTime   @updatedAt @db.Timestamptz
+  items      CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id        String          @id @default(uuid(7))
+  cartId    String
+  cart      Cart            @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId String?
+  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  quantity  Int
+
+  @@index([cartId])
+  @@map("cart_items")
+}
+
+// ============================================================================
+// 17. Order, 18. OrderItem, 19. SoftReservation, 20. Refund, 21. Dispute
+// ============================================================================
+
+model Order {
+  id                         String           @id @default(uuid(7))
+  orderNumber                String           @unique
+  trackingToken              String           @unique @default(uuid(7))
+  storeId                    String
+  store                      Store            @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  customerId                 String
+  customer                   Customer         @relation(fields: [customerId], references: [id])
+  status                     OrderStatus      @default(PENDING_PAYMENT)
+  subtotalKobo               Int
+  deliveryFeeKobo            Int              @default(0)
+  totalKobo                  Int
+  platformCutKobo            Int              @default(0)
+  merchantShareKobo          Int              @default(0)
+  paystackFeeKobo            Int              @default(0)
+  debtRecoveryKobo           Int              @default(0)
+  paystackReference          String?          @unique
+  paymentLink                String?
+  requiresApproval           Boolean          @default(false)
+  approvalReason             String?
+  deliveryAddress            String?
+  riderName                  String?
+  riderPhone                 String?
+  cancellationPolicySnapshot Json?
+  cancellationAgreedAt       DateTime?        @db.Timestamptz
+  paidAt                     DateTime?        @db.Timestamptz
+  deliveredAt                DateTime?        @db.Timestamptz
+  createdAt                  DateTime         @default(now()) @db.Timestamptz
+  updatedAt                  DateTime         @updatedAt @db.Timestamptz
+
+  items                      OrderItem[]
+  reservation                SoftReservation?
+  refunds                    Refund[]
+  disputes                   Dispute[]
+
+  @@index([storeId, status])
+  @@index([customerId])
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String          @id @default(uuid(7))
+  orderId   String
+  order     Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product         @relation(fields: [productId], references: [id])
+  variantId String?
+  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  name      String
+  quantity  Int
+  priceKobo Int
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model SoftReservation {
+  id        String   @id @default(uuid(7))
+  orderId   String   @unique
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @db.Timestamptz
+  released  Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  @@index([expiresAt, released])
+  @@map("soft_reservations")
+}
+
+model Refund {
+  id                String       @id @default(uuid(7))
+  storeId           String
+  store             Store        @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  orderId           String
+  order             Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amountKobo        Int
+  status            RefundStatus @default(PENDING)
+  isPostPayout      Boolean      @default(false)
+  debtCreatedKobo   Int          @default(0)
+  paystackRefundId  String?
+  refundReference   String       @unique
+  reason            String?
+  createdAt         DateTime     @default(now()) @db.Timestamptz
+  updatedAt         DateTime     @updatedAt @db.Timestamptz
+
+  @@index([storeId])
+  @@index([orderId])
+  @@map("refunds")
+}
+
+model Dispute {
+  id                String        @id @default(uuid(7))
+  storeId           String
+  store             Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  orderId           String
+  order             Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  paystackDisputeId String?       @unique
+  amountKobo        Int
+  reason            String?
+  status            DisputeStatus @default(OPEN)
+  evidenceUrls      String[]      @default([])
+  respondBy         DateTime?     @db.Timestamptz
+  resolvedAt        DateTime?     @db.Timestamptz
+  createdAt         DateTime      @default(now()) @db.Timestamptz
+  updatedAt         DateTime      @updatedAt @db.Timestamptz
+
+  @@index([storeId, status])
+  @@map("disputes")
+}
+
+// ============================================================================
+// 22. Subscription, 23. CreditLedgerEntry, 24. SettlementRecord, 25. VenddlyInvoice
+// ============================================================================
+
+model Subscription {
+  id                      String    @id @default(uuid(7))
+  storeId                 String    @unique
+  store                   Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  tier                    PlanTier  @default(FREE)
+  status                  String    @default("ACTIVE") // TRIALING | ACTIVE | PAST_DUE | CANCELED
+  autoRenew               Boolean   @default(true)
+  cancelAtPeriodEnd       Boolean   @default(false)
+  paystackCustomerCode    String?
+  paystackAuthCode        String?
+  monthlyAllowanceUsed    Int       @default(0)
+  borrowedHeadroomUsed    Int       @default(0)
+  nextCycleOverageDeduct  Int       @default(0)
+  trialEndsAt             DateTime? @db.Timestamptz
+  currentPeriodStart      DateTime  @default(now()) @db.Timestamptz
+  currentPeriodEnd        DateTime? @db.Timestamptz
+  renewalReminderSentAt   DateTime? @db.Timestamptz
+  createdAt               DateTime  @default(now()) @db.Timestamptz
+  updatedAt               DateTime  @updatedAt @db.Timestamptz
+
+  @@map("subscriptions")
+}
+
+// Append-only closed-loop AI credit ledger (not cash, non-withdrawable, non-transferable).
+model CreditLedgerEntry {
+  id               String    @id @default(uuid(7))
+  storeId          String
+  store            Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  deltaCredits     Int       // positive on top-up/bonus, negative on usage/expiry
+  remainingCredits Int       @default(0) // tracks unspent portion of a credit batch for FIFO expiry
+  reason           String    // TOPUP | BONUS | AI_CONVERSATION | VOICE_TRANSCRIPTION | EXPIRY
+  referenceId      String?   @unique
+  expiresAt        DateTime? @db.Timestamptz
+  reminder30dSent  Boolean   @default(false)
+  reminder7dSent   Boolean   @default(false)
+  reminder1dSent   Boolean   @default(false)
+  createdAt        DateTime  @default(now()) @db.Timestamptz
+
+  @@index([storeId, expiresAt])
+  @@map("credit_ledger_entries")
+}
+
+// Read-only mirror of Paystack direct settlements to the merchant's bank account.
+model SettlementRecord {
+  id                   String    @id @default(uuid(7))
+  storeId              String
+  store                Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  paystackSettlementId String?   @unique
+  totalOrdersCount     Int       @default(0)
+  grossSalesKobo       Int
+  platformFeeKobo      Int
+  netSettledKobo       Int
+  status               String    @default("PENDING") // PENDING | SETTLED | FAILED
+  settledAt            DateTime? @db.Timestamptz
+  createdAt            DateTime  @default(now()) @db.Timestamptz
+
+  @@index([storeId, createdAt])
+  @@map("settlement_records")
+}
+
+// Venddly's own tax invoices for subscriptions & credit top-ups (never buyer sales).
+model VenddlyInvoice {
+  id                String   @id @default(uuid(7))
+  invoiceNumber     String   @unique
+  storeId           String
+  store             Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  type              String   // SUBSCRIPTION | CREDIT_TOPUP | PLATFORM_COMMISSION
+  subtotalKobo      Int
+  vatKobo           Int      @default(0)
+  totalKobo         Int
+  paystackReference String?  @unique
+  status            String   @default("PAID")
+  issuedAt          DateTime @default(now()) @db.Timestamptz
+
+  @@index([storeId, issuedAt])
+  @@map("venddly_invoices")
+}
+
+// ============================================================================
+// 26. ConsentLog (Append-only, 6-year retention), 27. Notification,
+// 28. PushToken, 29. AdvisorBriefing
+// ============================================================================
+
+model ConsentLog {
+  id              String              @id @default(uuid(7))
+  userId          String
+  user            User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  storeId         String?
+  store           Store?              @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  personName      String
+  documentType    ConsentDocumentType
+  documentVersion String              @default("1.0")
+  screenName      String
+  wordingShown    String
+  ipAddress       String?
+  userAgent       String?
+  acceptedAtUtc   DateTime            @default(now()) @db.Timestamptz
+
+  @@index([userId, documentType])
+  @@index([storeId, documentType])
+  @@map("consent_logs")
+}
+
+model Notification {
+  id        String    @id @default(uuid(7))
+  storeId   String
+  store     Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  type      String    // NEW_ORDER | HANDOFF | LOW_STOCK | WA_DISCONNECTED | CREDIT_EXPIRY | DISPUTE
+  title     String
+  body      String
+  dataJson  Json?
+  readAt    DateTime? @db.Timestamptz
+  createdAt DateTime  @default(now()) @db.Timestamptz
+
+  @@index([storeId, createdAt])
+  @@map("notifications")
+}
+
+model PushToken {
+  id        String   @id @default(uuid(7))
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  platform  String   // IOS | ANDROID | WEB
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@index([userId])
+  @@map("push_tokens")
+}
+
+model AdvisorBriefing {
+  id           String   @id @default(uuid(7))
+  storeId      String
+  store        Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  date         DateTime @db.Date
+  briefingText String
+  dataSnapshot Json
+  generatedAt  DateTime @default(now()) @db.Timestamptz
+
+  @@unique([storeId, date])
+  @@map("advisor_briefings")
+}
