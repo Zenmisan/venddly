@@ -155,14 +155,17 @@ export function MerchantLayout() {
   const handoffs = strip?.pendingHandoffs ?? 0;
   const tabs = visibleNavItems(PHONE_TABS, role);
   // Chat screens take the whole phone screen (Figma "Chat · You're replying"): no app header or tabs.
-  const phoneFullScreen = useMatches().some((m) => (m.handle as { phoneFullScreen?: boolean } | undefined)?.phoneFullScreen);
+  const matches = useMatches();
+  const phoneFullScreen = matches.some((m) => (m.handle as { phoneFullScreen?: boolean } | undefined)?.phoneFullScreen);
+  // Full-bleed pages (VendorMind's Conversations): no padding, fill the window height.
+  const bleed = matches.some((m) => (m.handle as { bleed?: boolean } | undefined)?.bleed);
 
   return (
     <div className="vd-app">
       <Sidebar role={role} handoffs={handoffs} />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className={cn('flex min-w-0 flex-1 flex-col', bleed && 'vd-col-bleed')}>
         {/* Phone header: logo, plan, notifications, then the status strip. */}
-        <header className={cn('vd-phone-header', phoneFullScreen && 'max-lg:hidden')}>
+        <header className={cn('vd-phone-header', phoneFullScreen && 'vd-phone-header-off')}>
           <div className="flex items-center gap-2 px-4 py-3">
             <span className="flex flex-1 items-center gap-2">
               <img src={markUrl} alt="" style={{ width: 30, height: 20, objectFit: 'contain' }} />
@@ -174,7 +177,7 @@ export function MerchantLayout() {
           <StatusStrip />
         </header>
         <DesktopTopBar />
-        <main className={cn('vd-main flex w-full flex-1 flex-col gap-4 lg:gap-6', phoneFullScreen && 'vd-main-full')}>
+        <main className={cn('vd-main flex w-full flex-1 flex-col gap-4 lg:gap-6', phoneFullScreen && 'vd-main-full', bleed && 'vd-main-bleed')}>
           {!phoneFullScreen ? <GlobalBanner /> : <div className="max-lg:hidden"><GlobalBanner /></div>}
           <div className={phoneFullScreen ? 'max-lg:px-4 max-lg:pt-3 empty:hidden' : 'empty:hidden'}>
             <OfflineBanner />

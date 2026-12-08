@@ -116,8 +116,8 @@ export const routes: RouteObject[] = [
         element: <MerchantApp />,
         children: [
           { index: true, element: <HomePage /> },
-          { path: 'inbox', element: <InboxPage /> },
-          { path: 'inbox/:conversationId', element: <InboxPage />, handle: { phoneFullScreen: true } },
+          { path: 'inbox', element: <InboxPage />, handle: { bleed: true } },
+          { path: 'inbox/:conversationId', element: <InboxPage />, handle: { phoneFullScreen: true, bleed: true } },
           { path: 'inbox/:conversationId/options', element: <ChatOptionsPage />, handle: { phoneFullScreen: true } },
           { path: 'catalog', element: <CatalogPage /> },
           { path: 'catalog/new', element: <ProductFormPage />, handle: { phoneFullScreen: true } },
