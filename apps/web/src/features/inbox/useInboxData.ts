@@ -11,6 +11,7 @@ import {
   setTakeover,
 } from '../../api/inbox';
 import { queryKeys } from '../../api/endpoints';
+import { notificationKeys } from '../../api/notifications';
 import { useActiveStore } from '../../state/StoreContext';
 
 export function useConversations(filter: string, q: string) {
@@ -74,6 +75,7 @@ export function useInboxSocket() {
       ws.onmessage = (e) => {
         try {
           const env = JSON.parse(String(e.data)) as { event?: string };
+          if (env.event === 'notification.new') void qc.invalidateQueries({ queryKey: notificationKeys.list(store.id) });
           if (env.event && INBOX_EVENTS.has(env.event)) {
             void qc.invalidateQueries({ queryKey: inboxKeys.all(store.id) });
             void qc.invalidateQueries({ queryKey: queryKeys.statusStrip(store.id) });

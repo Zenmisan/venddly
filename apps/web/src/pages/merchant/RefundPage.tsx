@@ -81,7 +81,7 @@ export function RefundPage() {
         <Button variant="danger" className="w-full lg:w-auto lg:min-w-40" loading={actions.refund.isPending} onClick={() => void submit()}>
           Refund customer
         </Button>
-        <Link to={back} className="type-button flex min-h-12 items-center justify-center px-6 text-accent">
+        <Link to={back} className="type-button flex min-h-12 items-center justify-center px-6 text-link">
           Cancel
         </Link>
       </footer>

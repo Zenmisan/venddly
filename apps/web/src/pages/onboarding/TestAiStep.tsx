@@ -31,7 +31,7 @@ export function TestAiStep({ ctx }: { ctx: StepContext }) {
       primary={{ label: 'Continue to launch review', to: ctx.nextPath }}
       secondary={{ label: 'Change AI settings', to: stepPath('ai-personality') }}
     >
-      <p className="type-label text-accent">Practice only · No messages are sent</p>
+      <p className="type-label text-link">Practice only · No messages are sent</p>
       <div className="flex flex-col gap-4" aria-live="polite">
         {lines.map((l, i) => (
           <ChatBubble key={i} sender={l.sender} label={l.sender === 'ai' ? draft.aiName || undefined : undefined}>

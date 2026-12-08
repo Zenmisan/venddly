@@ -59,7 +59,7 @@ export function ProtectChatsStep({ ctx }: { ctx: StepContext }) {
       </NoteCard>
       <p className="type-body-sm text-fg-secondary">
         {CONSENTS.contactSync.note}{' '}
-        <Link to={legalPath('data-processing')} target="_blank" rel="noopener" className="text-accent underline underline-offset-2">
+        <Link to={legalPath('data-processing')} target="_blank" rel="noopener" className="text-link underline underline-offset-2">
           How contact sync works
         </Link>
       </p>

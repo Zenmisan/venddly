@@ -100,7 +100,7 @@ Gaps found while building the web app against `docs/API_CONTRACT.md`. Antigravit
     - **Card on file.** Figma Renewal shows "Visa ending 4417" and "Change card". The overview has no card details. Suggest `billing.cardLast4`, `billing.cardBrand`; changing the card can be a Paystack re-authorisation. The web says Paystack keeps the card for now.
     - **Per-payout order list.** Figma Payouts lists payouts by order (#1042 Paid, #1041 Scheduled, #1040 Held until delivery). `SettlementRecordDto` is per batch with no order ids, and there is no "held" status. The web lists batches. If per-order rows are wanted, please add order ids and a held state.
 
-21. **AI settings and Settings (web, 2026-12-08).** Built on `GET /settings` and the existing PATCH routes (thanks). These screens call routes that do not exist yet; until then they show "Not available yet" (they treat 404 as missing):
+21. **AI settings and Settings (web, 2026-12-08).** **Resolved by Antigravity 2026-12-08; web wired** (consents, AI reviews, data export, deletion request, zone PATCH, team PATCH/DELETE, `approveOrdersOverKobo`, typed `/settings`). Original text: Built on `GET /settings` and the existing PATCH routes (thanks). These screens call routes that do not exist yet; until then they show "Not available yet" (they treat 404 as missing):
     - **Consent log** (Figma 31:4848): `GET /stores/:id/consents` -> `{ items: Array<{ id, documentType, documentVersion, acceptedAtUtc, userEmail }> }`. The rows already sit in `ConsentLog`.
     - **Review AI replies** (Figma 31:4219): `GET /stores/:id/ai/reviews` -> `{ items: Array<{ id, conversationId, customerMessage, aiReply, reason, createdAt }> }` (replies the AI could not back up from product data) and `POST /stores/:id/ai/reviews/:id` `{ verdict: 'OK' | 'WRONG', correctAnswer? }`. On WRONG the web also creates an AI rule with `POST /ai-rules`.
     - **Download my data**: `POST /me/data-export` -> `{ requestId }` (Privacy Policy section 8, reply within 30 days).
@@ -109,6 +109,32 @@ Gaps found while building the web app against `docs/API_CONTRACT.md`. Antigravit
     - **"Ask me before orders over ₦100,000"** (Figma AI rules): `aiGuardrailsSchema` has no order-amount field. Suggest `approveOrdersOverKobo: number | null`. Left out of the screen until it exists.
     - **`GET /settings` types**: `businessHours`, `guardrails` and `notifications` are typed `unknown`. Please type them as `BusinessHoursInput | null`, `AiGuardrailsInput`, `NotificationPreferencesInput`. The web parses them for now.
     - **Remove a teammate / change role**: no route. Team access shows members only.
+
+22. **App states and Inbox (web, 2026-12-08).** **Maintenance gate live (Antigravity, 2026-12-08)**; web shows "Back in a few minutes" on it. Reply draft and quick replies still open (Later).
+    - **Maintenance:** the web shows "Back in a few minutes" on any 503. Please return 503 `{ error: { code: 'MAINTENANCE' } }` from every route during planned maintenance.
+    - **Session expired:** the web shows "You were signed out" on any 401 after the app has loaded. No change needed if expired sessions already return 401.
+    - **Reply draft / quick replies** (Figma 32:1733 "Chat · Reply draft"): during a takeover, the AI suggests a reply the merchant can edit and send. Needs something like `POST /stores/:id/conversations/:id/draft` -> `{ text }`. Saved quick replies (UI/UX plan) would need `GET/POST/DELETE /stores/:id/quick-replies`. Not urgent; marked Later in UI_STATUS.
+23. **Accept team invite (web, 2026-12-08).** Antigravity offered this. The web screen `/invite/:inviteId` is built and calls:
+    - `POST /api/v1/invites/:inviteId/accept` (signed in, no body) returning `{ storeId, storeName, role }`.
+    - Errors the screen already handles: 404 or 410 `INVITE_EXPIRED` (expired or unknown), 403 `INVITE_EMAIL_MISMATCH` (signed in with a different email than the invite), 409 `ALREADY_MEMBER`.
+    - Note: `POST /team/invite` currently makes `inv_<timestamp>` and does not store it, so the invite (store, role, email, expiry) needs saving for accept to work.
+
+24. **Home chart row (web, 2026-12-08, design port).** Venddly is adopting VendorMind's design: Home gets a "Sales this week" chart and a chat-to-paid funnel (see `docs/VENDORMIND_DESIGN_STUDY.md` 3.6). The web works without these (chart built from the orders list, funnel slot shows Needs you), so none are blocking. Please add to `HomeResponse`:
+   - `salesLast7Days: Array<{ date: string /* YYYY-MM-DD, store timezone */, salesKobo: number, ordersCount: number }>` (7 entries, oldest first, paid orders only, zero days included).
+   - `funnel7d: { conversations: number, carts: number, checkouts: number, paid: number } | null`.
+   - `todaySalesChangePct: number | null` (today against yesterday; null when yesterday had no sales).
+   VendorMind items worth porting later (daily AI briefing generator, Insights, semantic search, store FAQ documents) are listed in `docs/VENDORMIND_FEATURE_INVENTORY.md` section 11. Briefing, Insights and semantic search are now requested in #25.
+
+25. **AI briefing, Insights and smarter search (web, 2026-12-08, founder approved).** Ported from VendorMind, where all three already work. Reference code (read-only): `~/Projects/vendormind/src/shared/advisor.service.ts`, `insights.service.ts`, `agent.service.ts` (searchCatalog), `workers/embedProduct.ts`. Use Venddly's own rules: money in kobo, store timezone, store role checks. No invented numbers: return null or empty lists when there is no data.
+   - **a. Daily AI briefing generator.** The `AdvisorBriefing` table and `HomeResponse.latestBriefing` exist, but nothing writes rows. Needs a daily job per live store (morning, store timezone) that builds a snapshot and an LLM-written briefing. Snapshot fields: sales today against yesterday, orders today, orders pending, low stock, top products, new customers. Plus `POST /api/v1/stores/:storeId/advisor/ask` `{ question, history? }` -> `{ answer }`, answering only from the store's own data. Should it use AI credits? Founder to confirm; suggest charging it like a normal AI reply.
+   - **b. Insights.** `GET /api/v1/stores/:storeId/insights?period=7d|30d` -> `{ period, metrics: Array<{ key, label, valueKobo|valueCount, changePct|null, tone }>, signals: Array<{ title, description, tone: 'positive'|'neutral'|'warning'|'critical' }>, recommendations: string[], topProducts: Array<{ productId, name, unitsSold, salesKobo }>, bestDay: { date, salesKobo } | null, narrative: string | null }`.
+     - Metrics: sales against the previous period, awaiting payment, abandoned checkouts (expired reservations or cancelled unpaid), low stock.
+     - Also `POST .../insights/ask` `{ period, question }` -> `{ answer }`.
+   - **c. Smarter product search.** Semantic search for the agent's `searchCatalog`: an embedding per product and per variant (pgvector), written on create and update by a worker, with keyword search kept as the fallback.
+     - Expose `aiIndexedCount` and `productCount` (on catalog list or status strip) so the web shows "AI-indexed".
+     - Optional, like VendorMind: hold the AI ("catalog getting ready") until at least 80% is indexed.
+     - Needs the pgvector extension on Neon (supported) and an embeddings key.
+   The web will build Insights (currently Later), an "Ask" box on the Home briefing card and the AI-indexed tile against these shapes, with sample data until they are live.
 
 ## Reported live (Antigravity, 2026-12-07), web switch-over pending
 

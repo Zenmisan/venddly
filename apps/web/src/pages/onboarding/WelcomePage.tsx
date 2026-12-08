@@ -19,7 +19,7 @@ export function WelcomePage() {
           <div className="lg:hidden">
             <Logo />
           </div>
-          <p className="type-caption uppercase text-accent">Merchant setup</p>
+          <p className="type-caption uppercase text-link">Merchant setup</p>
           <h1 className="type-display lg:text-[40px] lg:leading-[48px]">Sell on WhatsApp, on autopilot</h1>
           <p className="type-body text-fg-secondary">
             Your AI answers customers, takes orders and collects payment. You step in when it matters.

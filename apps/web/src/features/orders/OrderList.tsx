@@ -29,7 +29,7 @@ export function OrderFilterChips() {
           type="button"
           aria-pressed={f.id === filter.id}
           onClick={() => filter.set(f.id)}
-          className={cn('type-caption rounded-full px-2 py-1', f.id === filter.id ? 'bg-accent-subtle text-accent' : 'bg-subtle text-fg-secondary')}
+          className={cn('type-caption rounded-full px-2 py-1', f.id === filter.id ? 'bg-accent-subtle text-link' : 'bg-subtle text-fg-secondary')}
         >
           {f.label}
         </button>
@@ -127,7 +127,7 @@ function NoOrders() {
   return (
     <div className="flex flex-col items-start gap-3 rounded-lg border border-line bg-surface p-6">
       <div className="flex items-center gap-2">
-        <span className="flex size-10 items-center justify-center rounded-md bg-accent-subtle text-accent">
+        <span className="flex size-10 items-center justify-center rounded-md bg-accent-subtle text-link">
           <ReceiptText className="size-5" strokeWidth={1.5} aria-hidden />
         </span>
         <Badge tone="accent">WhatsApp orders</Badge>

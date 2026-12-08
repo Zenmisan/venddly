@@ -7,6 +7,7 @@ import { PublicLayout } from './layouts/PublicLayout';
 import { HomePage } from './pages/merchant/HomePage';
 import { MorePage } from './pages/merchant/MorePage';
 import { LoginPage } from './pages/LoginPage';
+import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from './pages/auth/AuthPages';
 import { ChatOptionsPage } from './pages/merchant/ChatOptionsPage';
 import { InboxPage } from './pages/merchant/InboxPage';
 import { CancellationPolicyPage } from './pages/merchant/CancellationPolicyPage';
@@ -19,6 +20,8 @@ import { ProductDetailPage } from './pages/merchant/ProductDetailPage';
 import { ProductFormPage } from './pages/merchant/ProductFormPage';
 import { OrdersPage } from './pages/merchant/OrdersPage';
 import { RefundPage } from './pages/merchant/RefundPage';
+import { AccountPage } from './pages/merchant/settings/AccountPage';
+import { NotificationCenterPage } from './pages/merchant/NotificationsPage';
 import { BankTransferPage, MoneyOwedPage, PayoutAccountPage, PayoutsPage, SettlementsPage, StoreLevelPage } from './pages/merchant/money/MoneyPages';
 import { PlanPage } from './pages/merchant/money/PlanPage';
 import { AiSettingsPage, AwayMessagePage, ChatModePage, HoursPage, PersonalityPage, ReviewRepliesPage, RulesPage } from './pages/merchant/settings/AiPages';
@@ -34,6 +37,13 @@ import {
 } from './pages/merchant/settings/StorePages';
 import { CancelPlanPage, ChoosePlanPage, CreditHistoryPage, InvoicesPage, RenewalPage, TopUpPage } from './pages/merchant/money/PlanSubPages';
 import { LegalPage } from './pages/public/LegalPage';
+import { FeaturesPage, HowItWorksPage } from './pages/public/MarketingPages';
+import { LandingPage } from './pages/public/VmLandingPage';
+import { PricingPage } from './pages/public/PricingPage';
+import { DemoPage } from './pages/DemoPage';
+import { ComponentGallery } from './pages/dev/ComponentGallery';
+import { ContactPage } from './pages/public/ContactPage';
+import { AcceptInvitePage } from './pages/auth/AcceptInvitePage';
 import { NotFoundPage, RouteErrorPage } from './pages/NotFoundPage';
 import { WelcomePage } from './pages/onboarding/WelcomePage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
@@ -61,30 +71,34 @@ export const routes: RouteObject[] = [
   {
     errorElement: <RouteErrorPage />,
     children: [
+      // Landing: VendorMind's landing (own nav and footer), rebranded.
+      { index: true, element: <LandingPage /> },
       // Public marketing site (P0 core four, P1 rest)
       {
         element: <PublicLayout />,
         children: [
-          { index: true, element: <PlaceholderPage title="Venddly" /> },
-          placeholder('features', 'Features'),
-          placeholder('how-it-works', 'How it works'),
-          placeholder('pricing', 'Pricing'),
+          { path: 'features', element: <FeaturesPage /> },
+          { path: 'how-it-works', element: <HowItWorksPage /> },
+          { path: 'pricing', element: <PricingPage /> },
           placeholder('about', 'About'),
           placeholder('blog', 'Blog'),
           placeholder('help', 'Help center'),
-          placeholder('contact', 'Contact'),
+          { path: 'contact', element: <ContactPage /> },
           { path: 'privacy', element: <LegalPage slug="privacy" /> },
           { path: 'terms', element: <LegalPage slug="terms" /> },
           { path: 'legal/:doc', element: <LegalPage /> },
-          // Account (Neon Auth wiring lands in Milestone 2)
-          placeholder('forgot-password', 'Forgot password'),
-          placeholder('verify-email', 'Verify your email'),
-          placeholder('invite/:token', 'Accept team invite'),
         ],
       },
 
       // Onboarding: welcome, then the ten steps (Figma prototype order). Sign up is step 1.
+      { path: 'demo', element: <DemoPage /> },
+      // Design-port review page; only in dev and sample-data builds.
+      ...(import.meta.env.DEV || import.meta.env.VITE_API_MODE === 'mock' ? [{ path: 'dev/components', element: <ComponentGallery /> }] : []),
       { path: 'login', element: <LoginPage /> },
+      { path: 'forgot-password', element: <ForgotPasswordPage /> },
+      { path: 'reset-password', element: <ResetPasswordPage /> },
+      { path: 'verify-email', element: <VerifyEmailPage /> },
+      { path: 'invite/:inviteId', element: <AcceptInvitePage /> },
       { path: 'signup', element: <Navigate to="/onboarding/create-account" replace /> },
       {
         path: 'onboarding',
@@ -102,7 +116,6 @@ export const routes: RouteObject[] = [
         element: <MerchantApp />,
         children: [
           { index: true, element: <HomePage /> },
-          placeholder('notifications', 'Notifications'),
           { path: 'inbox', element: <InboxPage /> },
           { path: 'inbox/:conversationId', element: <InboxPage />, handle: { phoneFullScreen: true } },
           { path: 'inbox/:conversationId/options', element: <ChatOptionsPage />, handle: { phoneFullScreen: true } },
@@ -140,6 +153,7 @@ export const routes: RouteObject[] = [
           { path: 'ai/review', element: <ReviewRepliesPage />, handle: { phoneFullScreen: true } },
           placeholder('insights', 'Insights'),
           { path: 'settings', element: <StoreSettingsPage /> },
+          { path: 'settings/account', element: <AccountPage />, handle: { phoneFullScreen: true } },
           { path: 'settings/delivery', element: <DeliveryZonesPage />, handle: { phoneFullScreen: true } },
           { path: 'settings/notifications', element: <NotificationsPage />, handle: { phoneFullScreen: true } },
           { path: 'settings/team', element: <TeamPage />, handle: { phoneFullScreen: true } },
@@ -154,6 +168,7 @@ export const routes: RouteObject[] = [
           { path: 'settings/protected-chats', element: <ProtectedChatsPage />, handle: { phoneFullScreen: true } },
           placeholder('settings/:section', 'Settings'),
           placeholder('guide', 'Platform guide'),
+          { path: 'notifications', element: <NotificationCenterPage />, handle: { phoneFullScreen: true } },
           { path: 'more', element: <MorePage /> },
         ],
       },

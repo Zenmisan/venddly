@@ -199,7 +199,7 @@ function Detail({ d, backTo }: { d: OrderDetail; backTo: string }) {
               </div>
             )}
             <Section title={`Order #${o.orderNumber} · ${customer}`}>{items}</Section>
-            <Link to="/app/money/level" className="type-label text-accent">
+            <Link to="/app/money/level" className="type-label text-link">
               See your store level and limits
             </Link>
           </>
@@ -263,7 +263,7 @@ function Detail({ d, backTo }: { d: OrderDetail; backTo: string }) {
                       key={s.label}
                       className={cn(
                         'type-caption rounded-full px-2 py-1',
-                        s.state === 'current' ? 'bg-accent-subtle text-accent' : 'bg-subtle text-fg-secondary',
+                        s.state === 'current' ? 'bg-accent-subtle text-link' : 'bg-subtle text-fg-secondary',
                         s.state === 'todo' && 'lg:hidden',
                       )}
                     >

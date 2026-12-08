@@ -1,8 +1,27 @@
 import { Worker } from 'bullmq';
 import { prisma } from '@venddly/db';
-import { RELEASE_RESERVATION_QUEUE, type ReleaseReservationJob } from './queues';
+import { generateDailyBriefing, indexProductEmbedding } from '@venddly/ai-engine';
+import {
+  EMBED_PRODUCT_QUEUE,
+  RELEASE_RESERVATION_QUEUE,
+  type EmbedProductJob,
+  type ReleaseReservationJob,
+} from './queues';
 import { publishStoreEvent, redis } from './redis';
 import { sendStoreAlertEmail } from './mailer';
+
+/**
+ * Generates 512-dim pgvector embeddings for products & variants on create/update.
+ */
+export function startEmbedProductWorker() {
+  return new Worker<EmbedProductJob>(
+    EMBED_PRODUCT_QUEUE,
+    async (job) => {
+      await indexProductEmbedding(job.data.productId);
+    },
+    { connection: redis as unknown as { host: string }, concurrency: 3 },
+  );
+}
 
 /**
  * Releases soft-reserved inventory when a 30-minute checkout window expires unpaid.
@@ -136,6 +155,23 @@ export function startMaintenanceSweeps() {
           ctaLabel: 'Manage Plan',
           ctaPath: '/money',
         });
+      }
+
+      // 3. Daily morning AI briefing for live stores (Africa/Lagos >= 06:00, idempotent per day)
+      const lagosHour = Number(
+        new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', hour12: false }).format(now),
+      );
+      if (lagosHour >= 6) {
+        const liveStores = await prisma.store.findMany({
+          where: { isLive: true },
+          select: { id: true },
+          take: 100,
+        });
+        for (const s of liveStores) {
+          await generateDailyBriefing(s.id).catch((err) =>
+            console.error(`[DailyBriefing] Failed for store ${s.id}:`, err),
+          );
+        }
       }
     } catch (err) {
       console.error('[MaintenanceSweep] Error:', err);

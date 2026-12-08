@@ -1,6 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import * as XLSX from 'xlsx';
 import { prisma } from '@venddly/db';
+import { getCatalogIndexStats } from '@venddly/ai-engine';
+import { embedProductQueue } from '@venddly/workers';
 import { adjustStockSchema, aiRuleSchema, createProductSchema, deliveryZoneSchema } from '@venddly/shared';
 import { createR2PresignedPutUrl, validateUploadRequest } from '../lib/r2';
 import { requireStoreRole } from '../middleware/auth';
@@ -18,23 +20,31 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
       const limit = Math.min(100, Math.max(1, Number(request.query.limit || 25)));
       const q = request.query.q?.trim();
       const includeHidden = request.query.includeHidden === 'true';
-      const items = await prisma.product.findMany({
-        where: {
-          storeId: request.params.storeId,
-          deletedAt: null,
-          ...(includeHidden ? {} : { isActive: true }),
-          ...(request.query.category ? { category: request.query.category } : {}),
-          ...(q ? { OR: [{ name: { contains: q, mode: 'insensitive' } }, { description: { contains: q, mode: 'insensitive' } }] } : {}),
-        },
-        include: { variants: true },
-        orderBy: { createdAt: 'desc' },
-        take: limit + 1,
-        ...(request.query.cursor ? { cursor: { id: request.query.cursor }, skip: 1 } : {}),
-      });
+      const [items, indexStats] = await Promise.all([
+        prisma.product.findMany({
+          where: {
+            storeId: request.params.storeId,
+            deletedAt: null,
+            ...(includeHidden ? {} : { isActive: true }),
+            ...(request.query.category ? { category: request.query.category } : {}),
+            ...(q ? { OR: [{ name: { contains: q, mode: 'insensitive' } }, { description: { contains: q, mode: 'insensitive' } }] } : {}),
+          },
+          include: { variants: true },
+          orderBy: { createdAt: 'desc' },
+          take: limit + 1,
+          ...(request.query.cursor ? { cursor: { id: request.query.cursor }, skip: 1 } : {}),
+        }),
+        getCatalogIndexStats(request.params.storeId),
+      ]);
 
       const hasMore = items.length > limit;
       const sliced = hasMore ? items.slice(0, limit) : items;
-      return { items: sliced, nextCursor: hasMore ? (sliced[sliced.length - 1]?.id ?? null) : null };
+      return {
+        items: sliced,
+        nextCursor: hasMore ? (sliced[sliced.length - 1]?.id ?? null) : null,
+        aiIndexedCount: indexStats.aiIndexedCount,
+        productCount: indexStats.productCount,
+      };
     },
   );
 
@@ -72,6 +82,7 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
       },
       include: { variants: true },
     });
+    await embedProductQueue.add(`embed:${product.id}`, { productId: product.id, storeId: request.params.storeId }).catch(() => {});
     return reply.status(201).send({ product });
   });
 
@@ -105,6 +116,7 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
           include: { variants: true },
         });
       });
+      await embedProductQueue.add(`embed:${product.id}`, { productId: product.id, storeId: request.params.storeId }).catch(() => {});
       return { product };
     },
   );
@@ -215,7 +227,7 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
         failedRows.push({ row: i + 2, reason: 'Missing product name' });
         continue;
       }
-      await prisma.product.create({
+      const created = await prisma.product.create({
         data: {
           storeId: request.params.storeId,
           name,
@@ -225,6 +237,7 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
           category: catCol ? String(r[catCol] ?? '').trim() || null : null,
         },
       });
+      await embedProductQueue.add(`embed:${created.id}`, { productId: created.id, storeId: request.params.storeId }).catch(() => {});
       addedCount++;
     }
 

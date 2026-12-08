@@ -10,10 +10,7 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   leading?: ReactNode;
 }
 
-/**
- * Figma Design System > Input (node 2:27): Default, Focused (2 px accent border), Error (2 px danger
- * border plus danger caption). 48 px field, 16 px side padding, Text/Body value.
- */
+/** VendorMind field: .field-label over a .input (brand border + 3 px glow on focus). */
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   { label, hint, error, leading, id, className, ...rest },
   ref,
@@ -22,32 +19,29 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   const inputId = id ?? autoId;
   const noteId = `${inputId}-note`;
   const note = error ?? hint;
-
+  const field = (
+    <input
+      ref={ref}
+      id={inputId}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={note ? noteId : undefined}
+      className={leading ? undefined : 'input'}
+      {...rest}
+    />
+  );
   return (
-    <div className={cn('flex w-full flex-col gap-1', className)}>
-      <label htmlFor={inputId} className="type-label text-fg">
-        {label}
-      </label>
-      <div
-        className={cn(
-          'flex h-12 items-center gap-2 rounded-md border bg-surface px-4 transition-colors',
-          error
-            ? 'border-2 border-danger px-[15px]'
-            : 'border-line focus-within:border-2 focus-within:border-accent focus-within:px-[15px]',
-        )}
-      >
-        {leading && <span className="type-body text-fg-secondary">{leading}</span>}
-        <input
-          ref={ref}
-          id={inputId}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={note ? noteId : undefined}
-          className="type-body h-full min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-fg-secondary"
-          {...rest}
-        />
-      </div>
+    <div className={cn('field-label', className)}>
+      <label htmlFor={inputId}>{label}</label>
+      {leading ? (
+        <div className="input input-wrap">
+          <span className="text-[var(--text-3)]">{leading}</span>
+          {field}
+        </div>
+      ) : (
+        field
+      )}
       {note && (
-        <p id={noteId} className={cn('type-caption', error ? 'text-danger' : 'text-fg-secondary')}>
+        <p id={noteId} className={cn('m-0 text-[0.72rem] font-medium', error ? 'text-[#ef4444]' : 'text-[var(--text-3)]')}>
           {note}
         </p>
       )}

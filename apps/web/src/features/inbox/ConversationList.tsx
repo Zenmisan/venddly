@@ -40,7 +40,7 @@ export function ConversationList({ whatsappDown, compact = false }: { whatsappDo
             onClick={() => setParams(f.id === 'all' ? {} : { filter: f.id }, { replace: true })}
             className={cn(
               'type-caption rounded-full px-2 py-1',
-              f.id === filter.id ? 'bg-accent-subtle text-accent' : 'bg-subtle text-fg-secondary',
+              f.id === filter.id ? 'bg-accent-subtle text-link' : 'bg-subtle text-fg-secondary',
             )}
           >
             {f.label}
@@ -110,7 +110,7 @@ function NoChats({ searching }: { searching: boolean }) {
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-6">
       <div className="flex items-center gap-2">
-        <span className="flex size-10 items-center justify-center rounded-md bg-accent-subtle text-accent">
+        <span className="flex size-10 items-center justify-center rounded-md bg-accent-subtle text-link">
           <svg viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.5} aria-hidden>
             <path d="M4 5h12v8H8l-4 3V5z" strokeLinejoin="round" />
           </svg>

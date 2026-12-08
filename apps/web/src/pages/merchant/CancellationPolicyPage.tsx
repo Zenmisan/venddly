@@ -80,7 +80,7 @@ function PolicyForm({ id, name, initial }: { id: string; name: string; initial: 
                 role="radio"
                 aria-checked={o.id === category}
                 onClick={() => setCategory(o.id)}
-                className={cn('type-caption min-h-8 rounded-full px-3', o.id === category ? 'bg-accent-subtle text-accent' : 'bg-subtle text-fg-secondary')}
+                className={cn('type-caption min-h-8 rounded-full px-3', o.id === category ? 'bg-accent-subtle text-link' : 'bg-subtle text-fg-secondary')}
               >
                 {o.label}
               </button>

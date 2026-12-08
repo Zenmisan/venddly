@@ -124,7 +124,7 @@ export function usePayoutForm({ storeId, businessName, initial }: { storeId: str
         label={
           <>
             This account is mine, and I agree to the{' '}
-            <Link to={legalPath('payments')} target="_blank" rel="noopener" className="text-accent underline underline-offset-2">
+            <Link to={legalPath('payments')} target="_blank" rel="noopener" className="text-link underline underline-offset-2">
               Payments Terms
             </Link>
             , including how refunds and chargebacks are recovered.

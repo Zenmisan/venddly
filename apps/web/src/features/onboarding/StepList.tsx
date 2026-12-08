@@ -29,7 +29,7 @@ export function StepList({ ctx }: { ctx: StepContext }) {
                 className={cn(
                   'type-caption flex size-6 shrink-0 items-center justify-center rounded-full',
                   state === 'done' && 'bg-accent text-fg-inverse',
-                  state === 'current' && 'border-2 border-accent text-accent',
+                  state === 'current' && 'border-2 border-accent text-link',
                   state === 'todo' && 'bg-subtle text-fg-secondary',
                 )}
               >
@@ -41,7 +41,7 @@ export function StepList({ ctx }: { ctx: StepContext }) {
                   n
                 )}
               </span>
-              <span className={cn('type-label', state === 'current' ? 'text-accent' : state === 'done' ? 'text-fg' : 'text-fg-secondary')}>
+              <span className={cn('type-label', state === 'current' ? 'text-link' : state === 'done' ? 'text-fg' : 'text-fg-secondary')}>
                 {s.eyebrow}
                 {state === 'done' && <span className="sr-only"> (done)</span>}
               </span>

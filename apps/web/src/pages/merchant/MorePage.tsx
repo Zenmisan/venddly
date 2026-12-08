@@ -1,3 +1,4 @@
+import { UserRound } from 'lucide-react';
 import { Link } from 'react-router';
 import { ChevronRightIcon } from '../../components/icons/TabIcons';
 import { ThemeToggle } from '../../components/ThemeToggle';
@@ -22,6 +23,11 @@ export function MorePage() {
           </li>
         ))}
       </ul>
+      <Link to="/app/settings/account" className="flex min-h-14 items-center gap-3 rounded-lg border border-line bg-surface px-4 hover:bg-subtle">
+        <UserRound className="size-5 text-fg-secondary" strokeWidth={1.5} aria-hidden />
+        <span className="type-label flex-1">Your account</span>
+        <ChevronRightIcon className="text-fg-secondary" aria-hidden />
+      </Link>
       <div className="flex min-h-14 items-center justify-between rounded-lg border border-line bg-surface pl-4 pr-1">
         <span className="type-label">Appearance</span>
         <ThemeToggle />

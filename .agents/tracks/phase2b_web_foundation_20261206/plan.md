@@ -89,6 +89,41 @@ Figma only has phone frames for these; the desktop layout is ours, built from th
 - [x] Settings: hub, Delivery zones, Notifications (WhatsApp disconnected always on), Team access, Invite, Privacy and legal, Consent log, Delete account review.
 - [x] Verify: typecheck clean, 136 tests pass, build OK, screenshots 390 + 1280. Missing routes logged as api_requests #21.
 
+## Milestone 1k: #21 follow-ups, chat mode, app states, onboarding preview (2026-12-08)
+- [x] Wired #21: consent log, AI reviews (server saves the rule), data export, deletion request, zone PATCH, team role and remove, order-approval guardrail.
+- [x] Chat mode screen (Smart Auto, Strict Business, Dedicated Line; pause timer; greeting).
+- [x] `appStatus` test-first (4 tests): 401 -> "You were signed out" (Sign in returns to the same screen), 503 -> maintenance. Offline banner, generic error page, Home loading and Home error. Sample data: `?mockState=signed-out|maintenance|home-error|home-loading`.
+- [x] Onboarding live buyer preview (third column at 1280 px and up).
+- [x] Verify: typecheck clean, 140 tests pass, build OK, screenshots 390 + 1280.
+
+## Milestone 1l: last P0 screens without a design (2026-12-08)
+- [x] `notificationModel` test-first (3 tests): where each alert opens, Today / Yesterday / Earlier.
+- [x] Notification center and header bell (unread count, refreshes every minute and on `notification.new`).
+- [x] Forgot password, Reset password, Verify email (Neon Auth calls).
+- [x] Account: name, phone, marketing emails (PATCH /me), password reset link, sign out (first sign-out button in the app); linked from Settings, More and the sidebar store card.
+- [x] Money overview cards on Payouts. Landing, Features, How it works (no invented numbers or prices).
+- [x] Verify: typecheck clean, 143 tests pass, build OK, screenshots 390 + 1280.
+
+## Milestone 1m: pre-beta public pages and invite (2026-12-08)
+- [x] Pricing from public `GET /billing/plans` (`planLines` test); checked against the live backend (Starter ₦8,500, Pro ₦30,000).
+- [x] Contact page (support and sales email; no invented reply times).
+- [x] Accept team invite `/invite/:inviteId` (`inviteProblem` test); `safeNext` (test) lets log in and sign up return to the invite; signing in clears a stale signed-out state.
+- [x] Verify: typecheck clean, 147 tests pass, build OK, screenshots 390 + 1280.
+- [ ] Backend: accept route (api_requests #23).
+- [ ] Next: pause new screens; Phase 3 live E2E with the founder.
+
+## Milestone 1n: product demo video (2026-12-08)
+- [x] `demoTimeline` test-first: what is on screen at any time t (pure function).
+- [x] `/demo` page: buyer WhatsApp phone + merchant app panel driven by one clock; live autoplay or frame-stepped for recording.
+- [x] `scripts/record-demo.ts`: Chromium over CDP steps frames, ffmpeg builds MP4 (1920x1080, 30 fps).
+- [x] Honest: labelled demo store, sample data, no Paystack logo, no invented fees or results.
+- [x] Verify: tests, typecheck, build, watch the MP4.
+
+## Milestone 1o: landing page redesign (2026-12-08)
+- [x] Feature Stack landing: demo video hero, sticky demo phone synced to 5 sale steps (phone inline on mobile), personal-chat section, pricing teaser.
+- [x] Floating pill nav, statement footer (all public pages).
+- [x] Verify: typecheck, 154 tests, build, screenshots 390 + 1440.
+
 ## Notes
 - Bundle is 541 kB (172 kB gzip); add route-level code splitting when real screens land.
 - Logo mark exported from Figma (`src/assets/logo-mark.webp`, 168x110, 4 kB).

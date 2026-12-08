@@ -1,6 +1,6 @@
 import type { StoreRole } from '@venddly/shared';
-import { BarChart3, BookOpen, CreditCard, Inbox, type LucideIcon, SlidersHorizontal, Sparkles, Users, Wallet } from 'lucide-react';
-import { CatalogIcon, HomeIcon, type IconComponent, InboxIcon as ChatIcon, MoreIcon, OrdersIcon } from '../components/icons/TabIcons';
+import { Inbox } from 'lucide-react';
+import { MIcon, type MaterialIcon } from '../components/icons/material';
 import { copy } from '../copy/en';
 
 export type NavId =
@@ -21,8 +21,8 @@ export interface NavItem {
   id: NavId;
   label: string;
   path: string;
-  /** Figma tab icons for the five phone tabs; Lucide for the rest. */
-  icon: LucideIcon | IconComponent;
+  /** Material Symbols (Material 3, rounded), founder decision 2026-12-08. */
+  icon: MaterialIcon;
   /** Roles that can open this area (UI/UX Plan, "Roles inside the merchant app"). */
   roles: readonly StoreRole[];
 }
@@ -37,27 +37,30 @@ const item = (id: Exclude<NavId, 'more'>, path: string, icon: NavItem['icon'], r
   roles,
 });
 
-const home = item('home', '/app', HomeIcon, ALL);
-const inbox = item('inbox', '/app/inbox', ChatIcon, ['OWNER', 'SALES_REP']);
-const orders = item('orders', '/app/orders', OrdersIcon, ['OWNER', 'SALES_REP']);
-const catalog = item('catalog', '/app/catalog', CatalogIcon, ['OWNER', 'INVENTORY_MANAGER']);
-const customers = item('customers', '/app/customers', Users, ['OWNER', 'SALES_REP']);
-const money = item('money', '/app/money', Wallet, ['OWNER']);
-const insights = item('insights', '/app/insights', BarChart3, ['OWNER']);
-const plan = item('plan', '/app/plan', CreditCard, ['OWNER']);
-const ai = item('ai', '/app/ai', Sparkles, ['OWNER']);
-const settings = item('settings', '/app/settings', SlidersHorizontal, ['OWNER']);
-const guide = item('guide', '/app/guide', BookOpen, ALL);
+const home = item('home', '/app', MIcon.home, ALL);
+const inbox = item('inbox', '/app/inbox', MIcon.inbox, ['OWNER', 'SALES_REP']);
+const orders = item('orders', '/app/orders', MIcon.orders, ['OWNER', 'SALES_REP']);
+const catalog = item('catalog', '/app/catalog', MIcon.catalog, ['OWNER', 'INVENTORY_MANAGER']);
+const customers = item('customers', '/app/customers', MIcon.customers, ['OWNER', 'SALES_REP']);
+const money = item('money', '/app/money', MIcon.money, ['OWNER']);
+const insights = item('insights', '/app/insights', MIcon.insights, ['OWNER']);
+const plan = item('plan', '/app/plan', MIcon.plan, ['OWNER']);
+const ai = item('ai', '/app/ai', MIcon.ai, ['OWNER']);
+const settings = item('settings', '/app/settings', MIcon.settings, ['OWNER']);
+const guide = item('guide', '/app/guide', MIcon.guide, ALL);
 
-/** Desktop sidebar "Workspace" group, as in Figma "Venddly Web · Home" (27:1640). */
-export const SIDEBAR_ITEMS: readonly NavItem[] = [home, inbox, orders, catalog, plan, ai, settings];
-
-/** Areas from the UI/UX plan that the Figma sidebar does not list; kept reachable under "More". */
-export const SIDEBAR_MORE_ITEMS: readonly NavItem[] = [customers, money, insights, guide];
+/** Desktop sidebar, VendorMind's three groups: "Store", "Setup" and the footer "Wallet". */
+export const SIDEBAR_STORE_ITEMS: readonly NavItem[] = [home, insights, catalog, orders, inbox, customers];
+export const SIDEBAR_SETUP_ITEMS: readonly NavItem[] = [ai, settings, guide];
+export const SIDEBAR_WALLET_ITEMS: readonly NavItem[] = [money, plan];
+/** Every sidebar destination, for breadcrumbs and tests. */
+export const SIDEBAR_ITEMS: readonly NavItem[] = [...SIDEBAR_STORE_ITEMS, ...SIDEBAR_SETUP_ITEMS, ...SIDEBAR_WALLET_ITEMS];
+/** Kept for older callers; everything now lives in the three groups above. */
+export const SIDEBAR_MORE_ITEMS: readonly NavItem[] = [];
 
 export const MORE_ITEMS: readonly NavItem[] = [customers, money, plan, ai, insights, settings, guide];
 
-const more: NavItem = { id: 'more', label: copy.nav.more, path: '/app/more', icon: MoreIcon, roles: ALL };
+const more: NavItem = { id: 'more', label: copy.nav.more, path: '/app/more', icon: MIcon.more, roles: ALL };
 
 export const PHONE_TABS: readonly NavItem[] = [home, inbox, orders, catalog, more];
 

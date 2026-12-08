@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { safeNext } from '../../lib/safeNext';
 import { signUpWithEmail } from '../../auth/authClient';
 import { Banner } from '../../components/ui/Banner';
 import { Checkbox } from '../../components/ui/Checkbox';
@@ -19,6 +20,7 @@ import { type CreateAccountInput, type FieldErrors, validateCreateAccount } from
  */
 export function CreateAccountStep({ ctx }: { ctx: StepContext }) {
   const { draft, update } = useOnboardingDraft();
+  const [params] = useSearchParams();
   const navigate = useNavigate();
   const [values, setValues] = useState<CreateAccountInput>({ name: draft.name, email: draft.email, phone: draft.phone, password: '' });
   const [errors, setErrors] = useState<FieldErrors<keyof CreateAccountInput>>({});
@@ -51,7 +53,8 @@ export function CreateAccountStep({ ctx }: { ctx: StepContext }) {
       return;
     }
     update({ name: values.name.trim(), email: values.email.trim(), phone: values.phone.trim(), marketingOptIn: marketing });
-    navigate(ctx.nextPath);
+    // Invited teammates go back to their invite instead of creating a store.
+    navigate(safeNext(params.get('next')) ?? ctx.nextPath);
   };
 
   return (
@@ -99,7 +102,7 @@ export function CreateAccountStep({ ctx }: { ctx: StepContext }) {
 
 function DocLink({ to, children }: { to: string; children: string }) {
   return (
-    <Link to={to} target="_blank" rel="noopener" className="text-accent underline underline-offset-2">
+    <Link to={to} target="_blank" rel="noopener" className="text-link underline underline-offset-2">
       {children}
     </Link>
   );

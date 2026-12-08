@@ -8,7 +8,7 @@ import { cn } from '../../lib/cn';
 export function StateScreen({ icon: Icon, title, body, action, tone = 'accent', className }: { icon: LucideIcon; title: string; body: ReactNode; action?: ReactNode; tone?: 'accent' | 'danger'; className?: string }) {
   return (
     <div className={cn('flex flex-1 flex-col items-center justify-center gap-3 px-6 py-16 text-center', className)} role="status">
-      <span className={cn('flex size-16 items-center justify-center rounded-full', tone === 'danger' ? 'bg-danger-subtle text-danger' : 'bg-accent-subtle text-accent')}>
+      <span className={cn('flex size-16 items-center justify-center rounded-full', tone === 'danger' ? 'bg-danger-subtle text-danger' : 'bg-accent-subtle text-link')}>
         <Icon className="size-7" strokeWidth={1.5} aria-hidden />
       </span>
       <p className="type-title">{title}</p>

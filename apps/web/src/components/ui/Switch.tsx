@@ -12,7 +12,7 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
       onClick={() => onChange(!checked)}
       className={cn(
         'type-caption inline-flex min-h-7 min-w-11 items-center justify-center rounded-full px-2 transition',
-        checked ? 'bg-accent-subtle text-accent' : 'bg-subtle text-fg-secondary',
+        checked ? 'bg-accent-subtle text-link' : 'bg-subtle text-fg-secondary',
         disabled && 'opacity-60',
       )}
     >

@@ -50,7 +50,7 @@ export function LegalPage({ slug: fixedSlug }: { slug?: LegalSlug }) {
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     cn(
       'type-label whitespace-nowrap rounded-md px-3 py-2 transition',
-      isActive ? 'bg-accent-subtle text-accent' : 'text-fg-secondary hover:bg-subtle hover:text-fg',
+      isActive ? 'bg-accent-subtle text-link' : 'text-fg-secondary hover:bg-subtle hover:text-fg',
     );
 
   return (
@@ -84,7 +84,7 @@ export function LegalPage({ slug: fixedSlug }: { slug?: LegalSlug }) {
             case 'title':
               return (
                 <header key={i} className="flex flex-col gap-1">
-                  <p className="type-caption uppercase text-accent">For {doc.audience.toLowerCase()}</p>
+                  <p className="type-caption uppercase text-link">For {doc.audience.toLowerCase()}</p>
                   <h1 className="type-display">{b.text}</h1>
                   <p className="type-body-sm text-fg-secondary">
                     Version {LEGAL_VERSION}. Last updated: {LEGAL_LAST_UPDATED ?? <mark className="rounded bg-warning-subtle px-1 text-warning">[DATE]</mark>}

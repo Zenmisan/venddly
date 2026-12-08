@@ -2,6 +2,7 @@ import { prisma } from '@venddly/db';
 import { evaluateStoreStageCaps, formatNairaFromKobo, type StoreRiskStage } from '@venddly/shared';
 import { computeSplitTransaction, PaystackService } from '@venddly/payments';
 import { LLMRouter, type LLMMessage, type LLMToolDefinition } from './llmRouter';
+import { semanticSearchProductIds } from './embeddings';
 
 const MAX_TOOL_ROUNDS = 3;
 
@@ -210,24 +211,52 @@ export class VenddlySalesAgent {
           .map((t) => t.replace(/[^a-zA-Z0-9]/g, ''))
           .filter((t) => t.length >= 2);
 
-        let products = await prisma.product.findMany({
-          where: {
-            storeId: ctx.storeId,
-            isActive: true,
-            deletedAt: null,
-            ...(terms.length > 0
-              ? {
-                  OR: terms.flatMap((term) => [
-                    { name: { contains: term, mode: 'insensitive' as const } },
-                    { description: { contains: term, mode: 'insensitive' as const } },
-                    { category: { contains: term, mode: 'insensitive' as const } },
-                  ]),
-                }
-              : {}),
-          },
-          include: { variants: true },
-          take: 8,
-        });
+        let products: Array<{
+          id: string;
+          name: string;
+          priceKobo: number;
+          stock: number;
+          reservedStock: number;
+          isMadeToOrder: boolean;
+          imageUrls: string[];
+          cancellationPolicy: unknown;
+          variants: Array<{ id: string; label: string; priceKobo: number; stock: number; reservedStock: number }>;
+        }> = [];
+
+        // 1. Semantic pgvector search first when a query is present
+        if (query) {
+          const semanticIds = await semanticSearchProductIds(ctx.storeId, query, 8);
+          if (semanticIds.length > 0) {
+            const matched = await prisma.product.findMany({
+              where: { id: { in: semanticIds }, storeId: ctx.storeId, isActive: true, deletedAt: null },
+              include: { variants: true },
+            });
+            const byId = new Map(matched.map((p) => [p.id, p]));
+            products = semanticIds.map((id) => byId.get(id)).filter((p): p is NonNullable<typeof p> => Boolean(p));
+          }
+        }
+
+        // 2. Keyword fallback (or full catalog browse when query is empty)
+        if (products.length === 0) {
+          products = await prisma.product.findMany({
+            where: {
+              storeId: ctx.storeId,
+              isActive: true,
+              deletedAt: null,
+              ...(terms.length > 0
+                ? {
+                    OR: terms.flatMap((term) => [
+                      { name: { contains: term, mode: 'insensitive' as const } },
+                      { description: { contains: term, mode: 'insensitive' as const } },
+                      { category: { contains: term, mode: 'insensitive' as const } },
+                    ]),
+                  }
+                : {}),
+            },
+            include: { variants: true },
+            take: 8,
+          });
+        }
 
         if (products.length === 0 && terms.length > 0) {
           products = await prisma.product.findMany({

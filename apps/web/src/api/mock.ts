@@ -5,6 +5,7 @@ import { catalogRoutes } from './mockCatalog';
 import { waState, whatsappRoutes } from './mockWhatsApp';
 import { moneyRoutes } from './mockMoney';
 import { settingsRoutes } from './mockSettings';
+import { notificationRoutes } from './mockNotifications';
 import type { HomeResponse, MeResponse, PublicOrderResponse, StatusStripResponse } from './types';
 
 /**
@@ -37,10 +38,24 @@ const statusStrip: StatusStripResponse = {
   payoutVerified: false,
 };
 
+/** YYYY-MM-DD for `n` days ago (local time). */
+function daysAgoDate(n: number): string {
+  const d = new Date(Date.now() - n * 86_400_000);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 const home: HomeResponse = {
   // Matches the Figma Home screen (node 27:2252).
   todaySalesKobo: 48_500_00,
   todayOrdersCount: 7,
+  todaySalesChangePct: 18,
+  // Sample week for mock mode only (the live API returns the store's real paid orders).
+  salesLast7Days: [21_000_00, 0, 35_500_00, 12_000_00, 52_000_00, 41_000_00, 48_500_00].map((salesKobo, i) => ({
+    date: daysAgoDate(6 - i),
+    salesKobo,
+    ordersCount: salesKobo === 0 ? 0 : Math.max(1, Math.round(salesKobo / 7_000_00)),
+  })),
+  funnel7d: { conversations: 64, carts: 29, checkouts: 21, paid: 17 },
   needsYou: [
     { type: 'HANDOFF', title: 'Chioma', detail: 'Asked for a discount on 2 bags', entityId: 'conv-chioma', createdAt: minutesAgo(5) },
     { type: 'HANDOFF', title: 'Tunde', detail: 'Payment link not paid after 1 hour', entityId: 'conv-tunde', createdAt: minutesAgo(60) },
@@ -99,9 +114,33 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
   ...whatsappRoutes,
   ...moneyRoutes,
   ...settingsRoutes,
+  ...notificationRoutes,
+  // ?mockInvite=expired|wrong|member shows the failure states of Accept invite.
+  [
+    'POST',
+    /^\/api\/v1\/invites\/[^/]+\/accept$/,
+    () => {
+      const v = new URLSearchParams(location.search).get('mockInvite');
+      if (v === 'expired') return { __status: 410, error: { code: 'INVITE_EXPIRED', message: 'Invite expired.' } };
+      if (v === 'wrong') return { __status: 403, error: { code: 'INVITE_EMAIL_MISMATCH', message: 'Wrong account.' } };
+      if (v === 'member') return { __status: 409, error: { code: 'ALREADY_MEMBER', message: 'Already a member.' } };
+      return { storeId: me.stores[0]!.id, storeName: me.stores[0]!.name, role: 'SALES_REP' };
+    },
+  ],
   ['GET', /^\/api\/v1\/me$/, () => me],
+  [
+    'PATCH',
+    /^\/api\/v1\/me$/,
+    (_m, init) => {
+      me.user = { ...me.user, ...(JSON.parse(String(init.body ?? '{}')) as Partial<typeof me.user>) };
+      return { user: me.user };
+    },
+  ],
   ['GET', /^\/api\/v1\/stores\/[^/]+\/status-strip$/, () => ({ ...statusStrip, whatsappStatus: waState.status })],
   ['GET', /^\/api\/v1\/stores\/[^/]+\/home$/, () => home],
+  ['POST', /^\/api\/v1\/stores\/[^/]+\/advisor\/ask$/, () => ({
+    answer: 'Sample answer: Ankara Set sold best this week and has 3 left. Restock it first, then follow up with Tunde, whose payment link is still unpaid.',
+  })],
   ['GET', /^\/api\/v1\/public\/orders\/[^/]+$/, () => publicOrder],
   ['POST', /^\/api\/v1\/stores$/, () => ({ store: { id: MOCK_STORE_ID, name: me.stores[0]!.name, slug: me.stores[0]!.slug } })],
   ['POST', /^\/api\/v1\/consents$/, () => ({ id: 'consent-mock', acceptedAtUtc: new Date().toISOString() })],

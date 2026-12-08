@@ -153,7 +153,7 @@ function WorkingHoursCard({ hours }: { hours: Hours }) {
       <p className="type-subtitle pb-2">Working hours</p>
       <Link to="/app/ai/hours" className="flex min-h-12 items-center gap-3 border-t border-line py-2">
         <span className="type-body-sm flex-1">{hoursSummary(hours)}</span>
-        <span className="type-label text-accent">Edit</span>
+        <span className="type-label text-link">Edit</span>
       </Link>
     </Section>
   );
@@ -588,7 +588,7 @@ function Availability() {
     <div className={`flex flex-col gap-2 rounded-lg p-4 ${on ? 'bg-accent-subtle' : 'bg-warning-subtle'}`}>
       <div className="flex items-center justify-between">
         <p className="type-title">Availability</p>
-        <span className={`type-caption ${on ? 'text-accent' : 'text-warning'}`}>{on ? 'AI is on' : 'AI is off'}</span>
+        <span className={`type-caption ${on ? 'text-link' : 'text-warning'}`}>{on ? 'AI is on' : 'AI is off'}</span>
       </div>
       <p className="type-body-sm text-fg-secondary">
         {on ? 'You can pause the AI for one conversation without turning it off for the store.' : 'Customers get your away message. Turn the AI on to reply to them again.'}

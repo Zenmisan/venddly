@@ -4,6 +4,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Button, buttonClass } from '../../components/ui/Button';
 import { SplitShell } from '../../components/layout/SplitShell';
 import { cn } from '../../lib/cn';
+import { BuyerPreview } from './BuyerPreview';
 import { StepList } from './StepList';
 import type { StepContext } from './steps';
 
@@ -73,6 +74,9 @@ function FooterButton({ action, variant }: { action: FooterAction; variant: 'pri
  * main button and an optional ghost button. Phone: as in Figma. Desktop (lg): SplitShell with the
  * step list on the left, the form card on the right, and the buttons inline under the form.
  */
+/** Steps with their own chat preview (or nothing to preview yet) skip the live buyer preview column. */
+const NO_PREVIEW = new Set(['create-account', 'ai-personality', 'test-ai']);
+
 export function StepFrame({ ctx, title, subtitle, children, primary, secondary, onSubmit }: StepFrameProps) {
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -81,7 +85,7 @@ export function StepFrame({ ctx, title, subtitle, children, primary, secondary, 
   };
 
   return (
-    <SplitShell aside={<StepList ctx={ctx} />}>
+    <SplitShell aside={<StepList ctx={ctx} />} preview={NO_PREVIEW.has(ctx.step.slug) ? undefined : <BuyerPreview />}>
     <form
       onSubmit={handleSubmit}
       noValidate
@@ -120,7 +124,7 @@ export function StepFrame({ ctx, title, subtitle, children, primary, secondary, 
       </header>
 
       <main className="flex flex-1 flex-col gap-4 p-6 lg:px-8 lg:py-4">
-        <p className="type-caption uppercase text-accent">{ctx.step.eyebrow}</p>
+        <p className="type-caption uppercase text-link">{ctx.step.eyebrow}</p>
         <h1 className="type-display">{title}</h1>
         {subtitle && <p className="type-body text-fg-secondary">{subtitle}</p>}
         {children}
@@ -156,7 +160,7 @@ export function ChoiceChips<T extends string>({
             key={o}
             className={cn(
               'type-caption cursor-pointer rounded-full px-2 py-1 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent',
-              o === value ? 'bg-accent-subtle text-accent' : 'bg-subtle text-fg-secondary',
+              o === value ? 'bg-accent-subtle text-link' : 'bg-subtle text-fg-secondary',
             )}
           >
             <input type="radio" className="sr-only" checked={o === value} onChange={() => onChange(o)} />

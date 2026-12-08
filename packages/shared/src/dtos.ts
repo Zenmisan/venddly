@@ -94,13 +94,63 @@ export interface RecentChat {
   updatedAt: string;
 }
 
+export interface SalesDayPoint {
+  date: string; // YYYY-MM-DD in store timezone
+  salesKobo: number;
+  ordersCount: number;
+}
+
+export interface Funnel7d {
+  conversations: number;
+  carts: number;
+  checkouts: number;
+  paid: number;
+}
+
 export interface HomeResponse {
   todaySalesKobo: number;
   todayOrdersCount: number;
+  todaySalesChangePct: number | null;
+  salesLast7Days: SalesDayPoint[];
+  funnel7d: Funnel7d | null;
   needsYou: NeedsYouItem[];
   setupChecklist: SetupChecklistItem[];
   recentChats: RecentChat[];
   latestBriefing: { summary: string; createdAt: string } | null;
+}
+
+export type InsightsPeriod = '7d' | '30d';
+
+export interface InsightsMetricDto {
+  key: string;
+  label: string;
+  valueKobo?: number;
+  valueCount?: number;
+  changePct: number | null;
+  tone: 'positive' | 'neutral' | 'warning' | 'critical';
+}
+
+export interface InsightsSignalDto {
+  title: string;
+  description: string;
+  tone: 'positive' | 'neutral' | 'warning' | 'critical';
+}
+
+export interface InsightsTopProductDto {
+  productId: string;
+  name: string;
+  unitsSold: number;
+  salesKobo: number;
+}
+
+export interface InsightsResponse {
+  period: InsightsPeriod;
+  metrics: InsightsMetricDto[];
+  signals: InsightsSignalDto[];
+  recommendations: string[];
+  topProducts: InsightsTopProductDto[];
+  bestDay: { date: string; salesKobo: number } | null;
+  narrative: string | null;
 }
 
 export interface PublicOrderItem {

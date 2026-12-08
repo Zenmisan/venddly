@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { signInWithEmail } from '../auth/authClient';
+import { safeNext } from '../lib/safeNext';
 import { Logo } from '../components/brand/Logo';
 import { BrandAside } from '../components/layout/BrandAside';
 import { SplitShell } from '../components/layout/SplitShell';
@@ -18,8 +19,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   // After "You were signed out", return to the same screen (only inside the app).
-  const next = params.get('next');
-  const afterLogin = next && next.startsWith('/app') && !next.startsWith('//') ? next : '/app';
+  const afterLogin = safeNext(params.get('next')) ?? '/app';
   const queryClient = useQueryClient();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -56,12 +56,12 @@ export function LoginPage() {
         <div className="lg:hidden">
           <Logo />
         </div>
-        <p className="type-caption uppercase text-accent">Welcome back</p>
+        <p className="type-caption uppercase text-link">Welcome back</p>
         <h1 className="type-display">Log in to your store</h1>
         {error && <Banner tone="danger" title={error} />}
         <Input label="Email" type="email" autoComplete="email" placeholder="cee@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
         <Input label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        <Link to="/forgot-password" className="type-label self-start text-accent underline-offset-2 hover:underline">
+        <Link to="/forgot-password" className="type-label self-start text-link underline-offset-2 hover:underline">
           Forgot your password?
         </Link>
       </main>
@@ -69,7 +69,7 @@ export function LoginPage() {
         <Button type="submit" className="w-full" loading={submitting}>
           Log in
         </Button>
-        <Link to="/onboarding/welcome" className={cn(buttonClass({ variant: 'ghost' }), 'w-full')}>
+        <Link to={afterLogin.startsWith('/invite/') ? `/onboarding/create-account?next=${encodeURIComponent(afterLogin)}` : '/onboarding/welcome'} className={cn(buttonClass({ variant: 'ghost' }), 'w-full')}>
           Create an account
         </Link>
       </footer>

@@ -22,7 +22,7 @@ export function OpenRow({ to, label, hint, action = 'Open' }: { to: string; labe
         <span className="type-label">{label}</span>
         {hint && <span className="type-body-sm text-fg-secondary">{hint}</span>}
       </span>
-      <span className="type-label text-accent">{action}</span>
+      <span className="type-label text-link">{action}</span>
     </Link>
   );
 }

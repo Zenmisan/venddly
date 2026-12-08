@@ -55,7 +55,7 @@ export function RelinkWhatsAppPage() {
       </header>
       <div className="flex flex-1 flex-col gap-4 p-4 lg:px-0" aria-live="polite">
         <div className="flex flex-col gap-1">
-          <p className="type-caption uppercase text-accent">Connection recovery</p>
+          <p className="type-caption uppercase text-link">Connection recovery</p>
           <h1 className="type-display">{title}</h1>
           {!connected && !expired && pairing.mode !== 'QR' && (
             <p className="type-body-sm text-fg-secondary">Enter this code in WhatsApp to link your store again.</p>
@@ -98,7 +98,7 @@ export function RelinkWhatsAppPage() {
                   <p className="type-label flex items-center gap-2">
                     <Link2 className="size-4" strokeWidth={1.5} aria-hidden /> Pairing code
                   </p>
-                  <p className="type-caption text-accent">Expires in {formatMinSec(timer.left)}</p>
+                  <p className="type-caption text-link">Expires in {formatMinSec(timer.left)}</p>
                 </div>
                 <p className="type-display tracking-widest" style={{ fontVariantNumeric: 'tabular-nums' }}>
                   {view.code}
@@ -146,7 +146,7 @@ export function RelinkWhatsAppPage() {
             <Button className="w-full lg:w-auto" onClick={() => request()}>
               {view ? 'Get a new code' : 'Get pairing code'}
             </Button>
-            <Link to="/app/inbox" className="type-button flex min-h-12 items-center justify-center px-6 text-accent">
+            <Link to="/app/inbox" className="type-button flex min-h-12 items-center justify-center px-6 text-link">
               Back to Inbox
             </Link>
           </>

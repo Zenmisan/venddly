@@ -62,7 +62,7 @@ export function ProductsStep({ ctx }: { ctx: StepContext }) {
               </li>
             ))}
           </ul>
-          <p className="type-label mt-1 text-accent">{draft.products.length} added</p>
+          <p className="type-label mt-1 text-link">{draft.products.length} added</p>
         </NoteCard>
       )}
     </StepFrame>

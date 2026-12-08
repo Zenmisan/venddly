@@ -14,10 +14,10 @@ export function ScreenHeader({ back, backLabel, title, subtitle, eyebrow, action
       </header>
       <div className="flex items-start justify-between gap-3 px-4 pt-4 lg:px-0 lg:pt-0">
         <div className="flex flex-col gap-1">
-          <Link to={back} className="type-caption hidden text-fg-secondary hover:text-accent lg:block">
+          <Link to={back} className="type-caption hidden text-fg-secondary hover:text-link lg:block">
             ← {backLabel}
           </Link>
-          {eyebrow && <p className="type-caption uppercase text-accent">{eyebrow}</p>}
+          {eyebrow && <p className="type-caption uppercase text-link">{eyebrow}</p>}
           <h1 className="type-display">{title}</h1>
           {subtitle && <p className="type-body-sm text-fg-secondary">{subtitle}</p>}
         </div>

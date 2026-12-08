@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { prisma } from '@venddly/db';
 import {
@@ -27,8 +28,8 @@ import {
   resolveCreditTopupQuote,
   verifyPaystackWebhookSignature,
 } from '@venddly/payments';
-import { publishStoreEvent } from '@venddly/workers/redis';
-import { requireStoreRole } from '../middleware/auth';
+import { publishStoreEvent, redis } from '@venddly/workers/redis';
+import { requireAuth, requireStoreRole } from '../middleware/auth';
 import { sendTeamInviteEmail } from '../lib/mailer';
 
 export async function registerMoneyAndPublicRoutes(app: FastifyInstance) {
@@ -423,16 +424,107 @@ export async function registerMoneyAndPublicRoutes(app: FastifyInstance) {
       where: { id: request.params.storeId },
       select: { name: true },
     });
-    const inviteId = `inv_${Date.now().toString(36)}`;
+    const inviteId = `inv_${randomBytes(16).toString('hex')}`;
+    const inviteRecord = {
+      inviteId,
+      storeId: request.params.storeId,
+      storeName: store.name,
+      email: parsed.data.email.trim().toLowerCase(),
+      role: parsed.data.role,
+      inviterName: access.user.name || access.user.email,
+      createdAt: new Date().toISOString(),
+    };
+    await redis.set(`team_invite:${inviteId}`, JSON.stringify(inviteRecord), 'EX', 7 * 24 * 60 * 60);
+
     const emailResult = await sendTeamInviteEmail({
       to: parsed.data.email,
       storeName: store.name,
-      inviterName: access.user.name || access.user.email,
+      inviterName: inviteRecord.inviterName,
       role: parsed.data.role,
       inviteId,
     }).catch(() => ({ sent: false, provider: 'unconfigured' as const }));
 
     return reply.status(201).send({ inviteId, emailSent: emailResult.sent });
+  });
+
+  // Public preview of a pending team invite (before sign-in/sign-up)
+  app.get<{ Params: { inviteId: string } }>('/api/v1/invites/:inviteId', async (request, reply) => {
+    const raw = await redis.get(`team_invite:${request.params.inviteId}`);
+    if (!raw) {
+      return reply.status(404).send({
+        error: { code: 'INVITE_NOT_FOUND', message: 'This invite link has expired or was already used.' },
+      });
+    }
+    const invite = JSON.parse(raw) as {
+      storeName: string;
+      role: 'SALES_REP' | 'INVENTORY_MANAGER';
+      inviterName: string;
+      email: string;
+    };
+    const [local = '', domain = ''] = invite.email.split('@');
+    const maskedEmail = local.length > 2 ? `${local.slice(0, 2)}***@${domain}` : `***@${domain}`;
+    return {
+      storeName: invite.storeName,
+      role: invite.role,
+      inviterName: invite.inviterName,
+      maskedEmail,
+    };
+  });
+
+  // Accept a pending team invite (authenticated)
+  app.post<{ Params: { inviteId: string } }>('/api/v1/invites/:inviteId/accept', async (request, reply) => {
+    const user = await requireAuth(request, reply);
+    if (!user) return;
+
+    const key = `team_invite:${request.params.inviteId}`;
+    const raw = await redis.get(key);
+    if (!raw) {
+      return reply.status(404).send({
+        error: { code: 'INVITE_NOT_FOUND', message: 'This invite link has expired or was already used.' },
+      });
+    }
+
+    const invite = JSON.parse(raw) as {
+      storeId: string;
+      storeName: string;
+      email: string;
+      role: 'SALES_REP' | 'INVENTORY_MANAGER';
+    };
+
+    if (user.email.trim().toLowerCase() !== invite.email) {
+      return reply.status(403).send({
+        error: {
+          code: 'INVITE_EMAIL_MISMATCH',
+          message: 'Please sign in with the email address this invite was sent to.',
+        },
+      });
+    }
+
+    const existingMember = await prisma.storeMember.findUnique({
+      where: { storeId_userId: { storeId: invite.storeId, userId: user.id } },
+      select: { id: true },
+    });
+    if (existingMember) {
+      await redis.del(key);
+      return reply.status(409).send({
+        error: {
+          code: 'ALREADY_MEMBER',
+          message: `You are already a member of ${invite.storeName}.`,
+        },
+      });
+    }
+
+    await prisma.storeMember.create({
+      data: {
+        storeId: invite.storeId,
+        userId: user.id,
+        role: invite.role,
+        acceptedAt: new Date(),
+      },
+    });
+    await redis.del(key);
+
+    return { storeId: invite.storeId, storeName: invite.storeName, role: invite.role };
   });
 
   app.patch<{ Params: { storeId: string; memberId: string } }>(

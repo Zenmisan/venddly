@@ -128,7 +128,7 @@ export function PlanPage() {
     <Card className="flex flex-col gap-1 lg:p-5">
       <div className="flex items-center justify-between">
         <h2 className="type-title">Invoices</h2>
-        <Link to="/app/plan/invoices" className="type-label text-accent">
+        <Link to="/app/plan/invoices" className="type-label text-link">
           See all
         </Link>
       </div>

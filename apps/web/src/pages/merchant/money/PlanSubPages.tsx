@@ -93,7 +93,7 @@ export function ChoosePlanPage() {
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span className="type-subtitle">{p.displayName}</span>
-                    {isCurrent && <span className="type-caption text-accent">Current</span>}
+                    {isCurrent && <span className="type-caption text-link">Current</span>}
                     {locked && <span className="type-caption text-fg-secondary">After your plan ends</span>}
                   </span>
                   <span className="type-body-sm text-fg-secondary">
@@ -200,7 +200,7 @@ export function TopUpPage() {
                       role="radio"
                       aria-checked={p.id === pack?.id}
                       onClick={() => setPackId(p.id)}
-                      className={cn('type-label min-h-11 rounded-full px-4', p.id === pack?.id ? 'bg-accent-subtle text-accent ring-1 ring-accent' : 'bg-subtle')}
+                      className={cn('type-label min-h-11 rounded-full px-4', p.id === pack?.id ? 'bg-accent-subtle text-link ring-1 ring-accent' : 'bg-subtle')}
                     >
                       {p.label}
                     </button>
@@ -261,7 +261,7 @@ export function RenewalPage() {
         ) : (
           <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-start">
             <div className={cn('flex flex-col gap-1 rounded-lg p-4', on ? 'bg-accent-subtle' : 'bg-subtle')}>
-              <p className={cn('type-caption uppercase', on ? 'text-accent' : 'text-fg-secondary')}>{on ? 'Auto-renew on' : 'Auto-renew off'}</p>
+              <p className={cn('type-caption uppercase', on ? 'text-link' : 'text-fg-secondary')}>{on ? 'Auto-renew on' : 'Auto-renew off'}</p>
               <p className="type-body-sm text-fg-secondary">{on ? 'Next charge' : 'Plan ends'}</p>
               <p className="type-display">{shortDate(b.currentPeriodEnd) || 'None'}</p>
               <p className="type-body-sm text-fg-secondary">{on ? "We'll remind you 3 days before renewal." : 'After that, your account moves to the Free version.'}</p>

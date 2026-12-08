@@ -160,7 +160,7 @@ function Form({ initial }: { initial?: ReturnType<typeof useProduct>['product'] 
             {photoBlock}
           </Card>
           <div className="flex justify-end gap-2">
-            <Link to={back} className="type-button flex min-h-12 items-center px-6 text-accent">
+            <Link to={back} className="type-button flex min-h-12 items-center px-6 text-link">
               Cancel
             </Link>
             <Button type="submit" loading={saving}>

@@ -1,23 +1,13 @@
 import { describe, expect, test } from 'bun:test';
-import { MORE_ITEMS, PHONE_TABS, SIDEBAR_ITEMS, SIDEBAR_MORE_ITEMS, sectionLabel, visibleNavItems } from './navigation';
+import { MORE_ITEMS, PHONE_TABS, SIDEBAR_ITEMS, SIDEBAR_SETUP_ITEMS, SIDEBAR_STORE_ITEMS, SIDEBAR_WALLET_ITEMS, sectionLabel, visibleNavItems } from './navigation';
 
-const allDesktop = [...SIDEBAR_ITEMS, ...SIDEBAR_MORE_ITEMS];
+const allDesktop = [...SIDEBAR_ITEMS];
 
 describe('navigation', () => {
-  test('desktop sidebar Workspace group matches Figma "Venddly Web · Home"', () => {
-    expect(SIDEBAR_ITEMS.map((i) => i.label)).toEqual([
-      'Home',
-      'Inbox',
-      'Orders',
-      'Catalog',
-      'Plan and credits',
-      'AI settings',
-      'Settings',
-    ]);
-  });
-
-  test('UI/UX plan areas missing from the Figma sidebar stay reachable under More', () => {
-    expect(SIDEBAR_MORE_ITEMS.map((i) => i.id)).toEqual(['customers', 'money', 'insights', 'guide']);
+  test('desktop sidebar follows VendorMind: Store, Setup and a Wallet footer', () => {
+    expect(SIDEBAR_STORE_ITEMS.map((i) => i.id)).toEqual(['home', 'insights', 'catalog', 'orders', 'inbox', 'customers']);
+    expect(SIDEBAR_SETUP_ITEMS.map((i) => i.id)).toEqual(['ai', 'settings', 'guide']);
+    expect(SIDEBAR_WALLET_ITEMS.map((i) => i.id)).toEqual(['money', 'plan']);
   });
 
   test('phone has five bottom tabs, the rest live under More', () => {

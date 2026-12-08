@@ -17,16 +17,27 @@ import {
   type AiOffReason,
   type AiReviewItemDto,
   type ConsentLogItemDto,
+  type Funnel7d,
   type HomeResponse,
+  type InsightsPeriod,
+  type InsightsResponse,
   type NeedsYouItem,
   type RecentChat,
+  type SalesDayPoint,
   type SetupChecklistItem,
   type StatusStripResponse,
   type StoreSettingsResponse,
   type WhatsAppStatus,
   type WhatsAppStatusResponse,
 } from '@venddly/shared';
-import { VenddlySalesAgent } from '@venddly/ai-engine';
+import {
+  askStoreAdvisor,
+  askStoreInsights,
+  computeChangePct,
+  computeStoreInsights,
+  toDateKeyInTz,
+  VenddlySalesAgent,
+} from '@venddly/ai-engine';
 import { redis } from '@venddly/workers/redis';
 import { requireAuth, requireStoreRole } from '../middleware/auth';
 import { sendMerchantTestEmail } from '../lib/mailer';
@@ -125,11 +136,19 @@ export async function registerStoreRoutes(app: FastifyInstance) {
     if (!access) return;
 
     const { storeId } = request.params;
-    const startOfDay = new Date();
+    const now = new Date();
+    const startOfDay = new Date(now);
     startOfDay.setHours(0, 0, 0, 0);
+    const yesterdayStart = new Date(startOfDay.getTime() - 24 * 60 * 60 * 1000);
+    const sevenDaysStart = new Date(startOfDay.getTime() - 6 * 24 * 60 * 60 * 1000);
 
     const [
       todayOrders,
+      yesterdayOrders,
+      paidLast7dOrders,
+      convs7dCount,
+      carts7dCount,
+      checkouts7dCount,
       handoffConvs,
       pendingApprovalOrders,
       openDisputes,
@@ -145,6 +164,31 @@ export async function registerStoreRoutes(app: FastifyInstance) {
         where: { storeId, status: { in: ['PAID', 'PROCESSING', 'OUT_FOR_DELIVERY', 'DELIVERED'] }, paidAt: { gte: startOfDay } },
         _sum: { totalKobo: true },
         _count: { id: true },
+      }),
+      prisma.order.aggregate({
+        where: {
+          storeId,
+          status: { in: ['PAID', 'PROCESSING', 'OUT_FOR_DELIVERY', 'DELIVERED'] },
+          paidAt: { gte: yesterdayStart, lt: startOfDay },
+        },
+        _sum: { totalKobo: true },
+      }),
+      prisma.order.findMany({
+        where: {
+          storeId,
+          status: { in: ['PAID', 'PROCESSING', 'OUT_FOR_DELIVERY', 'DELIVERED'] },
+          paidAt: { gte: sevenDaysStart },
+        },
+        select: { totalKobo: true, paidAt: true },
+      }),
+      prisma.conversation.count({
+        where: { storeId, state: { not: 'PERSONAL' }, lastMessageAt: { gte: sevenDaysStart } },
+      }),
+      prisma.cart.count({
+        where: { customer: { storeId }, updatedAt: { gte: sevenDaysStart } },
+      }),
+      prisma.order.count({
+        where: { storeId, createdAt: { gte: sevenDaysStart } },
       }),
       prisma.conversation.findMany({
         where: { storeId, state: 'HANDOFF' },
@@ -243,9 +287,46 @@ export async function registerStoreRoutes(app: FastifyInstance) {
       updatedAt: c.lastMessageAt.toISOString(),
     }));
 
+    const salesByDate = new Map<string, { salesKobo: number; ordersCount: number }>();
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(startOfDay.getTime() - i * 24 * 60 * 60 * 1000);
+      salesByDate.set(toDateKeyInTz(d), { salesKobo: 0, ordersCount: 0 });
+    }
+    for (const o of paidLast7dOrders) {
+      if (!o.paidAt) continue;
+      const key = toDateKeyInTz(o.paidAt);
+      const bucket = salesByDate.get(key);
+      if (bucket) {
+        bucket.salesKobo += o.totalKobo;
+        bucket.ordersCount += 1;
+      }
+    }
+    const salesLast7Days: SalesDayPoint[] = [...salesByDate.entries()].map(([date, v]) => ({
+      date,
+      salesKobo: v.salesKobo,
+      ordersCount: v.ordersCount,
+    }));
+
+    const paid7dCount = paidLast7dOrders.length;
+    const funnel7d: Funnel7d | null =
+      convs7dCount > 0 || carts7dCount > 0 || checkouts7dCount > 0 || paid7dCount > 0
+        ? {
+            conversations: convs7dCount,
+            carts: carts7dCount,
+            checkouts: checkouts7dCount,
+            paid: paid7dCount,
+          }
+        : null;
+
+    const todaySalesKobo = todayOrders._sum.totalKobo ?? 0;
+    const yesterdaySalesKobo = yesterdayOrders._sum.totalKobo ?? 0;
+
     return {
-      todaySalesKobo: todayOrders._sum.totalKobo ?? 0,
+      todaySalesKobo,
       todayOrdersCount: todayOrders._count.id,
+      todaySalesChangePct: computeChangePct(todaySalesKobo, yesterdaySalesKobo),
+      salesLast7Days,
+      funnel7d,
       needsYou,
       setupChecklist,
       recentChats,
@@ -253,6 +334,62 @@ export async function registerStoreRoutes(app: FastifyInstance) {
         ? { summary: latestBriefing.briefingText, createdAt: latestBriefing.generatedAt.toISOString() }
         : null,
     };
+  });
+
+  // Daily AI Advisor Q&A (#25a — consumes 1 AI credit/allowance unit)
+  app.post<{ Params: { storeId: string } }>('/api/v1/stores/:storeId/advisor/ask', async (request, reply) => {
+    const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER']);
+    if (!access) return;
+
+    const { question, history = [] } = (request.body ?? {}) as {
+      question?: string;
+      history?: Array<{ role: 'user' | 'assistant'; content: string }>;
+    };
+    if (!question?.trim()) {
+      return reply.status(400).send({ error: { code: 'VALIDATION_ERROR', message: 'Ask a question.' } });
+    }
+
+    const res = await askStoreAdvisor({
+      storeId: request.params.storeId,
+      question: question.trim(),
+      history,
+    });
+    if (!res.ok) {
+      return reply.status(402).send({ error: { code: res.code, message: res.message } });
+    }
+    return { answer: res.answer };
+  });
+
+  // Insights 7d / 30d (#25b)
+  app.get<{ Params: { storeId: string }; Querystring: { period?: string } }>(
+    '/api/v1/stores/:storeId/insights',
+    async (request, reply): Promise<InsightsResponse | undefined> => {
+      const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER']);
+      if (!access) return;
+
+      const period: InsightsPeriod = request.query.period === '30d' ? '30d' : '7d';
+      return computeStoreInsights(request.params.storeId, period);
+    },
+  );
+
+  app.post<{ Params: { storeId: string } }>('/api/v1/stores/:storeId/insights/ask', async (request, reply) => {
+    const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER']);
+    if (!access) return;
+
+    const { period: rawPeriod, question } = (request.body ?? {}) as { period?: string; question?: string };
+    if (!question?.trim()) {
+      return reply.status(400).send({ error: { code: 'VALIDATION_ERROR', message: 'Ask a question.' } });
+    }
+    const period: InsightsPeriod = rawPeriod === '30d' ? '30d' : '7d';
+    const res = await askStoreInsights({
+      storeId: request.params.storeId,
+      period,
+      question: question.trim(),
+    });
+    if (!res.ok) {
+      return reply.status(402).send({ error: { code: res.code, message: res.message } });
+    }
+    return { answer: res.answer };
   });
 
   app.get<{ Params: { storeId: string } }>(

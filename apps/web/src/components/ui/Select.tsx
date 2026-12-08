@@ -8,7 +8,7 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   error?: string;
 }
 
-/** Native select styled like Input (Figma Design System > Input), so it works well on phones. */
+/** Native select with VendorMind's .input look, so it works well on phones. */
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
   { label, hint, error, id, className, children, ...rest },
   ref,
@@ -18,28 +18,23 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   const noteId = `${selectId}-note`;
   const note = error ?? hint;
   return (
-    <div className={cn('flex w-full flex-col gap-1', className)}>
-      <label htmlFor={selectId} className="type-label text-fg">
-        {label}
-      </label>
+    <div className={cn('field-label', className)}>
+      <label htmlFor={selectId}>{label}</label>
       <div className="relative">
         <select
           ref={ref}
           id={selectId}
           aria-invalid={error ? true : undefined}
           aria-describedby={note ? noteId : undefined}
-          className={cn(
-            'type-body h-12 w-full appearance-none rounded-md border bg-surface pl-4 pr-10 text-fg outline-none',
-            error ? 'border-2 border-danger' : 'border-line focus:border-2 focus:border-accent',
-          )}
+          className="input appearance-none pr-10"
           {...rest}
         >
           {children}
         </select>
-        <ChevronDown className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-fg-secondary" strokeWidth={1.5} aria-hidden />
+        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[var(--text-3)]" strokeWidth={2} aria-hidden />
       </div>
       {note && (
-        <p id={noteId} className={cn('type-caption', error ? 'text-danger' : 'text-fg-secondary')}>
+        <p id={noteId} className={cn('m-0 text-[0.72rem] font-medium', error ? 'text-[#ef4444]' : 'text-[var(--text-3)]')}>
           {note}
         </p>
       )}

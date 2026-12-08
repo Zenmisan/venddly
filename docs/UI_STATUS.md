@@ -20,29 +20,30 @@ Counted by table row. Some rows group several small screens.
 
 | Status | Rows |
 |---|---|
-| Built | 74 |
-| Built, no design | 7 |
-| To build (Figma design exists) | 10 |
-| No design | 9 |
-| Later (P1/P2 or waiting on a decision) | 19 |
+| Built | 82 |
+| Built, no design | 21 |
+| To build (Figma design exists) | 0 |
+| No design | 0 |
+| Later (P1/P2 or waiting on a decision) | 17 |
 
-Build order: Home desktop (done), Inbox (done), Orders (done), Catalog (done), ignore list and WhatsApp settings (done), Money and plans (done), AI settings and Settings (done), states, then the no-design P0 screens (Forgot password, Notification center, Money overview, Chat mode, Account, Landing, Features, How it works).
+Build order: every P0 screen with a Figma design, and the P0 screens without one, is built (2026-12-08). What is left is marked Later (P1/P2 or waiting on a decision).
 
 ## Public, account and legal
 
 | Screen | Priority | Status | Notes |
 |---|---|---|---|
-| Landing | P0 | No design | Route exists as the public home. |
-| Features | P0 | No design | |
-| How it works | P0 | No design | |
-| Pricing | P0 | Later | Waits on final plan names, prices and limits (UI/UX plan, open question 1). |
-| About, Blog, Help center, Contact | P1 | Later | |
+| Landing | P0 | Built, no design | Rebuilt 2026-12-08 after the Hallmark audit: demo video hero, scroll-synced "one sale" story with the demo phone, personal-chat section, pricing teaser. No invented numbers or testimonials. |
+| Features | P0 | Built, no design | |
+| How it works | P0 | Built, no design | |
+| Pricing | P0 | Built, no design | Reads the public `GET /billing/plans`, so prices change in one place (`packages/payments`) for this page and the in-app plan screens. Unset prices show "Coming soon". |
+| Contact | P1 | Built, no design | Support and sales email. Add a support WhatsApp number once confirmed. |
+| About, Blog, Help center | P1 | Later | |
 | Terms of Service, Payments Terms, Credits and Subscription, Acceptable Use, Data Processing, Privacy Policy, Buyer privacy | P0 | Built, no design | Text from the Legal Pack. Shown as Draft until the blanks are filled and a lawyer has reviewed it. Counted as one screen. |
 | Log in | P0 | Built, no design | |
 | Sign up | P0 | Built | This is the onboarding Create account step. |
-| Forgot password | P0 | No design | |
-| Verify email | P0 | No design | Only needed if Neon Auth requires email verification. |
-| Accept team invite | P1 | Later | |
+| Forgot password | P0 | Built, no design | Neon Auth reset email, then Reset password (`/reset-password?token=`). Never says whether an email has an account. |
+| Verify email | P0 | Built, no design | Handles the email link, the confirmed state and "check your email" with resend. |
+| Accept team invite | P1 | Built, no design | `/invite/:inviteId`: log in or sign up, then come back; accept; expired, wrong email and already-on-team states. Needs the accept route (api_requests #23). |
 
 ## Onboarding
 
@@ -59,7 +60,7 @@ Build order: Home desktop (done), Inbox (done), Orders (done), Catalog (done), i
 | Test AI | Built | Mock replies until the sandbox endpoint exists. |
 | Go live | Built | Part 8 tick box. Not yet calling go-live. |
 | Choose plan | Later | Removed from onboarding by the founder (2026-12-07). New stores start on the trial. |
-| Live buyer preview on the right (desktop) | To build | Asked for in the UI/UX plan's onboarding layout. Desktop currently shows the step list on the left. |
+| Live buyer preview on the right (desktop) | Built, no design | Third column at 1280 px and up: a WhatsApp chat that updates with the store name, AI name, tone and first product. Hidden on steps that have their own chat preview. |
 
 ## Home and notifications
 
@@ -67,10 +68,10 @@ Build order: Home desktop (done), Inbox (done), Orders (done), Catalog (done), i
 |---|---|---|
 | Home dashboard (phone) | Built | Figma 27:2252. |
 | Home dashboard (desktop) | Built | Figma "Venddly Web · Home" (27:1606): 4 stat cards, Needs you queue, setup list. The sidebar and top bar now match the Figma frame. |
-| Home: setup incomplete, AI paused, WhatsApp disconnected | To build | Status strip and banners exist. The Figma variants still need checking. |
-| Home loading | To build | |
+| Home: setup incomplete, AI paused, WhatsApp disconnected | Built | Figma has no separate Home frames for these; they are the status strip and banners (tested in `deriveStatusStrip`). |
+| Home loading | Built | Figma 29:2009. Home also shows an error with Try again if it cannot load. |
 | Status strip and global banners | Built | |
-| Notification center | No design | |
+| Notification center | Built, no design | Bell with unread count in the header; grouped Today, Yesterday, Earlier; Mark all read; each alert opens what it is about. |
 | Zinc daily briefing | Built | A card on Home. |
 
 ## Inbox
@@ -92,7 +93,7 @@ Phone: list, then the chat full screen (no app header or tabs). Desktop: three c
 | Inbox after sending, after resuming AI, while drafting | Built | |
 | Customer and cart side panel (desktop) | Built | |
 | Search | Built | |
-| Quick replies | To build | |
+| Quick replies | Later | No Figma frame and no API. The "Reply draft" frame (32:1733) needs an AI draft endpoint (api_requests #22). |
 
 ## Orders
 
@@ -136,7 +137,7 @@ Phone: list, then the order full screen. Desktop: list table with the order on t
 
 | Screen | Status | Notes |
 |---|---|---|
-| Money overview (sales and credits side by side) | No design | The Payouts and Plan and credits frames cover parts of it. |
+| Money overview (sales and credits side by side) | Built, no design | Two separate cards at the top of Payouts: sales paid to your bank, and the AI plan paid to Venddly. |
 | Plan and credits | Built | Figma 27:2284, web 27:1626. Usage bar, products, invoices, links. Plan route `/app/plan` (Loop A only). |
 | Choose or compare plans | Built | Figma 31:1230, web 31:2262. Starter and Pro go to Paystack with the Part 8 auto-renew tick box; Free and Pay as you go switch at once, but only when not on a paid plan: a paid plan must be cancelled first (founder, 2026-12-08). |
 | Over plan limit | Built | Figma 31:1294. Shown on Plan and credits when the plan is in its extra allowance. |
@@ -164,33 +165,33 @@ Phone: list, then the order full screen. Desktop: list table with the order on t
 | AI personality | Built |
 | AI rules | Built (when to ask you, working hours, rules the AI learned) |
 | Away message | Built |
-| Review AI replies | Built. Waits on a review queue endpoint (api_requests #21); shows "Not available yet" until then |
+| Review AI replies | Built. Mark wrong and teach saves an AI rule on the server |
 | WhatsApp connection | Built |
 | Disconnect WhatsApp | Built |
 | Pairing code, pairing code expired, new pairing code, reconnected | Built |
-| Delivery zones | Built. Edit replaces the zone until there is an update endpoint (#21) |
+| Delivery zones | Built |
 | Payout bank account | Built |
 | Notification settings | Built |
-| Team access | Built |
+| Team access | Built (change role, remove teammate) |
 | Invite a teammate | Built |
-| Privacy and legal | Built. Download my data waits on #21 |
-| Consent log | Built. Waits on a consent list endpoint (#21) |
-| Delete account review | Built, no design. Waits on #21 |
+| Privacy and legal | Built |
+| Consent log | Built |
+| Delete account review | Built, no design |
 | Guardrails and business hours | Built, no design (inside AI rules and Working hours) |
-| Chat mode and pause timer | No design. Waiting on what each mode means (question for the founder) |
-| Account settings | No design |
+| Chat mode and pause timer | Built, no design (modes defined by Antigravity, 2026-12-08) |
+| Account settings | Built, no design (name, phone, marketing emails, password reset, sign out; open to every role) |
 | Storefront settings (P1) | Later |
 
 ## States
 
 | Screen | Status |
 |---|---|
-| Generic error | To build |
-| Offline | To build |
-| WhatsApp disconnected (blocking) | To build |
-| Session expired | To build |
-| Form error | To build |
-| Maintenance | To build |
+| Generic error | Built (Figma 16:2267) |
+| Offline | Built (Figma 16:2277): banner on every merchant page, saved data stays on screen |
+| WhatsApp disconnected (blocking) | Built (Figma 16:2297): red status strip and the Inbox disconnected screen |
+| Session expired | Built (Figma 16:2308): any 401 shows "You were signed out"; Sign in returns to the same screen |
+| Form error | Built (Figma 16:2317): field errors and a save-failed banner on every form |
+| Maintenance | Built (Figma 16:2327): any 503 shows "Back in a few minutes" |
 
 ## Buyer pages
 
@@ -207,7 +208,7 @@ Phone: list, then the order full screen. Desktop: list table with the order on t
 |---|---|---|
 | Platform guide | P1 | Later |
 | Zinc support chat | P1 | Later |
-| Contact support | P1 | Later |
+| Contact support | Built, no design (public Contact page) |
 | What is new | P1 | Later |
 | Insights: overview, funnel, top products, busiest hours | P1 | Later |
 | Venddly admin | P1 | Later (a separate app) |

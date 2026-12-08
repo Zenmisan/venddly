@@ -1,4 +1,4 @@
-import { RISK_STAGE_CONFIGS, formatNairaFromKobo, type SettlementRecordDto } from '@venddly/shared';
+import { PLAN_CONFIGS, RISK_STAGE_CONFIGS, formatNairaFromKobo, type SettlementRecordDto } from '@venddly/shared';
 import { Copy } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -8,7 +8,7 @@ import { Badge } from '../../../components/ui/Badge';
 import { Button, buttonClass } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { Skeleton } from '../../../components/ui/Skeleton';
-import { maskAccount, shortDate, stageProgress } from '../../../features/money/moneyModel';
+import { maskAccount, planUsage, shortDate, stageProgress } from '../../../features/money/moneyModel';
 import { usePayoutForm } from '../../../features/money/usePayoutForm';
 import { MONEY_ERROR, goToCheckout, useBillingActions, useMoneyOverview, useSettlements } from '../../../features/money/useMoney';
 import { Banner } from '../../../components/ui/Banner';
@@ -53,6 +53,34 @@ function SettlementRows({ items }: { items: SettlementRecordDto[] }) {
 }
 
 /**
+ * Money overview (UI/UX plan, no Figma frame): the two money loops side by side and clearly apart.
+ * Sales is the customer's money paid by Paystack to the store. Credits is what the store pays Venddly.
+ */
+function MoneyOverview() {
+  const { data } = useMoneyOverview();
+  if (!data) return null;
+  const { sales, billing } = data;
+  const usage = planUsage(billing);
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Link to="/app/money/settlements" className="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4 hover:bg-subtle">
+        <span className="type-caption uppercase text-fg-secondary">Sales · paid to your bank</span>
+        <span className="type-title">{formatNairaFromKobo(sales.weekGrossKobo)}</span>
+        <span className="type-body-sm text-fg-secondary">Last 7 days. Payouts: {sales.nextSettlementLabel.toLowerCase()}.</span>
+      </Link>
+      <Link to="/app/plan" className="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4 hover:bg-subtle">
+        <span className="type-caption uppercase text-fg-secondary">AI plan · paid to Venddly</span>
+        <span className="type-title">{usage.kind === 'credits' ? `${usage.credits.toLocaleString('en-NG')} credits` : `${usage.percent}% used`}</span>
+        <span className="type-body-sm text-fg-secondary">
+          {PLAN_CONFIGS[billing.tier].displayName}
+          {usage.kind === 'percent' ? ` · ${billing.creditsRemaining.toLocaleString('en-NG')} credits` : ''}. Separate from your sales.
+        </span>
+      </Link>
+    </div>
+  );
+}
+
+/**
  * Payouts: Figma 31:1725 (phone), 31:2499 (web). Loop B only: customer money paid by Paystack
  * straight to the store's bank account. Plans and credits live under /app/plan.
  */
@@ -81,6 +109,7 @@ export function PayoutsPage() {
         <h1 className="type-display">Payouts</h1>
         <p className="type-body-sm text-fg-secondary">See what's scheduled, paid, or held.</p>
       </div>
+      <MoneyOverview />
       {s.outstandingDebtKobo > 0 && (
         <Link to="/app/money/owed" className="flex items-center gap-3 rounded-lg bg-danger-subtle p-4">
           <span className="flex flex-1 flex-col gap-1">
@@ -90,7 +119,7 @@ export function PayoutsPage() {
           <ChevronRightIcon className="text-fg-secondary" aria-hidden />
         </Link>
       )}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3">
         <Card className="flex flex-col gap-1">
           <p className="type-caption text-fg-secondary">Next payout</p>
           <p className="type-title">{formatNairaFromKobo(next)}</p>
@@ -98,10 +127,6 @@ export function PayoutsPage() {
         <Card className="flex flex-col gap-1">
           <p className="type-caption text-fg-secondary">Paid this month</p>
           <p className="type-title">{formatNairaFromKobo(paidMonth)}</p>
-        </Card>
-        <Card className="hidden flex-col gap-1 lg:flex">
-          <p className="type-caption text-fg-secondary">Sales in the last 7 days</p>
-          <p className="type-title">{formatNairaFromKobo(s.weekGrossKobo)}</p>
         </Card>
       </div>
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
@@ -317,7 +342,7 @@ export function BankTransferPage() {
               <p className="type-body-sm text-fg-secondary">
                 Account name: {(s.payoutAccountName ?? store.name).toUpperCase()}. {s.dvaBankName ? `Bank: ${s.dvaBankName}.` : 'Partner bank not yet confirmed.'}
               </p>
-              {copied && <p className="type-caption text-accent" role="status">Copied</p>}
+              {copied && <p className="type-caption text-link" role="status">Copied</p>}
             </div>
             <Card className="flex flex-col gap-1">
               <p className="type-subtitle">How transfers work</p>

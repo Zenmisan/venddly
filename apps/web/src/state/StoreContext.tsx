@@ -8,6 +8,8 @@ import type { MeResponse, MeStore } from '../api/types';
 import { safeStorage } from '../lib/storage';
 
 const STORAGE_KEY = 'venddly.activeStore';
+/** Open this store next time the app loads (used after accepting a team invite). */
+export const rememberStore = (id: string) => safeStorage.set(STORAGE_KEY, id);
 
 interface StoreContextValue {
   me: MeResponse;

@@ -5,6 +5,8 @@ import type { HomeResponse, MeResponse, PublicOrderResponse, StatusStripResponse
 /** Typed wrappers for docs/API_CONTRACT.md routes. Added per milestone as screens need them. */
 
 export const getMe = (api: ApiClient) => api.get<MeResponse>('/me');
+export const updateMe = (api: ApiClient, body: { name?: string; phoneNumber?: string; marketingOptIn?: boolean }) =>
+  api.patch<{ user: MeResponse['user'] }>('/me', body);
 
 export const getStatusStrip = (api: ApiClient, storeId: string) =>
   api.get<StatusStripResponse>(`/stores/${encodeURIComponent(storeId)}/status-strip`);

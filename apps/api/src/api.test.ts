@@ -164,4 +164,27 @@ describe('Venddly Fastify API contract & security tests', () => {
     const goodMe = updateMeSchema.safeParse({ name: 'Ada', marketingOptIn: true });
     expect(goodMe.success).toBe(true);
   });
+
+  test('MAINTENANCE_MODE returns 503 MAINTENANCE on app routes while keeping /health alive', async () => {
+    process.env['MAINTENANCE_MODE'] = 'true';
+    try {
+      const blocked = await app.inject({ method: 'GET', url: '/api/v1/billing/plans' });
+      expect(blocked.statusCode).toBe(503);
+      expect(blocked.json().error.code).toBe('MAINTENANCE');
+
+      const health = await app.inject({ method: 'GET', url: '/health' });
+      expect(health.statusCode).toBe(200);
+    } finally {
+      process.env['MAINTENANCE_MODE'] = 'false';
+    }
+  });
+
+  test('Team invite preview returns 404 for unknown token and accept requires auth', async () => {
+    const preview = await app.inject({ method: 'GET', url: '/api/v1/invites/inv_nonexistent' });
+    expect(preview.statusCode).toBe(404);
+    expect(preview.json().error.code).toBe('INVITE_NOT_FOUND');
+
+    const accept = await app.inject({ method: 'POST', url: '/api/v1/invites/inv_nonexistent/accept' });
+    expect(accept.statusCode).toBe(401);
+  });
 });

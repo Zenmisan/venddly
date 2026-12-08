@@ -27,7 +27,7 @@ export function ToggleRow({ label, hint, checked, onChange, disabled, locked }: 
         <span className="type-label">{label}</span>
         {hint && <span className="type-body-sm text-fg-secondary">{hint}</span>}
       </div>
-      {locked ? <span className="type-caption rounded-full bg-accent-subtle px-2 py-1 text-accent">{locked}</span> : <Toggle checked={checked} onChange={onChange} label={label} disabled={disabled} />}
+      {locked ? <span className="type-caption rounded-full bg-accent-subtle px-2 py-1 text-link">{locked}</span> : <Toggle checked={checked} onChange={onChange} label={label} disabled={disabled} />}
     </div>
   );
 }

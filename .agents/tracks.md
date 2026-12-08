@@ -11,7 +11,16 @@
   - **Locked Paths**: `apps/web/**`, `.agents/tracks/phase2b_web_foundation_20261206/**`
   - **Summary**: Phase 2B Milestone 1, web app foundations: Vite + React 19 + Tailwind v4 scaffold, dark/light theme tokens, app shell (sidebar, bottom tabs, status strip), routing for all P0 areas, typed API client + mock adapter matching `docs/API_CONTRACT.md`, base UI components. Screens follow once the Figma file is synced. Backend requests go in `api_requests.md` in this track.
 
+- [vendormind-design-port](tracks/vendormind_design_port_20261208/)
+  - **Owner**: `Claude`
+  - **Branch**: `main`
+  - **Status**: `In Progress`
+  - **Locked Paths**: `apps/web/**`, `docs/VENDORMIND_DESIGN_STUDY.md`, `.agents/tracks/vendormind_design_port_20261208/**`
+  - **Summary**: Replica of VendorMind's design (copied CSS, components and page markup), rebranded as Venddly and wired to Venddly's screens, data and flows. Founder rejected the "interpretation" approach on 2026-12-08.
+
 ## Completed Tracks
+
+- [phase3c-advisor-insights-search](tracks/phase3c_advisor_insights_search_20261208/) *(Owner: Antigravity | Branch: main)* - Implemented #24 (Home `salesLast7Days`, `funnel7d`, `todaySalesChangePct`) and #25 (Daily AI Briefing sweep + `POST /advisor/ask`, 7d/30d `GET /insights` + `POST /insights/ask` charging 1 AI usage unit, 512-dim `pgvector` semantic `searchCatalog` with keyword fallback, BullMQ `embedProductWorker`, and `aiIndexedCount` / `productCount` on Catalog). Verified: `0` TS errors, `44/44` backend + `171/171` web tests passing.
 
 - [phase3-backend-hardening](tracks/phase3_backend_hardening_20261208/) *(Owner: Antigravity | Branch: main)* - Shared Gmail SMTP mailer wired into credit-expiry (30d/7d/1d), 3-day renewal reminders, WhatsApp disconnect alerts, and team invites; per-IP public endpoint rate limiter; production `Dockerfile.backend`; expanded API security tests (`40/40` backend + `114/114` web tests passing, `0` TS errors); Master Brief synced.
 

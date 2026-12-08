@@ -33,7 +33,7 @@ export function CatalogPage() {
       {empty ? (
         <div className="flex flex-col items-start gap-3 rounded-lg border border-line bg-surface p-6 lg:max-w-xl">
           <div className="flex items-center gap-2">
-            <span className="flex size-10 items-center justify-center rounded-md bg-accent-subtle text-accent">
+            <span className="flex size-10 items-center justify-center rounded-md bg-accent-subtle text-link">
               <Package className="size-5" strokeWidth={1.5} aria-hidden />
             </span>
             <Badge tone="accent">Catalog</Badge>

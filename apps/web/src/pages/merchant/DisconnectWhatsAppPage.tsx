@@ -49,7 +49,7 @@ export function DisconnectWhatsAppPage() {
         <Button variant="danger" className="w-full lg:w-auto" loading={actions.reset.isPending} onClick={() => void disconnect()}>
           Disconnect WhatsApp
         </Button>
-        <Link to={back} className="type-button flex min-h-12 items-center justify-center px-6 text-accent">
+        <Link to={back} className="type-button flex min-h-12 items-center justify-center px-6 text-link">
           Keep connected
         </Link>
       </footer>

@@ -1,17 +1,20 @@
-import { useQuery } from '@tanstack/react-query';
-import { Link, NavLink, Outlet, useLocation, useMatches } from 'react-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { StoreRole } from '@venddly/shared';
+import { Link, NavLink, Outlet, useMatches, useNavigate } from 'react-router';
 import { api } from '../api';
 import { getStatusStrip, queryKeys } from '../api/endpoints';
-import { Logo } from '../components/brand/Logo';
+import markUrl from '../assets/logo-mark.webp';
+import { signOut } from '../auth/authClient';
+import { MIcon } from '../components/icons/material';
 import { OfflineBanner } from '../components/states/StateScreen';
-import { ThemeToggle } from '../components/ThemeToggle';
-import { Badge } from '../components/ui/Badge';
+import { NotificationBell } from '../features/notifications/NotificationBell';
 import { copy } from '../copy/en';
 import { deriveStatusStrip } from '../features/status/deriveStatusStrip';
 import { GlobalBanner, StatusStrip } from '../features/status/StatusStrip';
 import { cn } from '../lib/cn';
-import { type NavItem, PHONE_TABS, SIDEBAR_ITEMS, SIDEBAR_MORE_ITEMS, sectionLabel, visibleNavItems } from '../nav/navigation';
+import { type NavItem, PHONE_TABS, SIDEBAR_SETUP_ITEMS, SIDEBAR_STORE_ITEMS, SIDEBAR_WALLET_ITEMS, visibleNavItems } from '../nav/navigation';
 import { useActiveStore } from '../state/StoreContext';
+import { useTheme } from '../theme/useTheme';
 
 function useStripData() {
   const { store } = useActiveStore();
@@ -22,121 +25,124 @@ function useStripData() {
 function CountBadge({ count, className }: { count: number; className?: string }) {
   if (count <= 0) return null;
   return (
-    <span
-      aria-label={`${count} chats need you`}
-      className={cn('type-caption min-w-5 rounded-full bg-danger px-1.5 text-center leading-5 text-fg-inverse', className)}
-    >
+    <span aria-label={`${count} chats need you`} className={cn('vd-count', className)}>
       {count > 99 ? '99+' : count}
     </span>
   );
 }
 
+/** VendorMind's `sidebar-link` (components/Sidebar.tsx), with Venddly's routes. */
 function SidebarLink({ item, handoffs }: { item: NavItem; handoffs: number }) {
   return (
-    <NavLink
-      to={item.path}
-      end={item.path === '/app'}
-      className={({ isActive }) =>
-        cn(
-          'type-label flex items-center gap-3 rounded-md p-3 transition',
-          isActive ? 'bg-accent-subtle text-accent' : 'text-fg hover:bg-subtle',
-        )
-      }
-    >
-      <item.icon className="size-5 shrink-0" strokeWidth={1.5} aria-hidden />
-      <span className="flex-1 truncate">{item.label}</span>
+    <NavLink to={item.path} end={item.path === '/app'} className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
+      <item.icon size={18} aria-hidden />
+      <span style={{ flex: 1 }}>{item.label}</span>
       {item.id === 'inbox' && <CountBadge count={handoffs} />}
     </NavLink>
   );
 }
 
-/** Desktop "Workspace sidebar", Figma "Venddly Web · Home" (27:1607): 214 px. */
-function Sidebar({ items, moreItems, handoffs }: { items: NavItem[]; moreItems: NavItem[]; handoffs: number }) {
+function useSignOut() {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  return async () => {
+    await signOut();
+    qc.clear();
+    navigate('/login', { replace: true });
+  };
+}
+
+/** Desktop sidebar: VendorMind's Sidebar.tsx markup (Store, Setup, Wallet footer), rebranded. */
+function Sidebar({ role, handoffs }: { role: StoreRole; handoffs: number }) {
   const { store } = useActiveStore();
+  const { theme, toggle } = useTheme();
+  const handleSignOut = useSignOut();
+  const groups: [string, NavItem[]][] = [
+    ['Store', visibleNavItems(SIDEBAR_STORE_ITEMS, role)],
+    ['Setup', visibleNavItems(SIDEBAR_SETUP_ITEMS, role)],
+  ];
+  const wallet = visibleNavItems(SIDEBAR_WALLET_ITEMS, role);
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[214px] shrink-0 flex-col gap-6 overflow-y-auto border-r border-line bg-surface px-4 py-6 lg:flex">
-      <Logo size="sm" />
-      <nav aria-label="Main" className="flex flex-col gap-1">
-        <p className="type-caption uppercase text-fg-secondary">Workspace</p>
-        {items.map((item) => (
+    <aside className="sidebar vd-sidebar">
+      <div className="sidebar-logo">
+        <img src={markUrl} alt="Venddly logo" style={{ width: 34, height: 22, objectFit: 'contain' }} />
+        <span className="sidebar-logo-text">Venddly</span>
+      </div>
+
+      <nav className="sidebar-nav" aria-label="Main">
+        {groups.map(([label, items]) =>
+          items.length === 0 ? null : (
+            <div key={label} style={{ display: 'contents' }}>
+              <span className="sidebar-section-label">{label}</span>
+              {items.map((item) => (
+                <SidebarLink key={item.id} item={item} handoffs={handoffs} />
+              ))}
+            </div>
+          ),
+        )}
+      </nav>
+
+      <div className="sidebar-footer">
+        {wallet.length > 0 && <span className="sidebar-section-label">Wallet</span>}
+        {wallet.map((item) => (
           <SidebarLink key={item.id} item={item} handoffs={handoffs} />
         ))}
-      </nav>
-      {moreItems.length > 0 && (
-        <nav aria-label="More" className="flex flex-col gap-1">
-          <p className="type-caption uppercase text-fg-secondary">More</p>
-          {moreItems.map((item) => (
-            <SidebarLink key={item.id} item={item} handoffs={handoffs} />
-          ))}
-        </nav>
-      )}
-      <div className="flex-1" />
-      <div className="flex items-center gap-2 rounded-lg border border-line bg-subtle p-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p className="type-label truncate text-fg">{store.name}</p>
-          <p className="type-caption text-fg-secondary">{copy.roles[store.role]}</p>
-        </div>
-        <ThemeToggle />
+        <Link to="/app/settings/account" className="sidebar-link" aria-label={`Your account: ${store.name}, ${copy.roles[store.role]}`}>
+          <span className="vd-avatar" aria-hidden>{store.name.slice(0, 1).toUpperCase()}</span>
+          <span style={{ minWidth: 0, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{store.name}</span>
+        </Link>
+        <button type="button" className="sidebar-link vd-sidebar-button" onClick={toggle}>
+          {theme === 'dark' ? <MIcon.lightMode size={18} aria-hidden /> : <MIcon.darkMode size={18} aria-hidden />}
+          {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+        </button>
+        <button type="button" className="sidebar-link vd-sidebar-button" onClick={() => void handleSignOut()}>
+          <MIcon.logout size={18} aria-hidden />
+          Sign out
+        </button>
       </div>
     </aside>
   );
 }
 
-/** Desktop "Workspace top bar" (27:1609): breadcrumb, WhatsApp pill, plan badge. */
+/** Desktop status row: WhatsApp, AI and plan state as VendorMind badges, plus notifications. */
 function DesktopTopBar() {
-  const { pathname } = useLocation();
   const strip = useStripData();
   const view = strip ? deriveStatusStrip(strip) : null;
   return (
-    <div className="hidden items-center gap-3 border-b border-line bg-surface px-6 py-4 lg:flex">
-      <p className="type-label flex-1 text-fg-secondary">
-        Merchant workspace <span aria-hidden className="px-2">/</span> {sectionLabel(pathname)}
-      </p>
+    <div className="vd-topbar">
       {view && (
         <>
-          {view.ai.tone !== 'ok' && view.state !== 'disconnected' && (
-            <span className="type-caption rounded-full bg-warning-subtle px-3 py-1 text-warning">{view.ai.label}</span>
-          )}
-          <span className="type-caption whitespace-nowrap text-fg-secondary">{view.usage.label}</span>
-          <Link
-            to="/app/settings/whatsapp"
-            className={cn('type-caption flex items-center gap-2 rounded-full px-3 py-1', pillStyle[view.state])}
-          >
-            <span className={cn('size-[7px] rounded-full', dotStyle[view.state])} aria-hidden />
+          <Link to="/app/settings/whatsapp" className="badge" style={{ ...badgeTone[view.state], textDecoration: 'none' }}>
+            <span className="vd-dot" style={{ background: badgeTone[view.state].color }} aria-hidden />
             {view.whatsapp.label}
           </Link>
-          <Badge>{copy.plans[strip!.planTier]}</Badge>
+          {view.ai.tone !== 'ok' && view.state !== 'disconnected' && (
+            <span className="badge" style={badgeTone.paused}>{view.ai.label}</span>
+          )}
+          <span className="badge mono" style={{ background: 'var(--surface-raised)', color: 'var(--text-2)' }}>{view.usage.label}</span>
+          <span className="badge" style={{ background: 'rgba(99,102,241,0.12)', color: '#818CF8' }}>{copy.plans[strip!.planTier]}</span>
         </>
       )}
+      <NotificationBell />
     </div>
   );
 }
 
-const pillStyle = { connected: 'bg-accent-subtle text-accent', disconnected: 'bg-danger-subtle text-danger', paused: 'bg-warning-subtle text-warning' } as const;
-const dotStyle = { connected: 'bg-accent', disconnected: 'bg-danger', paused: 'bg-warning' } as const;
+const badgeTone = {
+  connected: { background: 'rgba(22,163,74,0.1)', color: '#16a34a' },
+  disconnected: { background: 'rgba(239,68,68,0.1)', color: '#ef4444' },
+  paused: { background: 'rgba(245,158,11,0.1)', color: '#d97706' },
+} as const;
 
-/** Phone app navigation, as on the Figma screens ("App navigation", node 27:2255). */
+/** Phone navigation: Venddly's five bottom tabs in VendorMind's sidebar colours. */
 function BottomTabs({ items, handoffs }: { items: NavItem[]; handoffs: number }) {
   return (
-    <nav
-      aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-20 flex gap-1 border-t border-line bg-surface p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
-    >
+    <nav aria-label="Main" className="vd-tabbar">
       {items.map((item) => (
-        <NavLink
-          key={item.id}
-          to={item.path}
-          end={item.path === '/app'}
-          className={({ isActive }) =>
-            cn(
-              'type-caption relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-md py-2',
-              isActive ? 'bg-accent-subtle text-accent' : 'text-fg-secondary',
-            )
-          }
-        >
-          <item.icon className="size-5" aria-hidden />
+        <NavLink key={item.id} to={item.path} end={item.path === '/app'} className={({ isActive }) => `vd-tab${isActive ? ' active' : ''}`}>
+          <item.icon size={22} aria-hidden />
           {item.label}
-          {item.id === 'inbox' && <CountBadge count={handoffs} className="absolute left-1/2 top-1 ml-2" />}
+          {item.id === 'inbox' && <CountBadge count={handoffs} className="vd-tab-count" />}
         </NavLink>
       ))}
     </nav>
@@ -147,32 +153,28 @@ export function MerchantLayout() {
   const { role } = useActiveStore();
   const strip = useStripData();
   const handoffs = strip?.pendingHandoffs ?? 0;
-  const sidebarItems = visibleNavItems(SIDEBAR_ITEMS, role);
   const tabs = visibleNavItems(PHONE_TABS, role);
   // Chat screens take the whole phone screen (Figma "Chat · You're replying"): no app header or tabs.
   const phoneFullScreen = useMatches().some((m) => (m.handle as { phoneFullScreen?: boolean } | undefined)?.phoneFullScreen);
 
   return (
-    <div className="flex min-h-dvh">
-      <Sidebar items={sidebarItems} moreItems={visibleNavItems(SIDEBAR_MORE_ITEMS, role)} handoffs={handoffs} />
+    <div className="vd-app">
+      <Sidebar role={role} handoffs={handoffs} />
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* "App header" (node 27:2253): top bar plus status strip. */}
-        <header className={cn('sticky top-0 z-10 bg-surface', phoneFullScreen && 'max-lg:hidden')}>
-          <div className="flex items-center gap-2 px-4 py-3 lg:hidden">
-            <Logo size="sm" className="flex-1" />
-            {strip && <Badge>{copy.plans[strip.planTier]}</Badge>}
+        {/* Phone header: logo, plan, notifications, then the status strip. */}
+        <header className={cn('vd-phone-header', phoneFullScreen && 'max-lg:hidden')}>
+          <div className="flex items-center gap-2 px-4 py-3">
+            <span className="flex flex-1 items-center gap-2">
+              <img src={markUrl} alt="" style={{ width: 30, height: 20, objectFit: 'contain' }} />
+              <span className="sidebar-logo-text">Venddly</span>
+            </span>
+            {strip && <span className="badge" style={{ background: 'rgba(99,102,241,0.12)', color: '#818CF8' }}>{copy.plans[strip.planTier]}</span>}
+            <NotificationBell />
           </div>
-          <div className="lg:hidden">
-            <StatusStrip />
-          </div>
-          <DesktopTopBar />
+          <StatusStrip />
         </header>
-        <main
-          className={cn(
-            'mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 lg:gap-6 lg:p-6',
-            phoneFullScreen ? 'max-lg:p-0' : 'px-4 pb-28 pt-5',
-          )}
-        >
+        <DesktopTopBar />
+        <main className={cn('vd-main flex w-full flex-1 flex-col gap-4 lg:gap-6', phoneFullScreen && 'vd-main-full')}>
           {!phoneFullScreen ? <GlobalBanner /> : <div className="max-lg:hidden"><GlobalBanner /></div>}
           <div className={phoneFullScreen ? 'max-lg:px-4 max-lg:pt-3 empty:hidden' : 'empty:hidden'}>
             <OfflineBanner />

@@ -50,7 +50,10 @@
 |---|---|---|---|
 | `POST /api/v1/stores` | Auth | `storeProfileSchema` | `{ store }` (creates Store + `OWNER` StoreMember + `FREE` / 14-day trial Subscription) |
 | `GET /api/v1/stores/:storeId/status-strip` | Any member | None | `StatusStripResponse`: `{ whatsappStatus: "DISCONNECTED" \| "PAIRING" \| "CONNECTED" \| "LOGGED_OUT", aiLive, aiOffReason: "CREDITS" \| "NOT_LIVE" \| "MERCHANT_PAUSED" \| null, planTier, usagePercent: number \| null, creditsRemaining: number, inHeadroom: boolean, pendingHandoffs: number, payoutVerified: boolean }` |
-| `GET /api/v1/stores/:storeId/home` | Any member | None | `HomeResponse`: `{ todaySalesKobo, todayOrdersCount, needsYou, setupChecklist, recentChats, latestBriefing }` |
+| `GET /api/v1/stores/:storeId/home` | Any member | None | `HomeResponse`: `{ todaySalesKobo, todayOrdersCount, todaySalesChangePct, salesLast7Days, funnel7d, needsYou, setupChecklist, recentChats, latestBriefing }` |
+| `POST /api/v1/stores/:storeId/advisor/ask` | `OWNER` | `{ question: string, history?: Array<{ role, content }> }` | `{ answer: string }` *(consumes 1 AI credit/allowance unit; `402 OUT_OF_CREDITS` when exhausted)* |
+| `GET /api/v1/stores/:storeId/insights` | `OWNER` | `?period=7d\|30d` | `InsightsResponse`: `{ period, metrics, signals, recommendations, topProducts, bestDay, narrative }` |
+| `POST /api/v1/stores/:storeId/insights/ask` | `OWNER` | `{ period: "7d" \| "30d", question: string }` | `{ answer: string }` *(consumes 1 AI credit/allowance unit)* |
 | `GET /api/v1/stores/:storeId/settings` | Any member | None | `StoreSettingsResponse`: `{ store, businessHours: BusinessHoursInput \| null, guardrails: AiGuardrailsInput, notifications: NotificationPreferencesInput }` |
 | `GET /api/v1/stores/:storeId/consents` | `OWNER` | None | `{ items: ConsentLogItemDto[] }` |
 | `GET /api/v1/stores/:storeId/ai/reviews` | `OWNER`, `SALES_REP` | None | `{ items: AiReviewItemDto[] }` |
@@ -87,7 +90,7 @@
 
 | Method & Path | Role | Request Schema | Response |
 |---|---|---|---|
-| `GET /api/v1/stores/:storeId/products` | Any member | `?q=&category=&includeHidden=true&cursor=&limit=` | `Paginated<ProductWithVariants>` *(excludes soft-deleted `deletedAt !== null`; pass `includeHidden=true` to see `isActive: false` items)* |
+| `GET /api/v1/stores/:storeId/products` | Any member | `?q=&category=&includeHidden=true&cursor=&limit=` | `Paginated<ProductWithVariants> & { aiIndexedCount: number, productCount: number }` *(excludes soft-deleted `deletedAt !== null`; pass `includeHidden=true` to see `isActive: false` items)* |
 | `GET /api/v1/stores/:storeId/products/:productId` | Any member | None | `{ product: ProductWithVariants }` |
 | `POST /api/v1/stores/:storeId/products` | `OWNER`, `INVENTORY_MANAGER` | `createProductSchema` *(includes `isActive`)* | `{ product }` |
 | `PATCH /api/v1/stores/:storeId/products/:productId` | `OWNER`, `INVENTORY_MANAGER` | `createProductSchema.partial()` *(supports `isActive` and `variants`)* | `{ product }` |
@@ -165,6 +168,8 @@
 | `POST /api/v1/stores/:storeId/team/invite` | `OWNER` | `inviteMemberSchema` | `{ inviteId, emailSent }` |
 | `PATCH /api/v1/stores/:storeId/team/:memberId` | `OWNER` | `{ role: "SALES_REP" \| "INVENTORY_MANAGER" }` | `{ member }` |
 | `DELETE /api/v1/stores/:storeId/team/:memberId` | `OWNER` | None | `{ ok: true }` |
+| `GET /api/v1/invites/:inviteId` | Public | None | `{ storeName, role, inviterName, maskedEmail }` *(or `404 INVITE_NOT_FOUND`)* |
+| `POST /api/v1/invites/:inviteId/accept` | Auth | None | `{ storeId, storeName, role }` *(single-use 7-day Redis token; `403 INVITE_EMAIL_MISMATCH` if wrong email)* |
 | `GET /api/v1/stores/:storeId/notifications` | Any member | `?cursor=` | `{ items: Notification[], unreadCount: number, nextCursor }` |
 | `POST /api/v1/stores/:storeId/notifications/read-all` | Any member | None | `{ ok: true }` |
 | `GET /api/v1/public/orders/:trackingToken` | Public (No login) | None | `{ orderNumber, storeName, status, items, subtotalKobo, deliveryFeeKobo, totalKobo, paidAt, deliveryAddress, soldByLabel: "Sold by <storeName> · Payments processed by Paystack" }` |

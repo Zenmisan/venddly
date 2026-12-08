@@ -43,6 +43,7 @@ export function StoreSettingsPage() {
           <OpenRow to="/app/settings/notifications" label="Notifications" hint="Chat, payment and AI usage alerts" />
           <OpenRow to="/app/settings/team" label="Team access" hint="Owners and staff" />
           <OpenRow to="/app/settings/privacy" label="Privacy and legal" hint="Terms, consent, and account data" />
+          <OpenRow to="/app/settings/account" label="Your account" hint="Name, phone, password, sign out" />
         </Section>
       </div>
     </div>
@@ -129,7 +130,7 @@ export function DeliveryZonesPage() {
                       {z.pickupAvailable ? ' · pickup' : ''}
                     </span>
                   </span>
-                  <button type="button" className="type-label min-h-11 px-2 text-accent" onClick={() => open(z.id)}>
+                  <button type="button" className="type-label min-h-11 px-2 text-link" onClick={() => open(z.id)}>
                     Edit
                   </button>
                 </div>
@@ -367,7 +368,7 @@ export function PrivacyLegalPage() {
                         : 'Get a copy of your store data'}
                 </span>
               </span>
-              <span className="type-label text-accent">{exportState === 'busy' ? '...' : 'Request'}</span>
+              <span className="type-label text-link">{exportState === 'busy' ? '...' : 'Request'}</span>
             </button>
           </Card>
           <div className="flex flex-col gap-2 rounded-lg bg-danger-subtle p-4">
@@ -470,7 +471,7 @@ export function DeleteAccountPage() {
             </ul>
           </Card>
           <p className="type-body-sm text-fg-secondary">
-            Want a copy first? <Link to="/app/settings/privacy" className="text-accent underline underline-offset-2">Download your data</Link> before you ask to delete.
+            Want a copy first? <Link to="/app/settings/privacy" className="text-link underline underline-offset-2">Download your data</Link> before you ask to delete.
           </p>
           {state === 'sent' ? (
             <p className="type-body-sm rounded-lg bg-success-subtle p-4" role="status">

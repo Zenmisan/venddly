@@ -153,7 +153,7 @@ function Thread({ detail, backTo, aiName }: { detail: ConversationDetail; backTo
           );
         })}
         {justSent && (
-          <p className="type-caption flex items-center gap-1 self-end text-accent">
+          <p className="type-caption flex items-center gap-1 self-end text-link">
             <Check className="size-4" strokeWidth={1.5} aria-hidden /> Sent
           </p>
         )}

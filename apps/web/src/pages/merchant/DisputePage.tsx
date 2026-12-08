@@ -28,7 +28,7 @@ export function DisputePage() {
     return (
       <div className="flex flex-col items-start gap-2 p-4">
         <p className="type-label">This dispute was not found.</p>
-        <Link to={back} className="type-label text-accent">
+        <Link to={back} className="type-label text-link">
           Back to the order
         </Link>
       </div>

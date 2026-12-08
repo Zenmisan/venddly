@@ -25,7 +25,7 @@ export function ProductDetailPage() {
     return (
       <div className="flex flex-col items-start gap-2 p-4 lg:p-0">
         <p className="type-label">This product was not found.</p>
-        <Link to="/app/catalog" className="type-label text-accent">
+        <Link to="/app/catalog" className="type-label text-link">
           Back to catalog
         </Link>
       </div>

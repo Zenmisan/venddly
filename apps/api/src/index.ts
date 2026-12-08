@@ -35,6 +35,18 @@ export async function createServer() {
   await app.register(multipart);
   await app.register(websocket);
 
+  // Planned maintenance mode gate (returns 503 MAINTENANCE to trigger "Back in a few minutes" UI)
+  app.addHook('onRequest', async (request, reply) => {
+    if (process.env['MAINTENANCE_MODE'] !== 'true') return;
+    if (request.url === '/health' || request.url.startsWith('/api/v1/webhooks/paystack')) return;
+    return reply.status(503).send({
+      error: {
+        code: 'MAINTENANCE',
+        message: 'Venddly is undergoing brief scheduled maintenance. Back in a few minutes.',
+      },
+    });
+  });
+
   // Per-IP fixed-window rate limiter for public / unauthenticated endpoints
   const publicRateWindowMs = 60_000;
   const publicRateMax = Number(process.env['PUBLIC_RATE_LIMIT_PER_MIN'] || 120);
