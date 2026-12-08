@@ -462,3 +462,16 @@ html { background: var(--bg); }
   .conv-phone { display: none; }
 }
 .vd-phone-header.vd-phone-header-off { display: none !important; }
+
+/* ── Slide-over drawer: VendorMind Orders "Order Detail Drawer" inline styles ── */
+.vd-drawer-overlay {
+  position: fixed; inset: 0; z-index: 100; display: flex; justify-content: flex-end;
+  background: rgba(13,17,23,0.4); backdrop-filter: blur(3px);
+}
+.vd-drawer.card-raised {
+  width: 100%; max-width: 440px; height: 100%; padding: 0; border-radius: 0; background: var(--surface);
+  box-shadow: var(--shadow-lg); display: flex; flex-direction: column; border-left: 1px solid var(--border);
+  animation: drawer-in 0.2s ease both;
+}
+.vd-drawer-label { font-size: 0.8rem; font-weight: 800; text-transform: uppercase; color: var(--text-3); letter-spacing: 0.04em; margin: 0 0 0.75rem; display: block; }
+.data-table tr.vd-row-active td { background: rgba(99,102,241,0.06); }
