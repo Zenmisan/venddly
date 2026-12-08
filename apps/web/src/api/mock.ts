@@ -138,6 +138,10 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
   ],
   ['GET', /^\/api\/v1\/stores\/[^/]+\/status-strip$/, () => ({ ...statusStrip, whatsappStatus: waState.status })],
   ['GET', /^\/api\/v1\/stores\/[^/]+\/home$/, () => home],
+  ['GET', /^\/api\/v1\/stores\/[^/]+\/insights$/, (_m, _i, url) => sampleInsights(url.searchParams.get('period') === '30d' ? '30d' : '7d')],
+  ['POST', /^\/api\/v1\/stores\/[^/]+\/insights\/ask$/, () => ({
+    answer: 'Sample answer: Ankara Set brought in the most money this week. Two customers have payment links open, so a gentle reminder could close ₦45,000.',
+  })],
   ['POST', /^\/api\/v1\/stores\/[^/]+\/advisor\/ask$/, () => ({
     answer: 'Sample answer: Ankara Set sold best this week and has 3 left. Restock it first, then follow up with Tunde, whose payment link is still unpaid.',
   })],
@@ -190,5 +194,32 @@ export function createMockFetch(options: { latencyMs?: number } = {}): FetchLike
       }
     }
     return json({ error: { code: 'NOT_FOUND', message: 'We could not find that. Go back and try again.' } }, 404);
+  };
+}
+
+/** Sample insights for the sample-data server only. */
+function sampleInsights(period: '7d' | '30d') {
+  const k = period === '30d' ? 4 : 1;
+  return {
+    period,
+    metrics: [
+      { key: 'sales', label: 'Sales', valueKobo: 210_000_00 * k, changePct: 12, tone: 'positive' },
+      { key: 'awaiting', label: 'Awaiting payment', valueKobo: 45_000_00, changePct: null, tone: 'warning' },
+      { key: 'abandoned', label: 'Abandoned checkouts', valueCount: 4 * k, changePct: -20, tone: 'neutral' },
+      { key: 'lowStock', label: 'Low stock items', valueCount: 1, changePct: null, tone: 'critical' },
+    ],
+    signals: [
+      { title: 'Sales are up', description: 'You sold 12% more than the previous period, mostly on Monday and today.', tone: 'positive' },
+      { title: 'Two payment links are still open', description: 'Tunde and one other customer have not paid. Links expire after the 30 minute hold.', tone: 'warning' },
+      { title: 'Ankara scarf is running low', description: 'Only 2 left. The AI will stop offering it when it sells out.', tone: 'critical' },
+    ],
+    recommendations: ['Restock Ankara scarf before the weekend.', 'Follow up with customers who have open payment links.', 'Add photos to Leather slides so the AI can show them.'],
+    topProducts: [
+      { productId: 'p1', name: 'Ankara bag', unitsSold: 9 * k, salesKobo: 166_500_00 * k },
+      { productId: 'p2', name: 'Ankara scarf', unitsSold: 6 * k, salesKobo: 36_000_00 * k },
+    ],
+    bestDay: { date: new Date().toISOString().slice(0, 10), salesKobo: 48_500_00 },
+    narrative:
+      'Sample data. Sales grew this period, led by the Ankara bag.\n\nMost chats that reached checkout paid within the hour. Two are still open.\n\nRestock the Ankara scarf and follow up on unpaid links to keep the trend going.',
   };
 }

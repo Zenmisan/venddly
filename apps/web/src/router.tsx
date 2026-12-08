@@ -9,6 +9,7 @@ import { MorePage } from './pages/merchant/MorePage';
 import { LoginPage } from './pages/LoginPage';
 import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from './pages/auth/AuthPages';
 import { ChatOptionsPage } from './pages/merchant/ChatOptionsPage';
+import { InsightsPage } from './pages/merchant/InsightsPage';
 import { InboxPage } from './pages/merchant/InboxPage';
 import { CancellationPolicyPage } from './pages/merchant/CancellationPolicyPage';
 import { CatalogPage } from './pages/merchant/CatalogPage';
@@ -151,7 +152,7 @@ export const routes: RouteObject[] = [
           { path: 'ai/chat-mode', element: <ChatModePage />, handle: { phoneFullScreen: true } },
           { path: 'ai/away', element: <AwayMessagePage />, handle: { phoneFullScreen: true } },
           { path: 'ai/review', element: <ReviewRepliesPage />, handle: { phoneFullScreen: true } },
-          placeholder('insights', 'Insights'),
+          { path: 'insights', element: <InsightsPage /> },
           { path: 'settings', element: <StoreSettingsPage /> },
           { path: 'settings/account', element: <AccountPage />, handle: { phoneFullScreen: true } },
           { path: 'settings/delivery', element: <DeliveryZonesPage />, handle: { phoneFullScreen: true } },

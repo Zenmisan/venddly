@@ -13,7 +13,7 @@ export const catalogKeys = {
 };
 
 export const listProducts = (api: ApiClient, storeId: string, q = '') =>
-  api.get<{ items: ProductWithVariants[]; nextCursor: string | null }>(
+  api.get<{ items: ProductWithVariants[]; nextCursor: string | null; aiIndexedCount?: number; productCount?: number }>(
     `${base(storeId)}?limit=100&includeHidden=true${q ? `&q=${encodeURIComponent(q)}` : ''}`,
   );
 export const getProduct = (api: ApiClient, storeId: string, id: string) =>
@@ -24,3 +24,12 @@ export const updateProduct = (api: ApiClient, storeId: string, id: string, body:
 export const deleteProduct = (api: ApiClient, storeId: string, id: string) => api.delete<{ ok: true }>(`${base(storeId)}/${encodeURIComponent(id)}`);
 export const productUploadUrl = (api: ApiClient, storeId: string, contentType: string, sizeBytes: number) =>
   api.post<{ uploadUrl: string; publicUrl: string }>(`${base(storeId)}/upload-url`, { contentType, sizeBytes });
+
+/** Spreadsheet import (.xlsx / .csv). Columns are matched by name: Name, Price (naira), Stock, Category, Description. */
+export const bulkImportProducts = (api: ApiClient, storeId: string, file: File) => {
+  const fd = new FormData();
+  fd.append('file', file);
+  return api.post<{ addedCount: number; failedRows: Array<{ row: number; reason: string }> }>(`${base(storeId)}/bulk-import`, fd);
+};
+/** Download link for the example spreadsheet. */
+export const productTemplateUrl = (storeId: string) => `/api/v1${base(storeId)}/template`;

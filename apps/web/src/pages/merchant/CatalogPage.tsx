@@ -1,135 +1,312 @@
-import { formatNairaFromKobo } from '@venddly/shared';
-import { Package, Search } from 'lucide-react';
-import { Fragment, useState } from 'react';
-import { Link } from 'react-router';
-import { ChevronRightIcon } from '../../components/icons/TabIcons';
-import { Badge } from '../../components/ui/Badge';
-import { Button, buttonClass } from '../../components/ui/Button';
-import { Skeleton } from '../../components/ui/Skeleton';
+import { useQueryClient } from '@tanstack/react-query';
+import { formatNairaFromKobo, type ProductWithVariants } from '@venddly/shared';
+import { AlertTriangle, CheckCircle, ChevronDown, ChevronUp, Download, Edit, LayoutGrid, List, Package, Plus, RefreshCw, Search, Sparkles, Upload } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { api } from '../../api';
+import { bulkImportProducts, catalogKeys, productTemplateUrl } from '../../api/catalog';
+import { queryKeys } from '../../api/endpoints';
 import { stockView } from '../../features/catalog/catalogModel';
 import { useProducts } from '../../features/catalog/useCatalog';
+import { useActiveStore } from '../../state/StoreContext';
 
-/** Catalog list: Figma "Venddly Mobile · Catalog" (27:2276), "Venddly Web · Catalog" (27:1621), "No products" (29:1729, 29:2589). */
+type StockFilter = 'all' | 'in_stock' | 'low_stock' | 'out_stock';
+type SortField = 'name' | 'price' | 'stock' | 'reserved';
+
+const free = (p: ProductWithVariants) => {
+  const rows = p.variants.length > 0 ? p.variants : [p];
+  return rows.reduce((s, r) => s + Math.max(0, r.stock - r.reservedStock), 0);
+};
+const totalStock = (p: ProductWithVariants) => (p.variants.length > 0 ? p.variants : [p]).reduce((s, r) => s + r.stock, 0);
+const reserved = (p: ProductWithVariants) => (p.variants.length > 0 ? p.variants : [p]).reduce((s, r) => s + r.reservedStock, 0);
+const stockState = (p: ProductWithVariants): Exclude<StockFilter, 'all'> => {
+  if (p.isMadeToOrder) return 'in_stock';
+  const f = free(p);
+  return f <= 0 ? 'out_stock' : f <= p.lowStockThreshold ? 'low_stock' : 'in_stock';
+};
+const STOCK_COLOR = { in_stock: '#16a34a', low_stock: '#f59e0b', out_stock: '#ef4444' } as const;
+const STOCK_BG = { in_stock: 'rgba(22,163,74,0.1)', low_stock: 'rgba(245,158,11,0.1)', out_stock: 'rgba(239,68,68,0.1)' } as const;
+
+/** Catalog "/app/catalog": VendorMind's Products.tsx (stats, toolbar, grid and list views) on Venddly's catalog. */
 export function CatalogPage() {
-  const [q, setQ] = useState('');
-  const { data, isPending, isError, refetch } = useProducts(q.trim());
-  const items = data?.items ?? [];
-  const empty = !isPending && !isError && items.length === 0 && !q.trim();
+  const { store, role } = useActiveStore();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [query, setQuery] = useState('');
+  const { data, isPending, isError, isFetching, refetch } = useProducts(query.trim());
+  const products = data?.items ?? [];
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [stockFilter, setStockFilter] = useState<StockFilter>('all');
+  const [sortField, setSortField] = useState<SortField>('name');
+  const [sortAsc, setSortAsc] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [lastUpload, setLastUpload] = useState<string | null>(null);
+  const canImport = role === 'OWNER' || role === 'INVENTORY_MANAGER';
+
+  const uploadCatalog = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const res = await bulkImportProducts(api, store.id, file);
+      const failed = res.failedRows.length;
+      setLastUpload(
+        `${res.addedCount} ${res.addedCount === 1 ? 'product' : 'products'} added and queued for the AI.` +
+          (failed ? ` ${failed} ${failed === 1 ? 'row was' : 'rows were'} skipped (${res.failedRows.slice(0, 3).map((r) => `row ${r.row}: ${r.reason}`).join('; ')}).` : ''),
+      );
+      await Promise.all([qc.invalidateQueries({ queryKey: catalogKeys.all(store.id) }), qc.invalidateQueries({ queryKey: queryKeys.home(store.id) })]);
+    } catch (err) {
+      setLastUpload(err instanceof Error && err.message ? err.message : 'Upload failed. Check the file and try again.');
+    } finally {
+      setUploading(false);
+      e.target.value = '';
+    }
+  };
+
+  const toggleSort = (field: SortField) => {
+    if (sortField === field) setSortAsc((a) => !a);
+    else {
+      setSortField(field);
+      setSortAsc(true);
+    }
+  };
+  const SortIcon = ({ field }: { field: SortField }) => {
+    if (sortField !== field) return <ChevronDown size={11} color="var(--text-3)" />;
+    return sortAsc ? <ChevronUp size={11} color="var(--text-2)" /> : <ChevronDown size={11} color="var(--text-2)" />;
+  };
+  const sortValue = (p: ProductWithVariants): string | number =>
+    sortField === 'name' ? p.name.toLowerCase() : sortField === 'price' ? p.priceKobo : sortField === 'stock' ? totalStock(p) : reserved(p);
+
+  const filtered = products
+    .filter((p) => stockFilter === 'all' || stockState(p) === stockFilter)
+    .sort((a, b) => {
+      const av = sortValue(a);
+      const bv = sortValue(b);
+      const c = typeof av === 'number' && typeof bv === 'number' ? av - bv : String(av).localeCompare(String(bv));
+      return sortAsc ? c : -c;
+    });
+
+  const inStock = products.filter((p) => stockState(p) === 'in_stock').length;
+  const lowStock = products.filter((p) => stockState(p) === 'low_stock').length;
+  const aiIndexed = data?.aiIndexedCount;
 
   return (
-    <div className="flex flex-col gap-4 lg:gap-6">
-      <header className="flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="type-display">Catalog</h1>
-          <p className="type-body-sm hidden text-fg-secondary lg:block">Manage the products your AI can sell and see what's in stock.</p>
+    <div>
+      {/* Header */}
+      <div className="page-header animate-fade-up" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', marginBottom: '1.5rem' }}>
+        <div>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', fontWeight: 800, margin: 0 }}>Catalog</h1>
+          <p style={{ fontSize: '0.82rem', color: 'var(--text-3)', marginTop: '0.25rem' }}>Products your AI agent can recommend, sell, and reserve.</p>
         </div>
-        {!empty && (
-          <Link to="/app/catalog/new" className={buttonClass()}>
-            Add product
+        <div style={{ display: 'flex', gap: '0.625rem', flexWrap: 'wrap' }}>
+          <button className="btn-ghost" onClick={() => void refetch()}>
+            <RefreshCw size={13} style={{ animation: isFetching ? 'spin-slow 1s linear infinite' : 'none' }} />
+            Refresh
+          </button>
+          <Link className="btn-ghost" to="/app/catalog/new" style={{ textDecoration: 'none' }}>
+            <Plus size={13} />
+            Add Product
           </Link>
-        )}
-      </header>
+          {canImport && (
+            <label className="btn-primary" style={{ cursor: uploading ? 'not-allowed' : 'pointer', opacity: uploading ? 0.6 : 1 }}>
+              <Upload size={13} />
+              {uploading ? 'Uploading...' : 'Upload Excel'}
+              <input type="file" accept=".xlsx,.xls,.csv" onChange={(e) => void uploadCatalog(e)} style={{ display: 'none' }} disabled={uploading} />
+            </label>
+          )}
+        </div>
+      </div>
 
-      {empty ? (
-        <div className="flex flex-col items-start gap-3 rounded-lg border border-line bg-surface p-6 lg:max-w-xl">
-          <div className="flex items-center gap-2">
-            <span className="flex size-10 items-center justify-center rounded-md bg-accent-subtle text-link">
-              <Package className="size-5" strokeWidth={1.5} aria-hidden />
-            </span>
-            <Badge tone="accent">Catalog</Badge>
+      {/* Stats */}
+      <div className="stat-grid animate-fade-up-1" style={{ marginBottom: '1.25rem' }}>
+        {[
+          { label: 'Total products', value: products.length, Icon: Package, color: '#16a34a', bg: 'rgba(22,163,74,0.1)' },
+          { label: 'In stock', value: inStock, Icon: CheckCircle, color: '#3b82f6', bg: 'rgba(59,130,246,0.1)' },
+          { label: 'Low stock', value: lowStock, Icon: AlertTriangle, color: '#f59e0b', bg: 'rgba(245,158,11,0.1)' },
+          { label: 'AI-indexed', value: aiIndexed ?? '-', Icon: Sparkles, color: '#6366f1', bg: 'rgba(99,102,241,0.1)' },
+        ].map((s) => (
+          <div key={s.label} className="stat-card">
+            <div className="stat-card-icon" style={{ background: s.bg }}>
+              <s.Icon size={17} color={s.color} />
+            </div>
+            <div className="stat-card-value mono">{isPending ? '...' : s.value}</div>
+            <div className="stat-card-label">{s.label}</div>
           </div>
-          <p className="type-title">No products yet</p>
-          <p className="type-body-sm text-fg-secondary">Add what you sell so your AI can answer prices and take orders.</p>
-          <Link to="/app/catalog/new" className={buttonClass()}>
-            Add product
-          </Link>
-        </div>
-      ) : (
-        <section className="flex flex-col gap-3 lg:rounded-lg lg:border lg:border-line lg:bg-surface lg:p-5">
-          <label className="flex items-center gap-2 rounded-md bg-subtle px-4 py-3 lg:max-w-xs lg:py-2">
-            <Search className="size-4 text-fg-secondary" strokeWidth={1.5} aria-hidden />
-            <span className="sr-only">Search products</span>
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search products"
-              className="type-body-sm min-w-0 flex-1 bg-transparent outline-none placeholder:text-fg-secondary"
-            />
-          </label>
+        ))}
+      </div>
 
-          {isPending ? (
-            <div className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4 lg:border-0 lg:p-0" aria-busy>
-              {Array.from({ length: 3 }, (_, i) => (
-                <Skeleton key={i} className="h-10 w-full" />
-              ))}
-            </div>
-          ) : isError ? (
-            <div className="flex flex-col items-start gap-2 rounded-lg border border-line bg-surface p-4">
-              <p className="type-label">We could not load your products.</p>
-              <Button variant="secondary" size="sm" onClick={() => void refetch()}>
-                Try again
-              </Button>
-            </div>
-          ) : items.length === 0 ? (
-            <p className="type-body-sm text-fg-secondary">No products match "{q}".</p>
-          ) : (
-            <>
-              {/* Phone */}
-              <ul className="flex flex-col rounded-lg border border-line bg-surface p-4 lg:hidden">
-                {items.map((p, i) => {
-                  const s = stockView(p);
-                  return (
-                    <Fragment key={p.id}>
-                      {i > 0 && <li aria-hidden className="my-1 h-px bg-line" />}
-                      <li>
-                        <Link to={`/app/catalog/${p.id}`} className="flex items-center gap-2 py-2">
-                          <span className="flex min-w-0 flex-1 flex-col gap-1">
-                            <span className="type-label truncate">{p.name}</span>
-                            <span className="type-body-sm text-fg-secondary">{formatNairaFromKobo(p.priceKobo)}</span>
-                          </span>
-                          <Badge tone={s.tone === 'success' ? 'success' : s.tone}>{s.left}</Badge>
-                          <ChevronRightIcon className="shrink-0 text-fg-secondary" aria-hidden />
-                        </Link>
-                      </li>
-                    </Fragment>
-                  );
-                })}
-              </ul>
-              {/* Desktop */}
-              <table className="hidden w-full lg:table">
+      {/* Toolbar */}
+      <section className="card animate-fade-up-2" style={{ padding: '1rem', marginBottom: '1.25rem' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <div style={{ position: 'relative', flex: 1, minWidth: 200 }}>
+            <Search size={14} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-3)' }} />
+            <input className="input" type="search" aria-label="Search products" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products..." style={{ paddingLeft: '2.5rem' }} />
+          </div>
+          {canImport && (
+            <a className="badge" href={productTemplateUrl(store.id)} style={{ background: 'rgba(99,102,241,0.1)', color: '#818CF8', whiteSpace: 'nowrap', textDecoration: 'none' }}>
+              <Download size={12} /> Excel template
+            </a>
+          )}
+          <div style={{ display: 'flex', gap: '0.25rem', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 8, padding: '0.25rem' }} role="group" aria-label="View">
+            {(
+              [
+                ['grid', LayoutGrid, 'Grid view'],
+                ['list', List, 'List view'],
+              ] as const
+            ).map(([mode, Icon, label]) => (
+              <button
+                key={mode}
+                type="button"
+                aria-label={label}
+                aria-pressed={viewMode === mode}
+                onClick={() => setViewMode(mode)}
+                style={{ padding: '0.35rem 0.5rem', borderRadius: 6, border: 'none', cursor: 'pointer', background: viewMode === mode ? 'var(--surface)' : 'transparent', color: viewMode === mode ? 'var(--text)' : 'var(--text-3)', boxShadow: viewMode === mode ? '0 1px 3px rgba(0,0,0,0.1)' : 'none', display: 'flex', alignItems: 'center' }}
+              >
+                <Icon size={14} />
+              </button>
+            ))}
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem', flexWrap: 'wrap' }} role="group" aria-label="Filter by stock">
+          {(
+            [
+              { key: 'all', label: 'All' },
+              { key: 'in_stock', label: 'In Stock' },
+              { key: 'low_stock', label: 'Low Stock' },
+              { key: 'out_stock', label: 'Out of Stock' },
+            ] as const
+          ).map((f) => (
+            <button key={f.key} type="button" aria-pressed={stockFilter === f.key} onClick={() => setStockFilter(f.key)} className={`vd-round-pill${stockFilter === f.key ? ' active' : ''}`}>
+              {f.label}
+            </button>
+          ))}
+        </div>
+        {lastUpload && <p style={{ margin: '0.75rem 0 0', fontSize: '0.8rem', color: 'var(--text-2)' }} role="status">{lastUpload}</p>}
+      </section>
+
+      {/* Product catalog */}
+      <div className="animate-fade-up-3">
+        {isPending ? (
+          <div className="card" style={{ padding: '2rem 1.5rem', display: 'grid', gap: '0.75rem' }} aria-busy>
+            {Array.from({ length: 5 }).map((_, i) => <div key={i} className="skeleton" style={{ height: 44, borderRadius: 8 }} />)}
+          </div>
+        ) : isError ? (
+          <div className="card empty-state">
+            <p style={{ fontWeight: 800, fontSize: '0.95rem', margin: '0 0 0.5rem', color: 'var(--text-2)' }}>We could not load your products.</p>
+            <button className="btn-secondary btn-sm" onClick={() => void refetch()}>Try again</button>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="card empty-state">
+            <div className="empty-state-icon"><Package size={22} color="var(--text-3)" /></div>
+            {products.length === 0 && !query ? (
+              <>
+                <p style={{ fontWeight: 800, fontSize: '0.95rem', margin: '0 0 0.25rem', color: 'var(--text-2)' }}>No products yet</p>
+                <p style={{ fontSize: '0.82rem', color: 'var(--text-3)', margin: '0 0 0.75rem' }}>Add what you sell so your AI can answer prices and take orders.</p>
+                <Link className="btn-primary btn-sm" to="/app/catalog/new" style={{ textDecoration: 'none' }}>
+                  <Plus size={13} /> Add product
+                </Link>
+              </>
+            ) : (
+              <>
+                <p style={{ fontWeight: 800, fontSize: '0.95rem', margin: '0 0 0.25rem', color: 'var(--text-2)' }}>No products match this search</p>
+                <p style={{ fontSize: '0.82rem', color: 'var(--text-3)', margin: 0 }}>Try another product name or stock filter.</p>
+              </>
+            )}
+          </div>
+        ) : viewMode === 'grid' ? (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '1rem' }}>
+            {filtered.map((p) => {
+              const state = stockState(p);
+              const sv = stockView(p);
+              const stockColor = p.isActive ? STOCK_COLOR[state] : 'var(--text-3)';
+              return (
+                <div key={p.id} className="card vd-product-card" onClick={() => navigate(`/app/catalog/${p.id}`)} style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', position: 'relative', cursor: 'pointer' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                    <div style={{ width: 44, height: 44, borderRadius: 10, background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-2)', border: '1px solid var(--border)', flexShrink: 0, position: 'relative' }}>
+                      {p.imageUrls[0] ? <img src={p.imageUrls[0]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 9 }} /> : p.name.trim().charAt(0).toUpperCase()}
+                      <span style={{ position: 'absolute', bottom: -3, right: -3, width: 10, height: 10, borderRadius: '50%', background: stockColor, border: '2px solid var(--surface)' }} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <Link to={`/app/catalog/${p.id}`} onClick={(e) => e.stopPropagation()} style={{ fontWeight: 700, margin: 0, fontSize: '0.88rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block', color: 'var(--text)', textDecoration: 'none' }}>
+                        {p.name}
+                      </Link>
+                      <p className="mono" style={{ margin: 0, fontWeight: 800, color: 'var(--brand-hover)', fontSize: '0.82rem' }}>{formatNairaFromKobo(p.priceKobo)}</p>
+                    </div>
+                  </div>
+                  {p.description && <p style={{ fontSize: '0.74rem', color: 'var(--text-3)', margin: 0, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{p.description}</p>}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginTop: 'auto' }}>
+                    <span className="badge" style={{ background: p.isActive ? STOCK_BG[state] : 'var(--surface-raised)', color: stockColor, fontSize: '0.7rem' }}>
+                      {p.isActive ? (state === 'in_stock' && !p.isMadeToOrder ? `${free(p)} in stock` : sv.left) : 'Hidden'}
+                    </span>
+                    <Link className="btn-ghost" to={`/app/catalog/${p.id}/edit`} onClick={(e) => e.stopPropagation()} style={{ padding: '0.3rem', marginLeft: 'auto' }} aria-label={`Edit ${p.name}`}>
+                      <Edit size={12} />
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="card" style={{ overflow: 'hidden' }}>
+            <div className="table-scroll">
+              <table className="data-table">
                 <thead>
-                  <tr className="type-caption border-y border-line text-left uppercase text-fg-secondary">
-                    <th className="py-3 font-normal">Product</th>
-                    <th className="w-36 py-3 font-normal">Price</th>
-                    <th className="w-36 py-3 font-normal">Inventory</th>
-                    <th className="w-28 py-3 font-normal">Status</th>
+                  <tr>
+                    {(
+                      [
+                        { key: 'name', label: 'Product' },
+                        { key: 'price', label: 'Price' },
+                        { key: 'stock', label: 'Stock' },
+                        { key: 'reserved', label: 'Reserved' },
+                      ] as const
+                    ).map((col) => (
+                      <th key={col.key} style={{ cursor: 'pointer', userSelect: 'none' }} aria-sort={sortField === col.key ? (sortAsc ? 'ascending' : 'descending') : 'none'}>
+                        <button type="button" onClick={() => toggleSort(col.key)} style={{ all: 'unset', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', cursor: 'pointer' }}>
+                          {col.label}
+                          <SortIcon field={col.key} />
+                        </button>
+                      </th>
+                    ))}
+                    <th>Available</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((p) => {
-                    const s = stockView(p);
+                  {filtered.map((p) => {
+                    const available = free(p);
+                    const sv = stockView(p);
                     return (
-                      <tr key={p.id} className="border-b border-line last:border-0 hover:bg-subtle">
-                        <td className="py-3">
-                          <Link to={`/app/catalog/${p.id}`} className="type-label hover:underline">
-                            {p.name}
-                          </Link>
+                      <tr key={p.id}>
+                        <td>
+                          <Link to={`/app/catalog/${p.id}`} style={{ fontWeight: 700, margin: 0, color: 'var(--text)', textDecoration: 'none' }}>{p.name}</Link>
+                          {p.description && <p style={{ fontSize: '0.75rem', color: 'var(--text-3)', margin: '0.15rem 0 0', maxWidth: 320 }}>{p.description}</p>}
                         </td>
-                        <td className="type-body-sm py-3">{formatNairaFromKobo(p.priceKobo)}</td>
-                        <td className="type-body-sm py-3 text-fg-secondary">{s.inventory}</td>
-                        <td className="py-3">
-                          <Badge tone={s.tone}>{s.status}</Badge>
+                        <td><span className="mono" style={{ fontWeight: 800 }}>{formatNairaFromKobo(p.priceKobo)}</span></td>
+                        <td><span className="mono" style={{ color: 'var(--text-2)' }}>{p.isMadeToOrder ? '-' : totalStock(p)}</span></td>
+                        <td><span className="mono" style={{ color: '#f59e0b' }}>{reserved(p)}</span></td>
+                        <td>
+                          <span className="badge" style={{ background: available > 0 || p.isMadeToOrder ? 'rgba(22,163,74,0.1)' : 'rgba(239,68,68,0.1)', color: available > 0 || p.isMadeToOrder ? '#16a34a' : '#ef4444' }}>
+                            {p.isMadeToOrder ? 'Made to order' : available}
+                          </span>
+                        </td>
+                        <td>
+                          <span className="badge" style={{ background: p.isActive ? STOCK_BG[stockState(p)] : 'var(--surface-raised)', color: p.isActive ? STOCK_COLOR[stockState(p)] : 'var(--text-3)' }}>● {sv.status}</span>
+                        </td>
+                        <td>
+                          <Link className="btn-ghost" to={`/app/catalog/${p.id}/edit`} style={{ padding: '0.4rem' }} aria-label={`Edit ${p.name}`}>
+                            <Edit size={13} />
+                          </Link>
                         </td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
-            </>
-          )}
-        </section>
-      )}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

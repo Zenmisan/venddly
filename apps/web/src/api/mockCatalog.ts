@@ -48,7 +48,7 @@ export const catalogRoutes: Array<[string, RegExp, Handler]> = [
     (_m, _i, url) => {
       const q = (url.searchParams.get('q') ?? '').toLowerCase();
       const hidden = url.searchParams.get('includeHidden') === 'true';
-      return { items: products.filter((p) => (hidden || p.isActive) && (!q || p.name.toLowerCase().includes(q))), nextCursor: null };
+      return { items: products.filter((p) => (hidden || p.isActive) && (!q || p.name.toLowerCase().includes(q))), nextCursor: null, aiIndexedCount: Math.max(0, products.length - 1), productCount: products.length };
     },
   ],
   [
@@ -59,6 +59,7 @@ export const catalogRoutes: Array<[string, RegExp, Handler]> = [
       return p ? { product: p } : notFound;
     },
   ],
+  ['POST', new RegExp(`${P}\\/bulk-import$`), () => ({ addedCount: 0, failedRows: [{ row: 2, reason: 'Sample data: imports are not saved' }] })],
   ['POST', new RegExp(`${P}\\/upload-url$`), () => ({ uploadUrl: 'mock://upload', publicUrl: `https://images.venddly.app/sample-${n++}.jpg` })],
   [
     'POST',
