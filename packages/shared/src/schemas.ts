@@ -65,6 +65,7 @@ export const createProductSchema = z.object({
   priceKobo: z.number().int().nonnegative(),
   stock: z.number().int().nonnegative().default(0),
   isMadeToOrder: z.boolean().default(false),
+  isActive: z.boolean().default(true),
   lowStockThreshold: z.number().int().nonnegative().default(3),
   imageUrls: z.array(z.string().url()).max(5).default([]),
   variants: z.array(productVariantInputSchema).default([]),
@@ -160,7 +161,7 @@ export const subscribePlanSchema = z.discriminatedUnion('autoRenew', [
     acceptedAutoRenewConsent: z.literal(true),
   }),
   z.object({
-    tier: z.enum(PLAN_TIERS).exclude(['FREE', 'PAYG', 'ENTERPRISE']),
+    tier: z.enum(PLAN_TIERS).exclude(['ENTERPRISE']),
     autoRenew: z.literal(false),
     acceptedAutoRenewConsent: z.boolean().optional(),
   }),
@@ -204,6 +205,7 @@ export const notificationPreferencesSchema = z.object({
 export const aiGuardrailsSchema = z.object({
   maxDiscountPercent: z.number().min(0).max(50).default(0),
   minOrderTotalForDiscountKobo: z.number().int().nonnegative().default(0),
+  approveOrdersOverKobo: z.number().int().nonnegative().nullable().default(null),
   escalateOnRefundRequest: z.boolean().default(true),
   escalateOnAngryCustomer: z.boolean().default(true),
   escalateOnCustomQuote: z.boolean().default(true),

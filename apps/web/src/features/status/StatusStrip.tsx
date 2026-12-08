@@ -60,9 +60,9 @@ const bannerTone: Record<BannerSeverity, BannerTone> = { critical: 'danger', hig
 
 const bannerContent: Record<BannerKind, { copy: { title: string; body: string; action: string }; to: string }> = {
   WHATSAPP_DISCONNECTED: { copy: copy.banners.whatsappDisconnected, to: '/app/settings/whatsapp' },
-  AI_PAUSED_BY_CREDITS: { copy: copy.banners.aiPausedByCredits, to: '/app/money/top-up' },
+  AI_PAUSED_BY_CREDITS: { copy: copy.banners.aiPausedByCredits, to: '/app/plan/top-up' },
   PAYOUT_NOT_SET_UP: { copy: copy.banners.payoutNotSetUp, to: '/app/settings/payout' },
-  IN_HEADROOM: { copy: copy.banners.inHeadroom, to: '/app/settings/plan' },
+  IN_HEADROOM: { copy: copy.banners.inHeadroom, to: '/app/plan' },
 };
 
 /** The single most urgent global banner, shown at the top of the page content. */

@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { prisma } from '@venddly/db';
 import {
+  canSwitchToFreeOrPayg,
   CREDIT_DEFAULTS,
   creditTopupSchema,
   demoteStageOnDispute,
@@ -12,7 +13,12 @@ import {
   resolveUsageAllocation,
   RISK_STAGE_CONFIGS,
   subscribePlanSchema,
+  type CreditLedgerEntryDto,
+  type MoneyOverviewResponse,
+  type Paginated,
   type PublicOrderResponse,
+  type SettlementRecordDto,
+  type VenddlyInvoiceDto,
 } from '@venddly/shared';
 import {
   CREDIT_PACKAGES,
@@ -23,6 +29,7 @@ import {
 } from '@venddly/payments';
 import { publishStoreEvent } from '@venddly/workers/redis';
 import { requireStoreRole } from '../middleware/auth';
+import { sendTeamInviteEmail } from '../lib/mailer';
 
 export async function registerMoneyAndPublicRoutes(app: FastifyInstance) {
   // Public/Auth billing plans & credit packages catalog (api_requests.md #2)
@@ -77,66 +84,86 @@ export async function registerMoneyAndPublicRoutes(app: FastifyInstance) {
     return resolved;
   });
 
-  app.get<{ Params: { storeId: string } }>('/api/v1/stores/:storeId/money/overview', async (request, reply) => {
-    const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER']);
-    if (!access) return;
+  app.get<{ Params: { storeId: string } }>(
+    '/api/v1/stores/:storeId/money/overview',
+    async (request, reply): Promise<MoneyOverviewResponse | undefined> => {
+      const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER']);
+      if (!access) return;
 
-    const { storeId } = request.params;
-    const now = new Date();
-    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      const { storeId } = request.params;
+      const now = new Date();
+      const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
-    const [store, sub, weekOrders, creditAgg, nextExpiring] = await Promise.all([
-      prisma.store.findUniqueOrThrow({ where: { id: storeId } }),
-      prisma.subscription.findUnique({ where: { storeId } }),
-      prisma.order.aggregate({
-        where: { storeId, status: { in: ['PAID', 'PROCESSING', 'OUT_FOR_DELIVERY', 'DELIVERED'] }, paidAt: { gte: weekAgo } },
-        _sum: { totalKobo: true },
-      }),
-      prisma.creditLedgerEntry.aggregate({
-        where: { storeId, remainingCredits: { gt: 0 }, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
-        _sum: { remainingCredits: true },
-      }),
-      prisma.creditLedgerEntry.findFirst({
-        where: { storeId, remainingCredits: { gt: 0 }, expiresAt: { gt: now } },
-        orderBy: { expiresAt: 'asc' },
-      }),
-    ]);
+      const [store, sub, weekOrders, creditAgg, nextExpiring] = await Promise.all([
+        prisma.store.findUniqueOrThrow({ where: { id: storeId } }),
+        prisma.subscription.findUnique({ where: { storeId } }),
+        prisma.order.aggregate({
+          where: { storeId, status: { in: ['PAID', 'PROCESSING', 'OUT_FOR_DELIVERY', 'DELIVERED'] }, paidAt: { gte: weekAgo } },
+          _sum: { totalKobo: true },
+        }),
+        prisma.creditLedgerEntry.aggregate({
+          where: { storeId, remainingCredits: { gt: 0 }, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+          _sum: { remainingCredits: true },
+        }),
+        prisma.creditLedgerEntry.findFirst({
+          where: { storeId, remainingCredits: { gt: 0 }, expiresAt: { gt: now } },
+          orderBy: { expiresAt: 'asc' },
+        }),
+      ]);
 
-    const creditsRemaining = creditAgg._sum.remainingCredits ?? 0;
-    const alloc = resolveUsageAllocation({
-      tier: sub?.tier ?? 'FREE',
-      monthlyAllowanceUsed: sub?.monthlyAllowanceUsed ?? 0,
-      borrowedHeadroomUsed: sub?.borrowedHeadroomUsed ?? 0,
-      availableCredits: creditsRemaining,
-    });
+      const tier = sub?.tier ?? 'FREE';
+      const creditsRemaining = creditAgg._sum.remainingCredits ?? 0;
+      const alloc = resolveUsageAllocation({
+        tier,
+        monthlyAllowanceUsed: sub?.monthlyAllowanceUsed ?? 0,
+        borrowedHeadroomUsed: sub?.borrowedHeadroomUsed ?? 0,
+        availableCredits: creditsRemaining,
+      });
 
-    const stageCfg = RISK_STAGE_CONFIGS[store.riskStage];
+      const stageCfg = RISK_STAGE_CONFIGS[store.riskStage];
+      const acctNum = store.payoutAccountNumber;
+      const maskedAcct = acctNum && acctNum.length >= 4 ? `••••••${acctNum.slice(-4)}` : null;
+      const daysActive = Math.max(
+        0,
+        Math.floor((now.getTime() - store.createdAt.getTime()) / (24 * 60 * 60 * 1000)),
+      );
 
-    return {
-      sales: {
-        weekGrossKobo: weekOrders._sum.totalKobo ?? 0,
-        nextSettlementLabel: stageCfg.payoutSchedule === 'weekly' ? 'Weekly (Stage 1)' : 'Next business day',
-        riskStage: store.riskStage,
-        stageLimits: stageCfg,
-        cleanOrdersCount: store.cleanOrdersCount,
-        outstandingDebtKobo: store.outstandingDebtKobo,
-        payoutVerified: store.payoutVerified,
-        dvaEnabled: store.dvaEnabled,
-        dvaAccountNumber: store.dvaAccountNumber,
-        dvaBankName: store.dvaBankName,
-      },
-      billing: {
-        tier: sub?.tier ?? 'FREE',
-        status: sub?.status ?? 'ACTIVE',
-        usagePercent: alloc.usagePercent,
-        creditsRemaining,
-        inHeadroom: alloc.inHeadroom,
-        autoRenew: sub?.autoRenew ?? true,
-        currentPeriodEnd: sub?.currentPeriodEnd ?? null,
-        nextExpiryDate: nextExpiring?.expiresAt ?? null,
-      },
-    };
-  });
+      return {
+        sales: {
+          weekGrossKobo: weekOrders._sum.totalKobo ?? 0,
+          nextSettlementLabel: stageCfg.payoutSchedule === 'weekly' ? 'Weekly (Stage 1)' : 'Next business day',
+          riskStage: store.riskStage,
+          stageLimits: stageCfg,
+          cleanOrdersCount: store.cleanOrdersCount,
+          daysActive,
+          outstandingDebtKobo: store.outstandingDebtKobo,
+          payoutVerified: store.payoutVerified,
+          payoutBankName: store.payoutBankName,
+          payoutAccountName: store.payoutAccountName,
+          payoutAccountNumberMasked: maskedAcct,
+          dvaEnabled: store.dvaEnabled,
+          dvaAccountNumber: store.dvaAccountNumber,
+          dvaBankName: store.dvaBankName,
+        },
+        billing: {
+          tier,
+          status: sub?.status ?? 'ACTIVE',
+          usagePercent: alloc.usagePercent,
+          monthlyAllowanceUsed: sub?.monthlyAllowanceUsed ?? 0,
+          monthlyAllowanceTotal: PLAN_CONFIGS[tier].monthlyConversations,
+          borrowedHeadroomUsed: sub?.borrowedHeadroomUsed ?? 0,
+          creditsRemaining,
+          inHeadroom: alloc.inHeadroom,
+          autoRenew: sub?.autoRenew ?? true,
+          cancelAtPeriodEnd: sub?.cancelAtPeriodEnd ?? false,
+          cardBrand: null,
+          cardLast4: null,
+          currentPeriodEnd: sub?.currentPeriodEnd ? sub.currentPeriodEnd.toISOString() : null,
+          nextExpiryDate: nextExpiring?.expiresAt ? nextExpiring.expiresAt.toISOString() : null,
+        },
+      };
+    },
+  );
 
   app.post<{ Params: { storeId: string } }>('/api/v1/stores/:storeId/payout-setup', async (request, reply) => {
     const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER']);
@@ -212,6 +239,29 @@ export async function registerMoneyAndPublicRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: { code: 'VALIDATION_ERROR', message: 'Confirm your plan and auto-renew choice.' } });
     }
 
+    if (parsed.data.tier === 'FREE' || parsed.data.tier === 'PAYG') {
+      const existing = await prisma.subscription.findUnique({
+        where: { storeId: request.params.storeId },
+        select: { tier: true, status: true, currentPeriodEnd: true },
+      });
+      if (!canSwitchToFreeOrPayg(existing)) {
+        return reply.status(409).send({
+          error: {
+            code: 'ACTIVE_PLAN_MUST_EXPIRE',
+            message:
+              'You cannot switch to Free or Pay as you go while a Starter or Pro plan is active. Cancel your plan and switch once your current billing period ends.',
+          },
+        });
+      }
+
+      await prisma.subscription.upsert({
+        where: { storeId: request.params.storeId },
+        update: { tier: parsed.data.tier, autoRenew: false, cancelAtPeriodEnd: false, status: 'ACTIVE' },
+        create: { storeId: request.params.storeId, tier: parsed.data.tier, autoRenew: false, status: 'ACTIVE' },
+      });
+      return { switched: true, tier: parsed.data.tier };
+    }
+
     const amountKobo = PLAN_MONTHLY_PRICE_KOBO[parsed.data.tier];
     const reference = `SUB-${Date.now().toString(36).toUpperCase()}`;
     const ps = await PaystackService.initializeVenddlyBillingCheckout({
@@ -232,29 +282,116 @@ export async function registerMoneyAndPublicRoutes(app: FastifyInstance) {
       where: { storeId: request.params.storeId },
       data: { cancelAtPeriodEnd: true, autoRenew: false },
     });
-    return { cancelAtPeriodEnd: true, currentPeriodEnd: sub.currentPeriodEnd };
+    return { cancelAtPeriodEnd: true, currentPeriodEnd: sub.currentPeriodEnd ? sub.currentPeriodEnd.toISOString() : null };
   });
 
-  app.get<{ Params: { storeId: string } }>('/api/v1/stores/:storeId/settlements', async (request, reply) => {
+  // Pay down post-payout refund / dispute debt via Paystack
+  app.post<{ Params: { storeId: string } }>('/api/v1/stores/:storeId/money/debt/pay', async (request, reply) => {
     const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER']);
     if (!access) return;
-    const items = await prisma.settlementRecord.findMany({ where: { storeId: request.params.storeId }, orderBy: { createdAt: 'desc' }, take: 50 });
-    return { items, nextCursor: null };
+
+    const store = await prisma.store.findUniqueOrThrow({
+      where: { id: request.params.storeId },
+      select: { id: true, outstandingDebtKobo: true },
+    });
+    if (store.outstandingDebtKobo <= 0) {
+      return reply.status(400).send({ error: { code: 'NO_OUTSTANDING_DEBT', message: 'You have no balance owed.' } });
+    }
+
+    const reference = `DBT-${Date.now().toString(36).toUpperCase()}`;
+    const ps = await PaystackService.initializeVenddlyBillingCheckout({
+      email: access.user.email,
+      amountKobo: store.outstandingDebtKobo,
+      reference,
+      metadata: { kind: 'DEBT_PAYMENT', storeId: store.id, amountKobo: store.outstandingDebtKobo },
+    });
+
+    return {
+      authorizationUrl: ps.authorizationUrl,
+      reference: ps.reference,
+      amountKobo: store.outstandingDebtKobo,
+    };
   });
 
-  app.get<{ Params: { storeId: string } }>('/api/v1/stores/:storeId/billing/credits/ledger', async (request, reply) => {
-    const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER']);
-    if (!access) return;
-    const items = await prisma.creditLedgerEntry.findMany({ where: { storeId: request.params.storeId }, orderBy: { createdAt: 'desc' }, take: 50 });
-    return { items, nextCursor: null };
-  });
+  app.get<{ Params: { storeId: string } }>(
+    '/api/v1/stores/:storeId/settlements',
+    async (request, reply): Promise<Paginated<SettlementRecordDto> | undefined> => {
+      const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER']);
+      if (!access) return;
+      const rows = await prisma.settlementRecord.findMany({
+        where: { storeId: request.params.storeId },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+      });
+      return {
+        items: rows.map((r) => ({
+          id: r.id,
+          storeId: r.storeId,
+          totalOrdersCount: r.totalOrdersCount,
+          grossSalesKobo: r.grossSalesKobo,
+          platformFeeKobo: r.platformFeeKobo,
+          netSettledKobo: r.netSettledKobo,
+          status: r.status,
+          settledAt: r.settledAt ? r.settledAt.toISOString() : null,
+          createdAt: r.createdAt.toISOString(),
+        })),
+        nextCursor: null,
+      };
+    },
+  );
 
-  app.get<{ Params: { storeId: string } }>('/api/v1/stores/:storeId/billing/invoices', async (request, reply) => {
-    const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER']);
-    if (!access) return;
-    const items = await prisma.venddlyInvoice.findMany({ where: { storeId: request.params.storeId }, orderBy: { issuedAt: 'desc' }, take: 50 });
-    return { items, nextCursor: null };
-  });
+  app.get<{ Params: { storeId: string } }>(
+    '/api/v1/stores/:storeId/billing/credits/ledger',
+    async (request, reply): Promise<Paginated<CreditLedgerEntryDto> | undefined> => {
+      const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER']);
+      if (!access) return;
+      const rows = await prisma.creditLedgerEntry.findMany({
+        where: { storeId: request.params.storeId },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+      });
+      return {
+        items: rows.map((e) => ({
+          id: e.id,
+          storeId: e.storeId,
+          deltaCredits: e.deltaCredits,
+          remainingCredits: e.remainingCredits,
+          reason: e.reason,
+          referenceId: e.referenceId,
+          expiresAt: e.expiresAt ? e.expiresAt.toISOString() : null,
+          createdAt: e.createdAt.toISOString(),
+        })),
+        nextCursor: null,
+      };
+    },
+  );
+
+  app.get<{ Params: { storeId: string } }>(
+    '/api/v1/stores/:storeId/billing/invoices',
+    async (request, reply): Promise<Paginated<VenddlyInvoiceDto> | undefined> => {
+      const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER']);
+      if (!access) return;
+      const rows = await prisma.venddlyInvoice.findMany({
+        where: { storeId: request.params.storeId },
+        orderBy: { issuedAt: 'desc' },
+        take: 50,
+      });
+      return {
+        items: rows.map((inv) => ({
+          id: inv.id,
+          invoiceNumber: inv.invoiceNumber,
+          storeId: inv.storeId,
+          type: inv.type,
+          subtotalKobo: inv.subtotalKobo,
+          vatKobo: inv.vatKobo,
+          totalKobo: inv.totalKobo,
+          status: inv.status,
+          issuedAt: inv.issuedAt.toISOString(),
+        })),
+        nextCursor: null,
+      };
+    },
+  );
 
   // Team & Notifications
   app.get<{ Params: { storeId: string } }>('/api/v1/stores/:storeId/team', async (request, reply) => {
@@ -281,8 +418,68 @@ export async function registerMoneyAndPublicRoutes(app: FastifyInstance) {
     if (!access) return;
     const parsed = inviteMemberSchema.safeParse(request.body);
     if (!parsed.success) return reply.status(400).send({ error: { code: 'VALIDATION_ERROR', message: 'Valid email and role required.' } });
-    return reply.status(201).send({ inviteId: `inv_${Date.now().toString(36)}` });
+
+    const store = await prisma.store.findUniqueOrThrow({
+      where: { id: request.params.storeId },
+      select: { name: true },
+    });
+    const inviteId = `inv_${Date.now().toString(36)}`;
+    const emailResult = await sendTeamInviteEmail({
+      to: parsed.data.email,
+      storeName: store.name,
+      inviterName: access.user.name || access.user.email,
+      role: parsed.data.role,
+      inviteId,
+    }).catch(() => ({ sent: false, provider: 'unconfigured' as const }));
+
+    return reply.status(201).send({ inviteId, emailSent: emailResult.sent });
   });
+
+  app.patch<{ Params: { storeId: string; memberId: string } }>(
+    '/api/v1/stores/:storeId/team/:memberId',
+    async (request, reply) => {
+      const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER']);
+      if (!access) return;
+
+      const { role } = (request.body ?? {}) as { role?: string };
+      if (role !== 'SALES_REP' && role !== 'INVENTORY_MANAGER') {
+        return reply.status(400).send({ error: { code: 'VALIDATION_ERROR', message: 'role must be SALES_REP or INVENTORY_MANAGER.' } });
+      }
+
+      const member = await prisma.storeMember.findFirst({
+        where: { id: request.params.memberId, storeId: request.params.storeId },
+      });
+      if (!member) return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Team member not found.' } });
+      if (member.role === 'OWNER') {
+        return reply.status(409).send({ error: { code: 'CANNOT_MODIFY_OWNER', message: 'The store owner role cannot be changed.' } });
+      }
+
+      const updated = await prisma.storeMember.update({
+        where: { id: member.id },
+        data: { role },
+      });
+      return { member: { id: updated.id, userId: updated.userId, role: updated.role } };
+    },
+  );
+
+  app.delete<{ Params: { storeId: string; memberId: string } }>(
+    '/api/v1/stores/:storeId/team/:memberId',
+    async (request, reply) => {
+      const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER']);
+      if (!access) return;
+
+      const member = await prisma.storeMember.findFirst({
+        where: { id: request.params.memberId, storeId: request.params.storeId },
+      });
+      if (!member) return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Team member not found.' } });
+      if (member.role === 'OWNER') {
+        return reply.status(409).send({ error: { code: 'CANNOT_REMOVE_OWNER', message: 'The store owner cannot be removed.' } });
+      }
+
+      await prisma.storeMember.delete({ where: { id: member.id } });
+      return { ok: true };
+    },
+  );
 
   app.get<{ Params: { storeId: string } }>('/api/v1/stores/:storeId/notifications', async (request, reply) => {
     const access = await requireStoreRole(request, reply, request.params.storeId);
@@ -411,6 +608,20 @@ export async function registerMoneyAndPublicRoutes(app: FastifyInstance) {
             currentPeriodEnd: periodEnd,
           },
         });
+      } else if (meta?.kind === 'DEBT_PAYMENT' && meta.storeId) {
+        const paidKobo = data.amount ?? 0;
+        if (paidKobo > 0) {
+          const store = await prisma.store.findUnique({
+            where: { id: meta.storeId },
+            select: { outstandingDebtKobo: true },
+          });
+          if (store) {
+            await prisma.store.update({
+              where: { id: meta.storeId },
+              data: { outstandingDebtKobo: Math.max(0, store.outstandingDebtKobo - paidKobo) },
+            });
+          }
+        }
       } else {
         // Loop B: Buyer order payment
         const order = await prisma.order.findUnique({

@@ -1,5 +1,6 @@
 import { createApiClient } from './client';
 import { createMockFetch } from './mock';
+import { appStatus } from '../state/appStatus';
 
 /**
  * VITE_API_MODE=mock (default) serves contract-shaped data in the browser while apps/api is built.
@@ -16,4 +17,5 @@ export function setActiveStoreId(storeId: string | null): void {
 export const api = createApiClient({
   fetchImpl: API_MODE === 'mock' ? createMockFetch() : undefined,
   getStoreId: () => activeStoreId,
+  onError: (e) => appStatus.report(e),
 });

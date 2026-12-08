@@ -293,6 +293,7 @@ model Product {
   lowStockThreshold  Int                          @default(3)
   isMadeToOrder      Boolean                      @default(false)
   isActive           Boolean                      @default(true)
+  deletedAt          DateTime?                    @db.Timestamptz
   imageUrls          String[]                     @default([])
   cancellationPolicy Json?
   embedding          Unsupported("vector(512)")?

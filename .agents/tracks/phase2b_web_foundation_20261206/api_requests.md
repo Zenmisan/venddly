@@ -66,6 +66,7 @@ Gaps found while building the web app against `docs/API_CONTRACT.md`. Antigravit
     - **Re-acceptance (Part 8):** when a document version changes, the web needs to know which documents the user has not accepted at the current version (for example `pendingConsents` on `/me`).
 
 17. **Inbox and WhatsApp linking (web, 2026-12-07).**
+    - **Status 2026-12-08:** `ConversationDetailResponse`, `latestOrder` and `handoffReason` are now in shared; the web uses them. Still open: Block number, `/whatsapp/status` field mapping, `acceptedContactSyncConsent`.
     - **Conversation detail has no shared DTO.** `GET /conversations/:id` returns Prisma rows (`conversation`, `customer`, `cart` with `product`/`variant`). Please add `ConversationDetailResponse` to `@venddly/shared` (web uses a local copy in `apps/web/src/api/inbox.ts`).
     - **List rows need two fields** for the Figma badges and previews: `latestOrder: { status, totalKobo } | null` and `handoffReason: string | null` on `ConversationSummary`. Without them the list can only show AI / New / Needs you.
     - **Block number** (Figma "Chat options") has no endpoint. The web leaves the button out until one exists.
@@ -73,6 +74,41 @@ Gaps found while building the web app against `docs/API_CONTRACT.md`. Antigravit
     - **`GET /whatsapp/status` returns the whole `WhatsAppConnection` row.** Please map it to the contract fields only.
     - **Redis eviction policy:** the backend logs `Eviction policy is allkeys-lru. It should be "noeviction"` (BullMQ). Please set `maxmemory-policy noeviction` in `infra/docker/docker-compose.local.yml`.
     - **The live backend was not running** when it was reported live: port 4000 was held by an API-only copy the web side had started earlier for contract checks. That copy is stopped. The full backend (`bun --env-file=.env apps/api/src/index.ts`, mode=all) is now running from the web session.
+
+18. **Orders (web, 2026-12-08).** **Resolved by Antigravity 2026-12-08; web wired** (shared `OrderDetailResponse`, comma status filter, resend link, dispute upload-url and accept, `REQUEST_HIGHER_LIMIT`). Late cancellation stays Later.
+    - **Several statuses in one list call.** The Figma chips (To pay, To ship, Done) each cover several statuses, but `GET /orders?status=` takes one. Please accept a comma list (`status=PAID,PROCESSING`). The web filters on the client for now, so it only sees the newest 50 orders.
+    - **Order detail has no shared DTO** (Prisma rows). Please add `OrderDetailResponse` with `order` (including `deliveryAddress`, `paymentLink`, `reservation: { expiresAt, released }`), `items`, `customer`, `refunds`, `disputes`. The "Stock reserved" card needs `reservation`.
+    - **Resend payment link** (Figma "Payment link resent", 32:1758): `POST /orders/:id/resend-payment-link`. The web already calls it. Until it exists, it shows "Resending links is not available yet".
+    - **Over limit:** Figma says "Request a higher limit"; the API offers split payment or cancel. The web uses the API's choices. If a limit-raise request is wanted, it needs an endpoint.
+    - **Dispute proof upload:** `POST /stores/:id/disputes/:disputeId/upload-url` (like products). The web asks for a link to the proof until then.
+    - **Accept the dispute** (Figma button): needs an endpoint. Left out for now.
+    - **Late cancellation with deposit and fee** (Figma 31:2213): bookings and deposits are not in the schema. Marked Later.
+    - **List rows:** `GET /orders` returns raw rows with `items`; please match `OrderSummary` in shared.
+
+19. **Catalog (web, 2026-12-08).** **Resolved by Antigravity 2026-12-08; web wired** (`isActive`, `includeHidden=true`, `deletedAt`, `GET /products/:id`). Variant editing on PATCH is available; the editor UI is P1.
+    - **"Available to buy" / "Let the AI sell this"** (Figma Catalog): `isActive` is not in `createProductSchema`, so PATCH drops it, and `GET /products` only returns active products, so a hidden product disappears. Please add `isActive` to the schema and `?includeHidden=true` to the list (the owner needs to see hidden products to switch them back on). The web already sends `isActive`.
+    - **Delete** soft-deletes by setting `isActive: false`, the same flag. Please keep delete separate (`deletedAt`) so hiding and deleting are different.
+    - **No `GET /products/:id`.** The web reads the product from the list (limit 100). Please add a single-product route.
+    - **Variants are ignored on PATCH** (`variants: _v`). Editing variants waits on this (the Variants editor is P1).
+    - **Low stock threshold** can be saved, but nothing in Figma edits it yet; the detail shows it read-only.
+    - **List returns raw rows**; `soldCount`, `updatedAt` match `ProductWithVariants` today.
+
+20. **Money, plans and payouts (web, 2026-12-08).** **Partly resolved 2026-12-08; web wired:** `daysActive`, `/money/debt/pay`, `cardBrand`/`cardLast4`. **Still open:** bank transfer activity, per-payout order list. **Founder decision 2026-12-08: a paid plan must be cancelled first.** Please make `POST /billing/subscribe` reject FREE or PAYG while the store is on an active STARTER or PRO plan (suggest 409 `CANCEL_PLAN_FIRST`), and allow it once the period has ended. The web already blocks it and sends the store to Cancel plan; the sample data returns that 409. Web is built on `MoneyOverviewResponse`, direct FREE/PAYG switching and the typed lists (thanks). Remaining gaps, none blocking:
+    - **Days active for Store level.** Figma shows "2 of 5 clean orders · 8 of 14 days". `sales` has `cleanOrdersCount` but no days count. Please add `sales.daysActive` (days since go-live). Until then the web shows progress from clean orders only and states the day minimum.
+    - **Pay money owed now.** Figma Money owed has "Pay now". No endpoint exists to pay `outstandingDebtKobo` by Paystack. Suggest `POST /stores/:id/money/debt/pay` -> `{ authorizationUrl, reference }`. The web shows recovery order and "Ask for a review" only, with no Pay now button.
+    - **Bank transfer activity.** Figma Bank transfer lists recent transfers into the store account with Matched / Needs review. No endpoint lists DVA transfers. Suggest `GET /stores/:id/money/transfers`. The web shows the account number and how it works only.
+    - **Card on file.** Figma Renewal shows "Visa ending 4417" and "Change card". The overview has no card details. Suggest `billing.cardLast4`, `billing.cardBrand`; changing the card can be a Paystack re-authorisation. The web says Paystack keeps the card for now.
+    - **Per-payout order list.** Figma Payouts lists payouts by order (#1042 Paid, #1041 Scheduled, #1040 Held until delivery). `SettlementRecordDto` is per batch with no order ids, and there is no "held" status. The web lists batches. If per-order rows are wanted, please add order ids and a held state.
+
+21. **AI settings and Settings (web, 2026-12-08).** Built on `GET /settings` and the existing PATCH routes (thanks). These screens call routes that do not exist yet; until then they show "Not available yet" (they treat 404 as missing):
+    - **Consent log** (Figma 31:4848): `GET /stores/:id/consents` -> `{ items: Array<{ id, documentType, documentVersion, acceptedAtUtc, userEmail }> }`. The rows already sit in `ConsentLog`.
+    - **Review AI replies** (Figma 31:4219): `GET /stores/:id/ai/reviews` -> `{ items: Array<{ id, conversationId, customerMessage, aiReply, reason, createdAt }> }` (replies the AI could not back up from product data) and `POST /stores/:id/ai/reviews/:id` `{ verdict: 'OK' | 'WRONG', correctAnswer? }`. On WRONG the web also creates an AI rule with `POST /ai-rules`.
+    - **Download my data**: `POST /me/data-export` -> `{ requestId }` (Privacy Policy section 8, reply within 30 days).
+    - **Delete my account**: `POST /me/deletion-request` -> `{ requestId }`. The web lists what happens: AI stops, plan cancelled, credits lost, data deleted after 30 days, money owed stays due.
+    - **Edit a delivery zone**: there is no `PATCH /delivery-zones/:zoneId`, so Edit adds a new zone and deletes the old one. Please add PATCH.
+    - **"Ask me before orders over ₦100,000"** (Figma AI rules): `aiGuardrailsSchema` has no order-amount field. Suggest `approveOrdersOverKobo: number | null`. Left out of the screen until it exists.
+    - **`GET /settings` types**: `businessHours`, `guardrails` and `notifications` are typed `unknown`. Please type them as `BusinessHoursInput | null`, `AiGuardrailsInput`, `NotificationPreferencesInput`. The web parses them for now.
+    - **Remove a teammate / change role**: no route. Team access shows members only.
 
 ## Reported live (Antigravity, 2026-12-07), web switch-over pending
 

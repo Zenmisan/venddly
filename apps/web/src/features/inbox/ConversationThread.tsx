@@ -206,23 +206,24 @@ function Thread({ detail, backTo, aiName }: { detail: ConversationDetail; backTo
 export function CustomerPanel({ id }: { id: string }) {
   const { data } = useConversation(id);
   if (!data) return null;
-  const orders = data.orders ?? [];
-  const cartTotal = data.cart?.items.reduce((sum, i) => sum + (i.variant?.priceKobo ?? i.product.priceKobo) * i.quantity, 0) ?? 0;
+  const { customer, cart, latestOrder } = data.conversation;
+  const orders = latestOrder ? [latestOrder] : [];
+  const cartTotal = cart?.items.reduce((sum, i) => sum + i.unitPriceKobo * i.quantity, 0) ?? 0;
   return (
     <div className="flex flex-col gap-4">
       <section className="flex flex-col gap-2">
         <h2 className="type-subtitle">Customer</h2>
-        <p className="type-body-sm">{data.customer.name ?? 'Customer'}</p>
-        {data.customer.phoneNumber && <p className="type-body-sm text-fg-secondary">{formatPhone(data.customer.phoneNumber)}</p>}
+        <p className="type-body-sm">{customer.name ?? 'Customer'}</p>
+        {customer.phoneNumber && <p className="type-body-sm text-fg-secondary">{formatPhone(customer.phoneNumber)}</p>}
       </section>
-      {data.cart && data.cart.items.length > 0 && (
+      {cart && cart.items.length > 0 && (
         <section className="flex flex-col gap-2 border-t border-line pt-4">
           <h2 className="type-subtitle">Cart</h2>
-          {data.cart.items.map((i) => (
+          {cart.items.map((i) => (
             <p key={i.id} className="type-body-sm flex justify-between gap-2">
               <span className="truncate">
-                {i.product.name}
-                {i.variant ? `, ${i.variant.label}` : ''} x{i.quantity}
+                {i.productName}
+                {i.variantLabel ? `, ${i.variantLabel}` : ''} x{i.quantity}
               </span>
             </p>
           ))}
@@ -232,7 +233,7 @@ export function CustomerPanel({ id }: { id: string }) {
         </section>
       )}
       <section className="flex flex-col gap-2 border-t border-line pt-4">
-        <h2 className="type-subtitle">Orders</h2>
+        <h2 className="type-subtitle">Latest order</h2>
         {orders.length === 0 ? (
           <p className="type-body-sm text-fg-secondary">No orders yet.</p>
         ) : (

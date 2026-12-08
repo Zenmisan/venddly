@@ -214,6 +214,7 @@ export class VenddlySalesAgent {
           where: {
             storeId: ctx.storeId,
             isActive: true,
+            deletedAt: null,
             ...(terms.length > 0
               ? {
                   OR: terms.flatMap((term) => [
@@ -230,7 +231,7 @@ export class VenddlySalesAgent {
 
         if (products.length === 0 && terms.length > 0) {
           products = await prisma.product.findMany({
-            where: { storeId: ctx.storeId, isActive: true },
+            where: { storeId: ctx.storeId, isActive: true, deletedAt: null },
             include: { variants: true },
             take: 8,
           });

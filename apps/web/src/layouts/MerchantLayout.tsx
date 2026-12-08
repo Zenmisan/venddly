@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useMatches } from 'react-router';
 import { api } from '../api';
 import { getStatusStrip, queryKeys } from '../api/endpoints';
 import { Logo } from '../components/brand/Logo';
+import { OfflineBanner } from '../components/states/StateScreen';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { Badge } from '../components/ui/Badge';
 import { copy } from '../copy/en';
@@ -173,6 +174,9 @@ export function MerchantLayout() {
           )}
         >
           {!phoneFullScreen ? <GlobalBanner /> : <div className="max-lg:hidden"><GlobalBanner /></div>}
+          <div className={phoneFullScreen ? 'max-lg:px-4 max-lg:pt-3 empty:hidden' : 'empty:hidden'}>
+            <OfflineBanner />
+          </div>
           <Outlet />
         </main>
       </div>

@@ -9,6 +9,7 @@ import {
   type PendingConsentDto,
 } from '@venddly/shared';
 import { requireAuth } from '../middleware/auth';
+import { sendEmail } from '../lib/mailer';
 
 export async function registerCoreRoutes(app: FastifyInstance) {
   app.get('/health', async () => ({
@@ -161,6 +162,79 @@ export async function registerCoreRoutes(app: FastifyInstance) {
     });
 
     return { id: log.id, acceptedAtUtc: log.acceptedAtUtc.toISOString() };
+  });
+
+  // Privacy Policy Section 8: Download my data (30-day fulfillment)
+  app.post('/api/v1/me/data-export', async (request, reply) => {
+    const user = await requireAuth(request, reply);
+    if (!user) return;
+
+    const requestId = `exp_${Date.now().toString(36)}`;
+    const owned = await prisma.storeMember.findFirst({ where: { userId: user.id, role: 'OWNER' }, select: { storeId: true } });
+    if (owned) {
+      await prisma.notification.create({
+        data: {
+          storeId: owned.storeId,
+          userId: user.id,
+          type: 'DATA_EXPORT_REQUESTED',
+          title: 'Data export requested',
+          body: 'We received your request and will email your copy within 30 days.',
+          dataJson: { requestId, email: user.email },
+        },
+      });
+    }
+
+    await sendEmail({
+      to: user.email,
+      subject: 'Venddly data export request received',
+      text: `Hi ${user.name || 'there'},\n\nWe received your data export request (${requestId}). We will prepare and send your export within 30 days as set out in our Privacy Policy.\n\nVenddly`,
+    }).catch(() => {});
+
+    return reply.status(202).send({ requestId });
+  });
+
+  // Privacy Policy Section 8: Delete my account (stops AI, cancels plans, 30-day retention)
+  app.post('/api/v1/me/deletion-request', async (request, reply) => {
+    const user = await requireAuth(request, reply);
+    if (!user) return;
+
+    const requestId = `del_${Date.now().toString(36)}`;
+    const ownedStores = await prisma.storeMember.findMany({
+      where: { userId: user.id, role: 'OWNER' },
+      select: { storeId: true },
+    });
+    const storeIds = ownedStores.map((m) => m.storeId);
+
+    if (storeIds.length > 0) {
+      await prisma.$transaction([
+        prisma.store.updateMany({
+          where: { id: { in: storeIds } },
+          data: { isLive: false },
+        }),
+        prisma.subscription.updateMany({
+          where: { storeId: { in: storeIds } },
+          data: { autoRenew: false, cancelAtPeriodEnd: true },
+        }),
+        prisma.notification.create({
+          data: {
+            storeId: storeIds[0]!,
+            userId: user.id,
+            type: 'ACCOUNT_DELETION_REQUESTED',
+            title: 'Account deletion requested',
+            body: 'AI has been paused and active plans set not to renew. Your data will be deleted after 30 days.',
+            dataJson: { requestId, email: user.email },
+          },
+        }),
+      ]);
+    }
+
+    await sendEmail({
+      to: user.email,
+      subject: 'Venddly account deletion request received',
+      text: `Hi ${user.name || 'there'},\n\nWe received your account deletion request (${requestId}). Your store AI has been turned off and active subscriptions will not renew. Your data will be deleted after 30 days (any outstanding balance owed remains due).\n\nVenddly`,
+    }).catch(() => {});
+
+    return reply.status(202).send({ requestId });
   });
 
   app.post('/api/v1/push-tokens', async (request, reply) => {

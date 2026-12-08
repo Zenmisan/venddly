@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { signInWithEmail } from '../auth/authClient';
 import { Logo } from '../components/brand/Logo';
 import { BrandAside } from '../components/layout/BrandAside';
@@ -16,6 +16,10 @@ import { cn } from '../lib/cn';
  */
 export function LoginPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  // After "You were signed out", return to the same screen (only inside the app).
+  const next = params.get('next');
+  const afterLogin = next && next.startsWith('/app') && !next.startsWith('//') ? next : '/app';
   const queryClient = useQueryClient();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,7 +42,7 @@ export function LoginPage() {
     }
     // Forget anything cached for a previous (or no) session.
     queryClient.clear();
-    navigate('/app', { replace: true });
+    navigate(afterLogin, { replace: true });
   };
 
   return (

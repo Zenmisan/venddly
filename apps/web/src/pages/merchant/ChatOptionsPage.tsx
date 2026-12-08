@@ -43,9 +43,9 @@ export function ChatOptionsPage() {
       title: 'Add to ignore list',
       body: 'The AI never replies to this number.',
       onClick: () =>
-        data?.customer.phoneNumber
+        data?.conversation.customer.phoneNumber
           ? run(
-              () => actions.ignore.mutateAsync({ phoneNumber: data.customer.phoneNumber!, ...(data.customer.name ? { name: data.customer.name } : {}) }),
+              () => actions.ignore.mutateAsync({ phoneNumber: data.conversation.customer.phoneNumber!, ...(data.conversation.customer.name ? { displayName: data.conversation.customer.name } : {}) }),
               `${name} is on your ignore list.`,
             )
           : Promise.resolve(setError('This chat has no phone number to add.')),

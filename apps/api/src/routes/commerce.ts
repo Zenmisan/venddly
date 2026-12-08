@@ -1,15 +1,21 @@
 import type { FastifyInstance } from 'fastify';
 import { prisma } from '@venddly/db';
 import {
+  formatNairaFromKobo,
   isValidMerchantOrderTransition,
+  ORDER_STATUSES,
   RISK_STAGE_CONFIGS,
   updateOrderStatusSchema,
   type ConversationDetailResponse,
   type ConversationSummary,
+  type OrderDetailResponse,
+  type OrderStatus,
+  type OrderSummary,
   type Paginated,
 } from '@venddly/shared';
 import { computeSplitTransaction, PaystackService } from '@venddly/payments';
 import { outboundQueue, publishStoreEvent } from '@venddly/workers';
+import { createR2PresignedPutUrl, validateUploadRequest } from '../lib/r2';
 import { requireStoreRole } from '../middleware/auth';
 
 export async function registerCommerceRoutes(app: FastifyInstance) {
@@ -80,7 +86,7 @@ export async function registerCommerceRoutes(app: FastifyInstance) {
                 content: lastMsg.content,
                 mediaUrl: lastMsg.mediaUrl,
                 mediaType: lastMsg.mediaType,
-                feedback: lastMsg.feedback,
+                feedback: lastMsg.feedback === 'UP' || lastMsg.feedback === 'DOWN' ? lastMsg.feedback : null,
                 createdAt: lastMsg.createdAt.toISOString(),
               }
             : null,
@@ -149,10 +155,7 @@ export async function registerCommerceRoutes(app: FastifyInstance) {
           cart: conversation.customer.cart
             ? {
                 id: conversation.customer.cart.id,
-                status: conversation.customer.cart.status,
-                reservedUntil: conversation.customer.cart.reservedUntil
-                  ? conversation.customer.cart.reservedUntil.toISOString()
-                  : null,
+                updatedAt: conversation.customer.cart.updatedAt.toISOString(),
                 items: conversation.customer.cart.items.map((item) => ({
                   id: item.id,
                   productId: item.productId,
@@ -172,7 +175,7 @@ export async function registerCommerceRoutes(app: FastifyInstance) {
           content: m.content,
           mediaUrl: m.mediaUrl,
           mediaType: m.mediaType,
-          feedback: m.feedback,
+          feedback: m.feedback === 'UP' || m.feedback === 'DOWN' ? m.feedback : null,
           createdAt: m.createdAt.toISOString(),
         })),
       };
@@ -400,40 +403,172 @@ export async function registerCommerceRoutes(app: FastifyInstance) {
   // Orders
   app.get<{ Params: { storeId: string }; Querystring: { status?: string; cursor?: string; limit?: string } }>(
     '/api/v1/stores/:storeId/orders',
-    async (request, reply) => {
+    async (request, reply): Promise<Paginated<OrderSummary> | undefined> => {
       const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER', 'SALES_REP']);
       if (!access) return;
 
       const limit = Math.min(50, Math.max(1, Number(request.query.limit || 25)));
-      const items = await prisma.order.findMany({
+      const validSet = new Set<string>(ORDER_STATUSES);
+      const statuses = (request.query.status ?? '')
+        .split(',')
+        .map((s) => s.trim().toUpperCase())
+        .filter((s): s is OrderStatus => validSet.has(s));
+
+      const rows = await prisma.order.findMany({
         where: {
           storeId: request.params.storeId,
-          ...(request.query.status ? { status: request.query.status as never } : {}),
+          ...(statuses.length > 0 ? { status: { in: statuses } } : {}),
         },
-        include: { customer: { select: { id: true, name: true, phoneNumber: true } }, items: true },
+        include: { customer: { select: { id: true, name: true, phoneNumber: true } } },
         orderBy: { createdAt: 'desc' },
         take: limit + 1,
         ...(request.query.cursor ? { cursor: { id: request.query.cursor }, skip: 1 } : {}),
       });
 
-      const hasMore = items.length > limit;
-      const sliced = hasMore ? items.slice(0, limit) : items;
-      return { items: sliced, nextCursor: hasMore ? (sliced[sliced.length - 1]?.id ?? null) : null };
+      const hasMore = rows.length > limit;
+      const sliced = hasMore ? rows.slice(0, limit) : rows;
+      const items: OrderSummary[] = sliced.map((o) => ({
+        id: o.id,
+        orderNumber: o.orderNumber,
+        trackingToken: o.trackingToken,
+        storeId: o.storeId,
+        customerId: o.customerId,
+        status: o.status,
+        subtotalKobo: o.subtotalKobo,
+        deliveryFeeKobo: o.deliveryFeeKobo,
+        totalKobo: o.totalKobo,
+        requiresApproval: o.requiresApproval,
+        approvalReason: o.approvalReason,
+        paidAt: o.paidAt ? o.paidAt.toISOString() : null,
+        createdAt: o.createdAt.toISOString(),
+        customer: o.customer,
+      }));
+      return { items, nextCursor: hasMore ? (sliced[sliced.length - 1]?.id ?? null) : null };
     },
   );
 
   app.get<{ Params: { storeId: string; orderId: string } }>(
     '/api/v1/stores/:storeId/orders/:orderId',
+    async (request, reply): Promise<OrderDetailResponse | undefined> => {
+      const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER', 'SALES_REP']);
+      if (!access) return;
+
+      const order = await prisma.order.findFirst({
+        where: { id: request.params.orderId, storeId: request.params.storeId },
+        include: {
+          items: { include: { variant: { select: { label: true } } } },
+          customer: true,
+          refunds: { orderBy: { createdAt: 'desc' } },
+          disputes: { orderBy: { createdAt: 'desc' } },
+          reservation: true,
+        },
+      });
+      if (!order) return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Order not found.' } });
+
+      return {
+        order: {
+          id: order.id,
+          orderNumber: order.orderNumber,
+          trackingToken: order.trackingToken,
+          storeId: order.storeId,
+          customerId: order.customerId,
+          status: order.status,
+          subtotalKobo: order.subtotalKobo,
+          deliveryFeeKobo: order.deliveryFeeKobo,
+          totalKobo: order.totalKobo,
+          requiresApproval: order.requiresApproval,
+          approvalReason: order.approvalReason,
+          paidAt: order.paidAt ? order.paidAt.toISOString() : null,
+          createdAt: order.createdAt.toISOString(),
+          customer: {
+            id: order.customer.id,
+            name: order.customer.name,
+            phoneNumber: order.customer.phoneNumber,
+          },
+          deliveryAddress: order.deliveryAddress,
+          paymentLink: order.paymentLink,
+          riderName: order.riderName,
+          riderPhone: order.riderPhone,
+          deliveredAt: order.deliveredAt ? order.deliveredAt.toISOString() : null,
+          reservation: order.reservation
+            ? {
+                expiresAt: order.reservation.expiresAt.toISOString(),
+                released: order.reservation.released,
+              }
+            : null,
+        },
+        items: order.items.map((item) => ({
+          id: item.id,
+          productId: item.productId,
+          variantId: item.variantId,
+          name: item.name,
+          variantLabel: item.variant?.label ?? null,
+          quantity: item.quantity,
+          unitPriceKobo: item.priceKobo,
+        })),
+        customer: {
+          id: order.customer.id,
+          name: order.customer.name,
+          phoneNumber: order.customer.phoneNumber,
+          whatsappLid: order.customer.whatsappLid,
+        },
+        refunds: order.refunds.map((r) => ({
+          id: r.id,
+          orderId: r.orderId,
+          amountKobo: r.amountKobo,
+          isPostPayout: r.isPostPayout,
+          debtCreatedKobo: r.debtCreatedKobo,
+          refundReference: r.refundReference,
+          reason: r.reason,
+          status: r.status,
+          createdAt: r.createdAt.toISOString(),
+        })),
+        disputes: order.disputes.map((d) => ({
+          id: d.id,
+          orderId: d.orderId,
+          amountKobo: d.amountKobo,
+          reason: d.reason,
+          status: d.status,
+          evidenceUrls: d.evidenceUrls,
+          dueAt: d.respondBy ? d.respondBy.toISOString() : null,
+          createdAt: d.createdAt.toISOString(),
+        })),
+      };
+    },
+  );
+
+  // Resend payment link to buyer via WhatsApp
+  app.post<{ Params: { storeId: string; orderId: string } }>(
+    '/api/v1/stores/:storeId/orders/:orderId/resend-payment-link',
     async (request, reply) => {
       const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER', 'SALES_REP']);
       if (!access) return;
 
       const order = await prisma.order.findFirst({
         where: { id: request.params.orderId, storeId: request.params.storeId },
-        include: { items: true, customer: true, refunds: true, disputes: true },
+        include: { customer: true, store: { select: { name: true } } },
       });
       if (!order) return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Order not found.' } });
-      return { order, items: order.items, customer: order.customer, refunds: order.refunds, disputes: order.disputes };
+      if (order.status !== 'PENDING_PAYMENT') {
+        return reply.status(409).send({ error: { code: 'ORDER_NOT_UNPAID', message: 'Only unpaid orders can resend a payment link.' } });
+      }
+      if (!order.paymentLink) {
+        return reply.status(400).send({ error: { code: 'NO_PAYMENT_LINK', message: 'This order does not have a payment link yet.' } });
+      }
+
+      const replyJid = order.customer.phoneNumber
+        ? `${order.customer.phoneNumber}@s.whatsapp.net`
+        : order.customer.whatsappLid;
+      if (replyJid) {
+        await outboundQueue.add(`resend-pay:${order.id}:${Date.now()}`, {
+          storeId: request.params.storeId,
+          channel: 'WHATSAPP',
+          replyJid,
+          content: `Here is your payment link for ${order.store.name} order ${order.orderNumber} (${formatNairaFromKobo(order.totalKobo)}): ${order.paymentLink}`,
+        });
+      }
+
+      return { ok: true, sentAt: new Date().toISOString(), paymentLink: order.paymentLink };
     },
   );
 
@@ -543,9 +678,11 @@ export async function registerCommerceRoutes(app: FastifyInstance) {
       const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER']);
       if (!access) return;
 
-      const { action } = (request.body ?? {}) as { action?: 'SPLIT_PAYMENT' | 'CANCEL' };
-      if (action !== 'SPLIT_PAYMENT' && action !== 'CANCEL') {
-        return reply.status(400).send({ error: { code: 'VALIDATION_ERROR', message: 'action must be SPLIT_PAYMENT or CANCEL.' } });
+      const { action } = (request.body ?? {}) as { action?: 'SPLIT_PAYMENT' | 'CANCEL' | 'REQUEST_HIGHER_LIMIT' };
+      if (action !== 'SPLIT_PAYMENT' && action !== 'CANCEL' && action !== 'REQUEST_HIGHER_LIMIT') {
+        return reply.status(400).send({
+          error: { code: 'VALIDATION_ERROR', message: 'action must be SPLIT_PAYMENT, CANCEL, or REQUEST_HIGHER_LIMIT.' },
+        });
       }
 
       const order = await prisma.order.findFirst({
@@ -553,6 +690,19 @@ export async function registerCommerceRoutes(app: FastifyInstance) {
         include: { store: true },
       });
       if (!order) return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Order awaiting approval not found.' } });
+
+      if (action === 'REQUEST_HIGHER_LIMIT') {
+        await prisma.notification.create({
+          data: {
+            storeId: request.params.storeId,
+            type: 'LIMIT_RAISE_REQUESTED',
+            title: `Higher limit requested for order ${order.orderNumber}`,
+            body: 'We will review your store history and update your limit shortly.',
+            dataJson: { orderId: order.id, totalKobo: order.totalKobo, currentStage: order.store.riskStage },
+          },
+        });
+        return { order, limitRaiseRequested: true };
+      }
 
       if (action === 'CANCEL') {
         const canceled = await prisma.order.update({ where: { id: order.id }, data: { status: 'CANCELED', requiresApproval: false } });
@@ -597,6 +747,30 @@ export async function registerCommerceRoutes(app: FastifyInstance) {
     },
   );
 
+  // Chargeback / Dispute Proof Upload URL (Cloudflare R2)
+  app.post<{ Params: { storeId: string; disputeId: string } }>(
+    '/api/v1/stores/:storeId/disputes/:disputeId/upload-url',
+    async (request, reply) => {
+      const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER']);
+      if (!access) return;
+
+      const existing = await prisma.dispute.findFirst({
+        where: { id: request.params.disputeId, storeId: request.params.storeId },
+        select: { id: true },
+      });
+      if (!existing) return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Dispute not found.' } });
+
+      const { contentType = '', sizeBytes = 0 } = (request.body ?? {}) as { contentType?: string; sizeBytes?: number };
+      const check = validateUploadRequest(contentType, sizeBytes);
+      if (!check.ok) {
+        return reply.status(400).send({ error: { code: 'INVALID_UPLOAD', message: check.message } });
+      }
+
+      const objectKey = `stores/${request.params.storeId}/disputes/${existing.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${check.ext}`;
+      return createR2PresignedPutUrl({ objectKey, contentType });
+    },
+  );
+
   // Chargeback / Dispute Evidence Submission
   app.post<{ Params: { storeId: string; disputeId: string } }>(
     '/api/v1/stores/:storeId/disputes/:disputeId/evidence',
@@ -622,6 +796,51 @@ export async function registerCommerceRoutes(app: FastifyInstance) {
         },
       });
       return { dispute };
+    },
+  );
+
+  // Accept Dispute (merchant concedes refund / chargeback)
+  app.post<{ Params: { storeId: string; disputeId: string } }>(
+    '/api/v1/stores/:storeId/disputes/:disputeId/accept',
+    async (request, reply) => {
+      const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER']);
+      if (!access) return;
+
+      const existing = await prisma.dispute.findFirst({
+        where: { id: request.params.disputeId, storeId: request.params.storeId },
+        include: { order: true },
+      });
+      if (!existing) return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Dispute not found.' } });
+
+      const isPostPayout = Boolean(
+        existing.order.paidAt && Date.now() - existing.order.paidAt.getTime() > 24 * 60 * 60 * 1000,
+      );
+      const debtCreatedKobo = isPostPayout ? existing.amountKobo : 0;
+
+      const dispute = await prisma.$transaction(async (tx) => {
+        const updated = await tx.dispute.update({
+          where: { id: existing.id },
+          data: { status: 'LOST' },
+        });
+        await tx.order.update({
+          where: { id: existing.orderId },
+          data: { status: 'REFUNDED' },
+        });
+        if (debtCreatedKobo > 0) {
+          await tx.store.update({
+            where: { id: request.params.storeId },
+            data: { outstandingDebtKobo: { increment: debtCreatedKobo } },
+          });
+        }
+        return updated;
+      });
+
+      await publishStoreEvent(request.params.storeId, 'order.updated', {
+        orderId: existing.orderId,
+        status: 'REFUNDED',
+      });
+
+      return { dispute, debtCreatedKobo };
     },
   );
 }

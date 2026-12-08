@@ -8,9 +8,10 @@ import { getHome, getStatusStrip, queryKeys } from '../../api/endpoints';
 import type { NeedsYouItem, SetupChecklistItem } from '../../api/types';
 import { ChevronRightIcon } from '../../components/icons/TabIcons';
 import { Badge } from '../../components/ui/Badge';
-import { buttonClass } from '../../components/ui/Button';
+import { Button, buttonClass } from '../../components/ui/Button';
 import { Card, CardTitle } from '../../components/ui/Card';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { STATE_ICONS, StateScreen } from '../../components/states/StateScreen';
 import { StatCard } from '../../components/ui/StatCard';
 import { cn } from '../../lib/cn';
 import { useActiveStore } from '../../state/StoreContext';
@@ -41,7 +42,7 @@ const SETUP_NEXT: Record<string, { next: string; action: string; to: string; why
   whatsapp: { next: 'link your WhatsApp so the AI can reply.', action: 'Link WhatsApp', to: '/app/settings/whatsapp', why: 'Let the AI reply on your number.' },
   products: { next: 'add products so the AI can sell them.', action: 'Add products', to: '/app/catalog/new', why: 'So the AI can sell them.' },
   payout: { next: 'add your bank account to get paid.', action: 'Add bank account', to: '/app/settings/payout', why: 'Set up where payouts go.' },
-  'ignore-list': { next: 'protect your personal chats.', action: 'Protect chats', to: '/app/customers/ignore-list', why: 'Keep personal chats away from the AI.' },
+  'ignore-list': { next: 'protect your personal chats.', action: 'Protect chats', to: '/app/settings/protected-chats', why: 'Keep personal chats away from the AI.' },
   'go-live': { next: 'turn your AI on for customers.', action: 'Go live', to: '/onboarding/go-live', why: 'Turn your AI on for customers.' },
 };
 
@@ -143,18 +144,48 @@ function NeedsYouCard({ items }: { items: NeedsYouItem[] }) {
 /** Home: phone from "Venddly Mobile · Home" (27:2252), desktop from "Venddly Web · Home" (27:1606). */
 export function HomePage() {
   const { me, store } = useActiveStore();
-  const { data, isPending } = useQuery({ queryKey: queryKeys.home(store.id), queryFn: () => getHome(api, store.id) });
+  const { data, isPending, isError, refetch } = useQuery({ queryKey: queryKeys.home(store.id), queryFn: () => getHome(api, store.id) });
   const { data: strip } = useQuery({ queryKey: queryKeys.statusStrip(store.id), queryFn: () => getStatusStrip(api, store.id) });
   const firstName = me.user.name?.split(' ')[0];
 
-  if (isPending || !data) {
+  if (isError && !data) {
     return (
-      <div className="flex flex-col gap-4" aria-busy>
-        <Skeleton className="h-9 w-64" />
-        <Skeleton className="h-48" />
-        <div className="grid grid-cols-2 gap-2">
-          <Skeleton className="h-20" />
-          <Skeleton className="h-20" />
+      <StateScreen
+        icon={STATE_ICONS.error}
+        title="Something went wrong"
+        body="We could not load your store overview. Check your connection and try again."
+        action={<Button onClick={() => void refetch()}>Try again</Button>}
+      />
+    );
+  }
+
+  // Figma "Home · Loading" (29:2009).
+  if (isPending || !data) {
+    const line = (w: string) => <Skeleton className={`h-3 ${w}`} />;
+    return (
+      <div className="flex flex-col gap-4 lg:gap-6" aria-busy>
+        <div className="flex flex-col gap-1">
+          <h1 className="type-display">Home</h1>
+          <p className="type-body-sm text-fg-secondary">Loading your store overview...</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className={`flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 ${i > 1 ? 'hidden lg:flex' : ''}`}>
+              {line('w-1/2')}
+              <Skeleton className="h-6 w-3/4" />
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-col rounded-lg border border-line bg-surface p-4">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex items-center gap-3 border-t border-line py-4 first:border-0">
+              <div className="flex flex-1 flex-col gap-2">
+                {line('w-1/2')}
+                {line('w-3/4')}
+              </div>
+              <Skeleton className="h-6 w-12 rounded-full" />
+            </div>
+          ))}
         </div>
       </div>
     );

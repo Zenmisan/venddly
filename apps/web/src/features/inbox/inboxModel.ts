@@ -1,15 +1,8 @@
 import type { ConversationState, ConversationSummary, MessageDto, OrderStatus } from '@venddly/shared';
 import type { BadgeTone } from '../../components/ui/Badge';
 
-/**
- * Inbox rules, from the Figma Inbox and Chat screens (27:2256, 27:2260, 27:2264, 29:1347).
- * `latestOrder` and `handoffReason` are not in the shared ConversationSummary yet
- * (api_requests #17); without them the list falls back to AI / New.
- */
-export interface ConversationListItem extends ConversationSummary {
-  latestOrder?: { status: OrderStatus; totalKobo: number } | null;
-  handoffReason?: string | null;
-}
+/** Inbox rules, from the Figma Inbox and Chat screens (27:2256, 27:2260, 27:2264, 29:1347). */
+export type ConversationListItem = ConversationSummary;
 
 export interface BadgeView {
   label: string;

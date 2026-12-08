@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./redis": "./src/redis.ts",
-    "./queues": "./src/queues.ts"
+    "./queues": "./src/queues.ts",
+    "./mailer": "./src/mailer.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -19,6 +20,10 @@
     "@venddly/db": "workspace:*",
     "@venddly/shared": "workspace:*",
     "bullmq": "^5.78.0",
-    "ioredis": "^5.11.0"
+    "ioredis": "^5.11.0",
+    "nodemailer": "^7.0.5"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "^7.0.1"
   }
 }

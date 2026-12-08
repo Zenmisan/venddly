@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  canSwitchToFreeOrPayg,
   demoteStageOnDispute,
   evaluateStoreStageCaps,
   formatNairaFromKobo,
@@ -191,5 +192,24 @@ describe('usage allocation order (plan -> credits -> headroom -> AI off)', () =>
     });
     expect(res.source).toBe('CREDITS');
     expect(res.usagePercent).toBeNull();
+  });
+});
+
+describe('canSwitchToFreeOrPayg (active paid plan guard)', () => {
+  const now = new Date('2026-12-08T12:00:00Z');
+  const future = new Date('2026-12-20T12:00:00Z');
+  const past = new Date('2026-12-01T12:00:00Z');
+
+  test('blocks switching to FREE/PAYG during an active Starter or Pro period', () => {
+    expect(canSwitchToFreeOrPayg({ tier: 'STARTER', status: 'ACTIVE', currentPeriodEnd: future }, now)).toBe(false);
+    expect(canSwitchToFreeOrPayg({ tier: 'PRO', status: 'ACTIVE', currentPeriodEnd: future }, now)).toBe(false);
+  });
+
+  test('allows switching once the paid period has ended or from FREE/PAYG', () => {
+    expect(canSwitchToFreeOrPayg({ tier: 'STARTER', status: 'ACTIVE', currentPeriodEnd: past }, now)).toBe(true);
+    expect(canSwitchToFreeOrPayg({ tier: 'PRO', status: 'CANCELED', currentPeriodEnd: future }, now)).toBe(true);
+    expect(canSwitchToFreeOrPayg({ tier: 'FREE', status: 'ACTIVE', currentPeriodEnd: future }, now)).toBe(true);
+    expect(canSwitchToFreeOrPayg({ tier: 'PAYG', status: 'ACTIVE', currentPeriodEnd: future }, now)).toBe(true);
+    expect(canSwitchToFreeOrPayg(null, now)).toBe(true);
   });
 });

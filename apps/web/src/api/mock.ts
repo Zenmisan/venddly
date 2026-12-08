@@ -1,5 +1,10 @@
 import type { FetchLike } from './client';
 import { inboxRoutes } from './mockInbox';
+import { orderRoutes } from './mockOrders';
+import { catalogRoutes } from './mockCatalog';
+import { waState, whatsappRoutes } from './mockWhatsApp';
+import { moneyRoutes } from './mockMoney';
+import { settingsRoutes } from './mockSettings';
 import type { HomeResponse, MeResponse, PublicOrderResponse, StatusStripResponse } from './types';
 
 /**
@@ -13,10 +18,11 @@ const now = () => new Date().toISOString();
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 
 const me: MeResponse = {
-  user: { id: 'neon_usr_mamacee', email: 'mamacee@example.com', name: 'Mama Cee' },
+  user: { id: 'neon_usr_mamacee', email: 'mamacee@example.com', name: 'Mama Cee', phoneNumber: '+2348030000000', marketingOptIn: false },
   stores: [
     { id: MOCK_STORE_ID, name: "Mama Cee's Fabrics", slug: 'mama-cee', role: 'OWNER', isLive: true, onboardingStep: 11 },
   ],
+  pendingConsents: [],
 };
 
 const statusStrip: StatusStripResponse = {
@@ -88,8 +94,13 @@ type Handler = (match: RegExpMatchArray, init: RequestInit, url: URL) => unknown
 
 const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
   ...inboxRoutes,
+  ...orderRoutes,
+  ...catalogRoutes,
+  ...whatsappRoutes,
+  ...moneyRoutes,
+  ...settingsRoutes,
   ['GET', /^\/api\/v1\/me$/, () => me],
-  ['GET', /^\/api\/v1\/stores\/[^/]+\/status-strip$/, () => statusStrip],
+  ['GET', /^\/api\/v1\/stores\/[^/]+\/status-strip$/, () => ({ ...statusStrip, whatsappStatus: waState.status })],
   ['GET', /^\/api\/v1\/stores\/[^/]+\/home$/, () => home],
   ['GET', /^\/api\/v1\/public\/orders\/[^/]+$/, () => publicOrder],
   ['POST', /^\/api\/v1\/stores$/, () => ({ store: { id: MOCK_STORE_ID, name: me.stores[0]!.name, slug: me.stores[0]!.slug } })],
@@ -100,12 +111,34 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
+/**
+ * Sample-data only: add ?mockState=signed-out | maintenance | home-error | home-loading to the page URL
+ * to see the app-wide states from Figma "States" (16:2239). /me still works so the app shell loads.
+ */
+function forcedState(path: string): Response | 'hang' | null {
+  let state: string | null = null;
+  try {
+    state = new URLSearchParams(window.location.search).get('mockState');
+  } catch {
+    return null;
+  }
+  if (!state || path === '/api/v1/me') return null;
+  if (state === 'signed-out') return json({ error: { code: 'UNAUTHORIZED', message: 'Could not verify your session.' } }, 401);
+  if (state === 'maintenance') return json({ error: { code: 'MAINTENANCE', message: 'Back soon.' } }, 503);
+  if (path.endsWith('/home') && state === 'home-error') return json({ error: { code: 'HTTP_500', message: 'x' } }, 500);
+  if (path.endsWith('/home') && state === 'home-loading') return 'hang';
+  return null;
+}
+
 export function createMockFetch(options: { latencyMs?: number } = {}): FetchLike {
   const latency = options.latencyMs ?? 250;
   return async (input, init = {}) => {
     if (latency > 0) await new Promise((r) => setTimeout(r, latency));
     const method = (init.method ?? 'GET').toUpperCase();
     const url = new URL(input, 'http://mock.local');
+    const forced = forcedState(url.pathname);
+    if (forced === 'hang') return new Promise<Response>(() => undefined);
+    if (forced) return forced;
     for (const [m, pattern, handler] of routes) {
       const match = url.pathname.match(pattern);
       if (m === method && match) {

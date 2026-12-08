@@ -14,7 +14,7 @@ export function ConversationList({ whatsappDown, compact = false }: { whatsappDo
   const [params, setParams] = useSearchParams();
   const filterId = params.get('filter') ?? 'all';
   const filter = INBOX_FILTERS.find((f) => f.id === filterId) ?? INBOX_FILTERS[0];
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(() => params.get('q') ?? '');
   const { data, isPending, isError, refetch } = useConversations(filter.api, q.trim());
   const visibleFilters = compact ? INBOX_FILTERS.filter((f) => f.id !== 'ai') : INBOX_FILTERS;
 

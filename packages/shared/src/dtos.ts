@@ -1,13 +1,21 @@
 import type {
   AiOffReason,
+  ChatMode,
   ConsentDocumentType,
   ConversationState,
   OrderStatus,
   PlanConfig,
   PlanTier,
+  RiskStageConfig,
+  StoreRiskStage,
   StoreRole,
   WhatsAppStatus,
 } from './constants';
+import type {
+  AiGuardrailsInput,
+  BusinessHoursInput,
+  NotificationPreferencesInput,
+} from './schemas';
 
 export interface Paginated<T> {
   items: T[];
@@ -230,8 +238,7 @@ export interface ConversationDetailResponse {
     } | null;
     cart: {
       id: string;
-      status: string;
-      reservedUntil: string | null;
+      updatedAt: string;
       items: ConversationCartItemDto[];
     } | null;
   };
@@ -265,6 +272,59 @@ export interface OrderSummary {
   paidAt: string | null;
   createdAt: string;
   customer: { id: string; name: string | null; phoneNumber: string | null };
+}
+
+export interface OrderItemDto {
+  id: string;
+  productId: string;
+  variantId: string | null;
+  name: string;
+  variantLabel: string | null;
+  quantity: number;
+  unitPriceKobo: number;
+}
+
+export interface RefundDto {
+  id: string;
+  orderId: string;
+  amountKobo: number;
+  isPostPayout: boolean;
+  debtCreatedKobo: number;
+  refundReference: string;
+  reason: string | null;
+  status: string;
+  createdAt: string;
+}
+
+export interface DisputeDto {
+  id: string;
+  orderId: string;
+  amountKobo: number;
+  reason: string | null;
+  status: string;
+  evidenceUrls: string[];
+  dueAt: string | null;
+  createdAt: string;
+}
+
+export interface OrderDetailResponse {
+  order: OrderSummary & {
+    deliveryAddress: string | null;
+    paymentLink: string | null;
+    riderName: string | null;
+    riderPhone: string | null;
+    deliveredAt: string | null;
+    reservation: { expiresAt: string; released: boolean } | null;
+  };
+  items: OrderItemDto[];
+  customer: {
+    id: string;
+    name: string | null;
+    phoneNumber: string | null;
+    whatsappLid: string | null;
+  };
+  refunds: RefundDto[];
+  disputes: DisputeDto[];
 }
 
 export interface SettlementRecordDto {
@@ -329,4 +389,79 @@ export interface BillingPlansResponse {
     bonusCredits: number;
   }>;
   creditExpiryDays: number;
+}
+
+export interface MoneyOverviewResponse {
+  sales: {
+    weekGrossKobo: number;
+    nextSettlementLabel: string;
+    riskStage: StoreRiskStage;
+    stageLimits: RiskStageConfig;
+    cleanOrdersCount: number;
+    daysActive: number;
+    outstandingDebtKobo: number;
+    payoutVerified: boolean;
+    payoutBankName: string | null;
+    payoutAccountName: string | null;
+    payoutAccountNumberMasked: string | null;
+    dvaEnabled: boolean;
+    dvaAccountNumber: string | null;
+    dvaBankName: string | null;
+  };
+  billing: {
+    tier: PlanTier;
+    status: string;
+    usagePercent: number | null;
+    monthlyAllowanceUsed: number;
+    monthlyAllowanceTotal: number | null;
+    borrowedHeadroomUsed: number;
+    creditsRemaining: number;
+    inHeadroom: boolean;
+    autoRenew: boolean;
+    cancelAtPeriodEnd: boolean;
+    cardBrand: string | null;
+    cardLast4: string | null;
+    currentPeriodEnd: string | null;
+    nextExpiryDate: string | null;
+  };
+}
+
+export interface StoreSettingsResponse {
+  store: {
+    id: string;
+    name: string;
+    slug: string;
+    category: string | null;
+    description: string | null;
+    aiName: string | null;
+    aiTone: string;
+    customGreeting: string | null;
+    chatMode: ChatMode;
+    manualPauseMinutes: number;
+    awayMessageEnabled: boolean;
+    awayMessageText: string | null;
+    buyerDisclosureText: string | null;
+    portfolioUrls: string[];
+    isLive: boolean;
+  };
+  businessHours: BusinessHoursInput | null;
+  guardrails: AiGuardrailsInput;
+  notifications: NotificationPreferencesInput;
+}
+
+export interface ConsentLogItemDto {
+  id: string;
+  documentType: ConsentDocumentType;
+  documentVersion: string;
+  acceptedAtUtc: string;
+  userEmail: string;
+}
+
+export interface AiReviewItemDto {
+  id: string;
+  conversationId: string;
+  customerMessage: string;
+  aiReply: string;
+  reason: string;
+  createdAt: string;
 }

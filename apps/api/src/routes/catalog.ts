@@ -6,7 +6,10 @@ import { createR2PresignedPutUrl, validateUploadRequest } from '../lib/r2';
 import { requireStoreRole } from '../middleware/auth';
 
 export async function registerCatalogRoutes(app: FastifyInstance) {
-  app.get<{ Params: { storeId: string }; Querystring: { q?: string; category?: string; cursor?: string; limit?: string } }>(
+  app.get<{
+    Params: { storeId: string };
+    Querystring: { q?: string; category?: string; includeHidden?: string; cursor?: string; limit?: string };
+  }>(
     '/api/v1/stores/:storeId/products',
     async (request, reply) => {
       const access = await requireStoreRole(request, reply, request.params.storeId);
@@ -14,10 +17,12 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
 
       const limit = Math.min(100, Math.max(1, Number(request.query.limit || 25)));
       const q = request.query.q?.trim();
+      const includeHidden = request.query.includeHidden === 'true';
       const items = await prisma.product.findMany({
         where: {
           storeId: request.params.storeId,
-          isActive: true,
+          deletedAt: null,
+          ...(includeHidden ? {} : { isActive: true }),
           ...(request.query.category ? { category: request.query.category } : {}),
           ...(q ? { OR: [{ name: { contains: q, mode: 'insensitive' } }, { description: { contains: q, mode: 'insensitive' } }] } : {}),
         },
@@ -30,6 +35,21 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
       const hasMore = items.length > limit;
       const sliced = hasMore ? items.slice(0, limit) : items;
       return { items: sliced, nextCursor: hasMore ? (sliced[sliced.length - 1]?.id ?? null) : null };
+    },
+  );
+
+  app.get<{ Params: { storeId: string; productId: string } }>(
+    '/api/v1/stores/:storeId/products/:productId',
+    async (request, reply) => {
+      const access = await requireStoreRole(request, reply, request.params.storeId);
+      if (!access) return;
+
+      const product = await prisma.product.findFirst({
+        where: { id: request.params.productId, storeId: request.params.storeId, deletedAt: null },
+        include: { variants: true },
+      });
+      if (!product) return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Product not found.' } });
+      return { product };
     },
   );
 
@@ -67,15 +87,23 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
       }
 
       const existing = await prisma.product.findFirst({
-        where: { id: request.params.productId, storeId: request.params.storeId },
+        where: { id: request.params.productId, storeId: request.params.storeId, deletedAt: null },
       });
       if (!existing) return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Product not found.' } });
 
-      const { variants: _v, ...rest } = parsed.data;
-      const product = await prisma.product.update({
-        where: { id: existing.id },
-        data: rest,
-        include: { variants: true },
+      const { variants, ...rest } = parsed.data;
+      const product = await prisma.$transaction(async (tx) => {
+        if (variants !== undefined) {
+          await tx.productVariant.deleteMany({ where: { productId: existing.id } });
+        }
+        return tx.product.update({
+          where: { id: existing.id },
+          data: {
+            ...rest,
+            ...(variants !== undefined ? { variants: { create: variants.map(({ id: _id, ...v }) => v) } } : {}),
+          },
+          include: { variants: true },
+        });
       });
       return { product };
     },
@@ -87,8 +115,8 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
       const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER', 'INVENTORY_MANAGER']);
       if (!access) return;
       await prisma.product.updateMany({
-        where: { id: request.params.productId, storeId: request.params.storeId },
-        data: { isActive: false },
+        where: { id: request.params.productId, storeId: request.params.storeId, deletedAt: null },
+        data: { deletedAt: new Date(), isActive: false },
       });
       return { ok: true };
     },
@@ -219,6 +247,30 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
     const zone = await prisma.deliveryZone.create({ data: { ...parsed.data, storeId: request.params.storeId } });
     return reply.status(201).send({ zone });
   });
+
+  app.patch<{ Params: { storeId: string; zoneId: string } }>(
+    '/api/v1/stores/:storeId/delivery-zones/:zoneId',
+    async (request, reply) => {
+      const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER']);
+      if (!access) return;
+
+      const parsed = deliveryZoneSchema.partial().safeParse(request.body);
+      if (!parsed.success) {
+        return reply.status(400).send({ error: { code: 'VALIDATION_ERROR', message: 'Invalid delivery zone update.' } });
+      }
+
+      const existing = await prisma.deliveryZone.findFirst({
+        where: { id: request.params.zoneId, storeId: request.params.storeId },
+      });
+      if (!existing) return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Delivery zone not found.' } });
+
+      const zone = await prisma.deliveryZone.update({
+        where: { id: existing.id },
+        data: parsed.data,
+      });
+      return { zone };
+    },
+  );
 
   app.delete<{ Params: { storeId: string; zoneId: string } }>(
     '/api/v1/stores/:storeId/delivery-zones/:zoneId',

@@ -1,26 +1,9 @@
-import type { MessageDto } from '@venddly/shared';
+import type { ConversationDetailResponse, MessageDto } from '@venddly/shared';
 import type { ConversationListItem } from '../features/inbox/inboxModel';
 import type { ApiClient } from './client';
 
-/**
- * Inbox endpoints (docs/API_CONTRACT.md section 6). The detail response has no shared DTO yet
- * (the handler returns Prisma rows); this is the subset the web reads (api_requests #17).
- */
-export interface CartLine {
-  id: string;
-  quantity: number;
-  product: { id: string; name: string; priceKobo: number };
-  variant: { id: string; label: string; priceKobo: number | null } | null;
-}
-
-export interface ConversationDetail {
-  conversation: ConversationListItem;
-  customer: { id: string; name: string | null; phoneNumber: string | null; notes?: string | null };
-  cart: { id: string; items: CartLine[] } | null;
-  messages: MessageDto[];
-  orders?: { id: string; orderNumber: string; totalKobo: number; status: string }[];
-  nextCursor: string | null;
-}
+/** Inbox endpoints (docs/API_CONTRACT.md section 6). */
+export type ConversationDetail = ConversationDetailResponse;
 
 const base = (storeId: string) => `/stores/${encodeURIComponent(storeId)}`;
 
@@ -41,7 +24,7 @@ export const setTakeover = (api: ApiClient, storeId: string, id: string, action:
 export const markPersonal = (api: ApiClient, storeId: string, id: string) =>
   api.post<{ ok: true }>(`${base(storeId)}/conversations/${encodeURIComponent(id)}/mark-personal`);
 
-export const addToIgnoreList = (api: ApiClient, storeId: string, contact: { phoneNumber: string; name?: string }) =>
+export const addToIgnoreList = (api: ApiClient, storeId: string, contact: { phoneNumber: string; displayName?: string; whatsappLid?: string }) =>
   api.post<unknown>(`${base(storeId)}/ignore-list`, { contacts: [contact] });
 
 export const inboxKeys = {

@@ -162,6 +162,22 @@ export function demoteStageOnDispute(currentStage: StoreRiskStage): StoreRiskSta
   return 'NEW';
 }
 
+/**
+ * Founder rule (Figma Cancel plan): merchants cannot switch directly to FREE or PAYG
+ * while a paid STARTER or PRO subscription period is still active. They must cancel
+ * and wait until `currentPeriodEnd` passes.
+ */
+export function canSwitchToFreeOrPayg(
+  sub: { tier: PlanTier; status: string; currentPeriodEnd: Date | string | null } | null,
+  now: Date = new Date(),
+): boolean {
+  if (!sub) return true;
+  if (sub.tier !== 'STARTER' && sub.tier !== 'PRO') return true;
+  if (sub.status !== 'ACTIVE') return true;
+  if (!sub.currentPeriodEnd) return false;
+  return new Date(sub.currentPeriodEnd).getTime() <= now.getTime();
+}
+
 export type UsageDeductionSource = 'PLAN_ALLOWANCE' | 'CREDITS' | 'HEADROOM' | 'BLOCKED_AI_OFF';
 
 export interface UsageAllocationInput {

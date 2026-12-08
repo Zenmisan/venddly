@@ -21,8 +21,8 @@ const msg = (conversationId: string, sender: MessageDto['sender'], content: stri
 interface MockChat {
   item: ConversationListItem;
   messages: MessageDto[];
-  cart: ConversationDetail['cart'];
-  orders: NonNullable<ConversationDetail['orders']>;
+  cart: ConversationDetail['conversation']['cart'];
+  order: ConversationDetail['conversation']['latestOrder'];
 }
 
 const chat = (
@@ -32,7 +32,7 @@ const chat = (
   state: ConversationListItem['state'],
   messages: [MessageDto['sender'], string][],
   extra: Partial<ConversationListItem> = {},
-  orders: MockChat['orders'] = [],
+  order: MockChat['order'] = null,
   cart: MockChat['cart'] = null,
 ): MockChat => {
   const ms = messages.map(([s, c], i) => msg(id, s, c, (messages.length - i) * 3));
@@ -54,7 +54,7 @@ const chat = (
     },
     messages: ms,
     cart,
-    orders,
+    order,
   };
 };
 
@@ -71,8 +71,12 @@ const chats: MockChat[] = [
       ['SYSTEM', 'Discounts are set to always ask you.'],
     ],
     { handoffReason: 'Asked for a discount on 2 bags' },
-    [{ id: 'o1042', orderNumber: '1042', totalKobo: 39_000_00, status: 'PENDING_PAYMENT' }],
-    { id: 'cart1', items: [{ id: 'ci1', quantity: 2, product: { id: 'p1', name: 'Ankara bag', priceKobo: 18_500_00 }, variant: null }] },
+    { id: 'o1042', orderNumber: '1042', totalKobo: 39_000_00, status: 'PENDING_PAYMENT', createdAt: ago(5) },
+    {
+      id: 'cart1',
+      updatedAt: ago(4),
+      items: [{ id: 'ci1', productId: 'p1', productName: 'Ankara bag', variantId: null, variantLabel: null, quantity: 2, unitPriceKobo: 18_500_00 }],
+    },
   ),
   chat(
     'tunde',
@@ -84,7 +88,7 @@ const chats: MockChat[] = [
       ['AI', 'Great choice. Your total is ₦25,000. Pay securely here: pay.venddly.app/x8k2'],
     ],
     { handoffReason: 'Payment link sent', latestOrder: { status: 'PENDING_PAYMENT', totalKobo: 25_000_00 } },
-    [{ id: 'o1043', orderNumber: '1043', totalKobo: 25_000_00, status: 'PENDING_PAYMENT' }],
+    { id: 'o1043', orderNumber: '1043', totalKobo: 25_000_00, status: 'PENDING_PAYMENT', createdAt: ago(6) },
   ),
   chat(
     'ada',
@@ -96,7 +100,7 @@ const chats: MockChat[] = [
       ['BUYER', 'Thanks, received!'],
     ],
     { latestOrder: { status: 'PAID', totalKobo: 16_500_00 } },
-    [{ id: 'o1041', orderNumber: '1041', totalKobo: 16_500_00, status: 'PAID' }],
+    { id: 'o1041', orderNumber: '1041', totalKobo: 16_500_00, status: 'PAID', createdAt: ago(60) },
   ),
   chat('ife', 'Ife', '+2348033333333', 'BUSINESS_ACTIVE', [
     ['BUYER', 'Do you deliver to Ajah?'],
@@ -142,13 +146,15 @@ export const inboxRoutes: Array<[string, RegExp, Handler]> = [
     (m) => {
       const c = find(m[1]!);
       if (!c) return notFound;
+      const { lastMessage: _last, ...item } = c.item;
       const detail: ConversationDetail = {
-        conversation: c.item,
-        customer: { id: c.item.customerId, name: c.item.customer.name, phoneNumber: c.item.customer.phoneNumber, notes: null },
-        cart: c.cart,
+        conversation: {
+          ...item,
+          customer: { ...c.item.customer, optedOut: false, notes: null, tags: [] },
+          latestOrder: c.order,
+          cart: c.cart,
+        },
         messages: c.messages,
-        orders: c.orders,
-        nextCursor: null,
       };
       return detail;
     },
@@ -189,5 +195,4 @@ export const inboxRoutes: Array<[string, RegExp, Handler]> = [
       return { ok: true };
     },
   ],
-  ['POST', /^\/api\/v1\/stores\/[^/]+\/ignore-list$/, () => ({ added: 1 })],
 ];

@@ -19,6 +19,8 @@ export interface ApiClientConfig {
   baseUrl?: string;
   fetchImpl?: FetchLike;
   getStoreId?: () => string | null;
+  /** Every failed request, e.g. to show the app-wide signed-out or maintenance screens. */
+  onError?: (error: ApiError) => void;
 }
 
 export class ApiError extends Error {
@@ -90,7 +92,11 @@ export function createApiClient(config: ApiClientConfig = {}) {
       throw new ApiError(0, 'NETWORK_OFFLINE', copy.errors.offline);
     }
 
-    if (!response.ok) throw await toApiError(response);
+    if (!response.ok) {
+      const error = await toApiError(response);
+      config.onError?.(error);
+      throw error;
+    }
     if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
   }

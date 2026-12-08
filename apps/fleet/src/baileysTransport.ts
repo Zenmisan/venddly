@@ -15,6 +15,7 @@ import {
   OUTBOUND_QUEUE,
   publishStoreEvent,
   redis,
+  sendStoreAlertEmail,
   type OutboundMessageJob,
 } from '@venddly/workers';
 import { useRedisBackedAuthState } from './redisAuth';
@@ -178,6 +179,14 @@ export class BaileysTransport implements MessagingTransport {
           if (loggedOut) {
             await prisma.whatsAppAuthKey.deleteMany({ where: { storeId } });
             await redis.del(`wa_auth:${storeId}`);
+            await sendStoreAlertEmail({
+              storeId,
+              subject: 'Action needed: Your WhatsApp disconnected from Venddly',
+              headline: 'WhatsApp disconnected',
+              body: 'Your store WhatsApp session was logged out, so your AI assistant is paused until you re-link your phone.',
+              ctaLabel: 'Reconnect WhatsApp',
+              ctaPath: '/settings',
+            });
           } else if (statusCode !== 440) {
             setTimeout(() => {
               this.startForStore(storeId).catch(console.error);

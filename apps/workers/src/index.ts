@@ -1,5 +1,6 @@
 export * from './redis';
 export * from './queues';
+export * from './mailer';
 export { startInboundWorker } from './inboundWorker';
 export { startReservationWorker, startMaintenanceSweeps } from './maintenanceWorkers';
 

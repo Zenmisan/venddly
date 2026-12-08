@@ -63,7 +63,10 @@ export function useWhatsAppPairing(storeId: string | null) {
     [live, storeId, queryClient],
   );
 
-  const confirmMock = useCallback(() => setMockStatus({ status: 'CONNECTED', phoneNumber: null }), []);
+  const confirmMock = useCallback(() => {
+    setMockStatus({ status: 'CONNECTED', phoneNumber: null });
+    if (storeId) void api.post(`/stores/${encodeURIComponent(storeId)}/whatsapp/mock-connect`, {}).then(() => queryClient.invalidateQueries());
+  }, [storeId, queryClient]);
 
   const status = live ? statusQuery.data : mockStatus;
   const view: PairingView | null = mode && status ? pairingView(status, mode) : mode ? { phase: 'waiting' } : null;

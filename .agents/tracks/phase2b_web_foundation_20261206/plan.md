@@ -55,6 +55,39 @@ Figma only has phone frames for these; the desktop layout is ours, built from th
 - [x] Inbox: list with filters and search, chat thread (needs you / takeover / resumed / sending), customer panel, chat options, empty / loading / disconnected states, sample data that changes in memory, and a WebSocket hook. Phone shows the chat full screen; desktop has three columns.
 - [x] Verify: typecheck clean, 97 tests pass, build OK, screenshots at 390 and 1280.
 - [ ] Live check of pairing with a real phone (founder).
+- [x] Moved Inbox to the new shared types (`ConversationDetailResponse`, `latestOrder`, `handoffReason`; `/me` has `pendingConsents`).
+
+## Milestone 1f: Orders (2026-12-08)
+- [x] Order rules test-first (badges, filters, next delivery step, delivery chips, after-payout rule): 8 tests.
+- [x] List (phone list, desktop table and panel), detail for every status, refund (and after payout), dispute, over limit, empty / loading / error. Sample data changes in memory.
+- [x] Verify: typecheck clean, 105+ tests pass, build OK, screenshots 390 + 1280.
+- Backend asks: api_requests #18.
+
+## Milestone 1g: Catalog (2026-12-08)
+- [x] Catalog rules test-first (stock badges, naira to kobo, product validation, cancellation options from the Legal Pack): 9 tests.
+- [x] List (phone list, desktop table), empty, add / edit (photos via R2 upload URL, price required), detail, cancellation policy. Sample data changes in memory.
+- [x] Verify: typecheck clean, tests pass, build OK, screenshots 390 + 1280.
+- Backend asks: api_requests #19.
+
+## Milestone 1h: WhatsApp settings and protected chats (2026-12-08)
+- [x] Protected chats badge rule test-first. Fixed: Inbox "Add to ignore list" sent `name`; the schema field is `displayName`.
+- [x] WhatsApp connection (phone) / WhatsApp and protected chats (desktop), protected chats with search, remove, add from synced contacts or by number, disconnect (`/whatsapp/reset`), relink with live pairing code or QR (expired, connected).
+- [x] Verify: typecheck clean, tests pass, build OK, screenshots 390 + 1280.
+
+## Milestone 1i: Money, plans and payouts (2026-12-08)
+- [x] `moneyModel` test-first (11 tests): PAYG shows an exact credit count, never a percentage; billing alerts (over limit, out of credits, low, expiring in 7 days); store level progress; masked account.
+- [x] Shared `MoneyOverviewResponse`, typed settlements, ledger and invoices, direct FREE/PAYG switch (Antigravity). Sample data has `?mockBilling=payg|over|out|low|expiring|owed`.
+- [x] Loop A under `/app/plan`: Plan and credits (and its states), Choose a plan (Part 8 auto-renew tick box), Top up (Part 8 expiry tick box), Renewal, Cancel, Invoices, Credit history.
+- [x] Loop B under `/app/money`: Payouts, All payouts, Store level, Money owed, Bank transfer; Settings > Payout bank account. Onboarding payout step now uses the same live form (`/banks`, resolve, `/payout-setup`).
+- [x] Verify: typecheck clean, 127 tests pass, build OK, screenshots 390 + 1280 for every screen and state. Gaps logged as api_requests #20.
+- [x] Founder rule: a paid plan must be cancelled before switching to Free or pay as you go. Choose a plan locks both and links to Cancel plan.
+- [x] Wired the #20 follow-ups: days active on Store level, Pay now on Money owed, card on file on Renewal.
+
+## Milestone 1j: AI settings and Settings (2026-12-08)
+- [x] `settingsModel` test-first (9 tests): working-hours summary ("Mon to Sat, 8am to 8pm"), time format, hours parsing, delivery zone checks, example reply per tone.
+- [x] AI: hub (phone) / profile and rules (desktop), Personality, Rules (when to ask you, working hours, rules the AI learned), Working hours editor, Away message, Review replies. Turning the AI back on uses the Part 8 go-live tick box.
+- [x] Settings: hub, Delivery zones, Notifications (WhatsApp disconnected always on), Team access, Invite, Privacy and legal, Consent log, Delete account review.
+- [x] Verify: typecheck clean, 136 tests pass, build OK, screenshots 390 + 1280. Missing routes logged as api_requests #21.
 
 ## Notes
 - Bundle is 541 kB (172 kB gzip); add route-level code splitting when real screens land.

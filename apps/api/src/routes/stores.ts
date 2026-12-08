@@ -15,11 +15,15 @@ import {
   storeProfileSchema,
   updateOnboardingStepSchema,
   type AiOffReason,
+  type AiReviewItemDto,
+  type ConsentLogItemDto,
   type HomeResponse,
   type NeedsYouItem,
   type RecentChat,
   type SetupChecklistItem,
   type StatusStripResponse,
+  type StoreSettingsResponse,
+  type WhatsAppStatus,
   type WhatsAppStatusResponse,
 } from '@venddly/shared';
 import { VenddlySalesAgent } from '@venddly/ai-engine';
@@ -251,6 +255,153 @@ export async function registerStoreRoutes(app: FastifyInstance) {
     };
   });
 
+  app.get<{ Params: { storeId: string } }>(
+    '/api/v1/stores/:storeId/settings',
+    async (request, reply): Promise<StoreSettingsResponse | undefined> => {
+      const access = await requireStoreRole(request, reply, request.params.storeId);
+      if (!access) return;
+
+      const store = await prisma.store.findUniqueOrThrow({ where: { id: request.params.storeId } });
+      return {
+        store: {
+          id: store.id,
+          name: store.name,
+          slug: store.slug,
+          category: store.category,
+          description: store.description,
+          aiName: store.aiName,
+          aiTone: store.aiTone,
+          customGreeting: store.customGreeting,
+          chatMode: store.chatMode,
+          manualPauseMinutes: store.manualPauseMinutes,
+          awayMessageEnabled: store.awayMessageEnabled,
+          awayMessageText: store.awayMessageText,
+          buyerDisclosureText: store.buyerDisclosureText,
+          portfolioUrls: store.portfolioUrls,
+          isLive: store.isLive,
+        },
+        businessHours: (() => {
+          if (!store.businessHoursJson) return null;
+          const parsedHours = businessHoursSchema.safeParse(store.businessHoursJson);
+          return parsedHours.success ? parsedHours.data : null;
+        })(),
+        guardrails: aiGuardrailsSchema.parse(store.aiGuardrailsJson ?? {}),
+        notifications: notificationPreferencesSchema.parse(store.notificationPrefsJson ?? {}),
+      };
+    },
+  );
+
+  // Consent log list (Legal Pack Part 8)
+  app.get<{ Params: { storeId: string } }>(
+    '/api/v1/stores/:storeId/consents',
+    async (request, reply): Promise<{ items: ConsentLogItemDto[] } | undefined> => {
+      const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER']);
+      if (!access) return;
+
+      const logs = await prisma.consentLog.findMany({
+        where: {
+          OR: [{ storeId: request.params.storeId }, { userId: access.user.id, storeId: null }],
+        },
+        include: { user: { select: { email: true } } },
+        orderBy: { acceptedAtUtc: 'desc' },
+        take: 100,
+      });
+
+      return {
+        items: logs.map((l) => ({
+          id: l.id,
+          documentType: l.documentType,
+          documentVersion: l.documentVersion,
+          acceptedAtUtc: l.acceptedAtUtc.toISOString(),
+          userEmail: l.user.email,
+        })),
+      };
+    },
+  );
+
+  // Review AI replies queue
+  app.get<{ Params: { storeId: string } }>(
+    '/api/v1/stores/:storeId/ai/reviews',
+    async (request, reply): Promise<{ items: AiReviewItemDto[] } | undefined> => {
+      const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER', 'SALES_REP']);
+      if (!access) return;
+
+      const aiMessages = await prisma.message.findMany({
+        where: {
+          sender: 'AI',
+          feedback: null,
+          conversation: { storeId: request.params.storeId, state: { not: 'PERSONAL' } },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 25,
+      });
+
+      const items: AiReviewItemDto[] = [];
+      for (const msg of aiMessages) {
+        const prevBuyer = await prisma.message.findFirst({
+          where: {
+            conversationId: msg.conversationId,
+            sender: 'BUYER',
+            createdAt: { lte: msg.createdAt },
+          },
+          orderBy: { createdAt: 'desc' },
+          select: { content: true },
+        });
+        items.push({
+          id: msg.id,
+          conversationId: msg.conversationId,
+          customerMessage: prevBuyer?.content ?? '',
+          aiReply: msg.content,
+          reason: 'Check that this reply matches your store prices and policies.',
+          createdAt: msg.createdAt.toISOString(),
+        });
+      }
+
+      return { items };
+    },
+  );
+
+  app.post<{ Params: { storeId: string; reviewId: string } }>(
+    '/api/v1/stores/:storeId/ai/reviews/:reviewId',
+    async (request, reply) => {
+      const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER', 'SALES_REP']);
+      if (!access) return;
+
+      const { verdict, correctAnswer } = (request.body ?? {}) as {
+        verdict?: 'OK' | 'WRONG';
+        correctAnswer?: string;
+      };
+      if (verdict !== 'OK' && verdict !== 'WRONG') {
+        return reply.status(400).send({ error: { code: 'VALIDATION_ERROR', message: 'verdict must be OK or WRONG.' } });
+      }
+
+      const msg = await prisma.message.findFirst({
+        where: { id: request.params.reviewId, conversation: { storeId: request.params.storeId } },
+      });
+      if (!msg) return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'AI reply not found.' } });
+
+      await prisma.message.update({
+        where: { id: msg.id },
+        data: { feedback: verdict === 'OK' ? 'UP' : 'DOWN' },
+      });
+
+      let aiRuleId: string | undefined;
+      if (verdict === 'WRONG' && correctAnswer?.trim()) {
+        const rule = await prisma.aiRule.create({
+          data: {
+            storeId: request.params.storeId,
+            triggerTopic: msg.content.slice(0, 60),
+            instruction: correctAnswer.trim(),
+            sourceMessageId: msg.id,
+          },
+        });
+        aiRuleId = rule.id;
+      }
+
+      return { ok: true, verdict, aiRuleId };
+    },
+  );
+
   app.patch<{ Params: { storeId: string } }>('/api/v1/stores/:storeId/profile', async (request, reply) => {
     const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER']);
     if (!access) return;
@@ -461,7 +612,7 @@ export async function registerStoreRoutes(app: FastifyInstance) {
       if (!access) return;
       const conn = await prisma.whatsAppConnection.findFirst({ where: { storeId: request.params.storeId } });
       return {
-        status: conn?.status ?? 'DISCONNECTED',
+        status: (conn?.status as WhatsAppStatus | undefined) ?? 'DISCONNECTED',
         phoneNumber: conn?.phoneNumber ?? null,
         qrCode: conn?.qrCode ?? null,
         pairingCode: conn?.pairingCode ?? null,

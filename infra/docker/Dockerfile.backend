@@ -1,0 +1,38 @@
+# Production Backend Image for Venddly (API + Workers + WhatsApp Fleet)
+# Supports APP_MODE=all | api | worker | fleet (Railway, Render, Fly.io, VPS)
+
+FROM oven/bun:1.2-alpine AS base
+WORKDIR /app
+
+# Install workspace manifests first for layer caching
+COPY package.json bun.lock tsconfig.base.json ./
+COPY packages/shared/package.json ./packages/shared/
+COPY packages/db/package.json ./packages/db/
+COPY packages/payments/package.json ./packages/payments/
+COPY packages/ai-engine/package.json ./packages/ai-engine/
+COPY apps/workers/package.json ./apps/workers/
+COPY apps/fleet/package.json ./apps/fleet/
+COPY apps/api/package.json ./apps/api/
+COPY apps/web/package.json ./apps/web/
+
+RUN bun install --frozen-lockfile --production=false
+
+# Copy backend packages and apps (apps/web deploys separately to Cloudflare Pages / Vercel)
+COPY packages ./packages
+COPY apps/workers ./apps/workers
+COPY apps/fleet ./apps/fleet
+COPY apps/api ./apps/api
+
+# Generate Prisma Client for Linux runtime
+RUN bun --cwd packages/db prisma generate
+
+ENV NODE_ENV=production
+ENV PORT=4000
+ENV APP_MODE=all
+
+EXPOSE 4000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:${PORT}/health || exit 1
+
+CMD ["bun", "run", "apps/api/src/index.ts"]

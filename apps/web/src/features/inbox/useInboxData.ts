@@ -47,7 +47,7 @@ export function useInboxActions(id: string) {
     resume: useMutation({ mutationFn: () => setTakeover(api, store.id, id, 'RESUME_AI'), onSuccess: refresh }),
     markPersonal: useMutation({ mutationFn: () => markPersonal(api, store.id, id), onSuccess: refresh }),
     ignore: useMutation({
-      mutationFn: (c: { phoneNumber: string; name?: string }) => addToIgnoreList(api, store.id, c),
+      mutationFn: (c: { phoneNumber: string; displayName?: string }) => addToIgnoreList(api, store.id, c),
       onSuccess: refresh,
     }),
   };

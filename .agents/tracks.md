@@ -13,6 +13,8 @@
 
 ## Completed Tracks
 
+- [phase3-backend-hardening](tracks/phase3_backend_hardening_20261208/) *(Owner: Antigravity | Branch: main)* - Shared Gmail SMTP mailer wired into credit-expiry (30d/7d/1d), 3-day renewal reminders, WhatsApp disconnect alerts, and team invites; per-IP public endpoint rate limiter; production `Dockerfile.backend`; expanded API security tests (`40/40` backend + `114/114` web tests passing, `0` TS errors); Master Brief synced.
+
 - [phase2d-api-completion-tests](tracks/phase2d_api_completion_tests_20261207/) *(Owner: Antigravity | Branch: main)* - Wired final 4 API contract routes (R2 SigV4 upload-url, Customers CRM, Stage-cap approval, Dispute evidence), Fastify HTTP security/contract tests, and 1-command local DB seed (`0` TS errors, `36/36` backend + `53/53` web tests passing).
 - [phase2c-api-requests-sync](tracks/phase2c_api_requests_sync_20261207/) *(Owner: Antigravity | Branch: main)* - Resolved all 9 open items in Claude's `api_requests.md` + synced `VENDDLY_COLORS`, `VENDDLY_RADIUS`, `VENDDLY_SPACE`, and DM Sans/Inter tokens 1:1 with Figma (`0` TS errors, `30/30` backend + `36/36` web tests passing).
 - [phase2a-backend-engine](tracks/phase2a_backend_engine_20261206/) *(Owner: Antigravity | Branch: main)* - Phase 2A Backend Engine completed & verified (0 TS errors across all 7 backend packages, 30/30 passing tests): `@venddly/payments`, `@venddly/ai-engine`, `@venddly/fleet` (Baileys v7 + Redis auth cache + `@lid` + `fromMe` auto-pause), `@venddly/workers`, and `@venddly/api` (Fastify v5 + Neon Auth + RBAC + WebSocket broker + Paystack webhooks).

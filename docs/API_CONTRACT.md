@@ -38,6 +38,8 @@
 | `GET /api/v1/me` | Auth | None | `MeResponse`: `{ user: { id, email, name, phoneNumber, marketingOptIn }, stores: MeStore[], pendingConsents: PendingConsentDto[] }` |
 | `PATCH /api/v1/me` | Auth | `updateMeSchema` (`{ name?, phoneNumber?, marketingOptIn? }`) | `{ user }` |
 | `POST /api/v1/consents` | Auth | `recordConsentSchema` *(validates optional `storeId` UUID and verifies store membership)* | `{ id, acceptedAtUtc }` (writes to append-only `ConsentLog` with server-captured IP + User-Agent) |
+| `POST /api/v1/me/data-export` | Auth | None | `{ requestId }` *(Privacy Policy Section 8, 30-day fulfillment)* |
+| `POST /api/v1/me/deletion-request` | Auth | None | `{ requestId }` *(pauses AI, disables auto-renew, 30-day retention)* |
 | `POST /api/v1/push-tokens` | Auth | `{ token: string, platform: "IOS" | "ANDROID" | "WEB" }` | `{ ok: true }` |
 
 ---
@@ -49,6 +51,10 @@
 | `POST /api/v1/stores` | Auth | `storeProfileSchema` | `{ store }` (creates Store + `OWNER` StoreMember + `FREE` / 14-day trial Subscription) |
 | `GET /api/v1/stores/:storeId/status-strip` | Any member | None | `StatusStripResponse`: `{ whatsappStatus: "DISCONNECTED" \| "PAIRING" \| "CONNECTED" \| "LOGGED_OUT", aiLive, aiOffReason: "CREDITS" \| "NOT_LIVE" \| "MERCHANT_PAUSED" \| null, planTier, usagePercent: number \| null, creditsRemaining: number, inHeadroom: boolean, pendingHandoffs: number, payoutVerified: boolean }` |
 | `GET /api/v1/stores/:storeId/home` | Any member | None | `HomeResponse`: `{ todaySalesKobo, todayOrdersCount, needsYou, setupChecklist, recentChats, latestBriefing }` |
+| `GET /api/v1/stores/:storeId/settings` | Any member | None | `StoreSettingsResponse`: `{ store, businessHours: BusinessHoursInput \| null, guardrails: AiGuardrailsInput, notifications: NotificationPreferencesInput }` |
+| `GET /api/v1/stores/:storeId/consents` | `OWNER` | None | `{ items: ConsentLogItemDto[] }` |
+| `GET /api/v1/stores/:storeId/ai/reviews` | `OWNER`, `SALES_REP` | None | `{ items: AiReviewItemDto[] }` |
+| `POST /api/v1/stores/:storeId/ai/reviews/:reviewId` | `OWNER`, `SALES_REP` | `{ verdict: "OK" \| "WRONG", correctAnswer?: string }` | `{ ok: true, verdict, aiRuleId? }` |
 | `PATCH /api/v1/stores/:storeId/profile` | `OWNER` | `storeProfileSchema.partial()` | `{ store }` |
 | `PATCH /api/v1/stores/:storeId/greeting` | `OWNER` | `greetingAndChatModeSchema` | `{ store }` |
 | `PATCH /api/v1/stores/:storeId/onboarding` | `OWNER` | `updateOnboardingStepSchema` (`{ step?: 1..9, stepSlug?: OnboardingStepSlug }`) | `{ onboardingStep: number }` *(1-based index matching `ONBOARDING_STEPS[step - 1]`)* |
@@ -81,16 +87,18 @@
 
 | Method & Path | Role | Request Schema | Response |
 |---|---|---|---|
-| `GET /api/v1/stores/:storeId/products` | Any member | `?q=&category=&cursor=&limit=` | `{ items: ProductWithVariants[], nextCursor }` |
-| `POST /api/v1/stores/:storeId/products` | `OWNER`, `INVENTORY_MANAGER` | `createProductSchema` | `{ product }` |
-| `PATCH /api/v1/stores/:storeId/products/:productId` | `OWNER`, `INVENTORY_MANAGER` | `createProductSchema.partial()` | `{ product }` |
-| `DELETE /api/v1/stores/:storeId/products/:productId` | `OWNER`, `INVENTORY_MANAGER` | None | `{ ok: true }` |
+| `GET /api/v1/stores/:storeId/products` | Any member | `?q=&category=&includeHidden=true&cursor=&limit=` | `Paginated<ProductWithVariants>` *(excludes soft-deleted `deletedAt !== null`; pass `includeHidden=true` to see `isActive: false` items)* |
+| `GET /api/v1/stores/:storeId/products/:productId` | Any member | None | `{ product: ProductWithVariants }` |
+| `POST /api/v1/stores/:storeId/products` | `OWNER`, `INVENTORY_MANAGER` | `createProductSchema` *(includes `isActive`)* | `{ product }` |
+| `PATCH /api/v1/stores/:storeId/products/:productId` | `OWNER`, `INVENTORY_MANAGER` | `createProductSchema.partial()` *(supports `isActive` and `variants`)* | `{ product }` |
+| `DELETE /api/v1/stores/:storeId/products/:productId` | `OWNER`, `INVENTORY_MANAGER` | None | `{ ok: true }` *(sets `deletedAt`, separate from hiding via `isActive: false`)* |
 | `POST /api/v1/stores/:storeId/products/:productId/stock` | `OWNER`, `INVENTORY_MANAGER` | `adjustStockSchema` | `{ stock: number, reservedStock: number, isLowStock: boolean }` |
 | `POST /api/v1/stores/:storeId/products/upload-url` | `OWNER`, `INVENTORY_MANAGER` | `{ contentType: string, sizeBytes: number }` | `{ uploadUrl: string, publicUrl: string }` (Cloudflare R2 presigned PUT) |
 | `POST /api/v1/stores/:storeId/products/bulk-import` | `OWNER`, `INVENTORY_MANAGER` | `multipart/form-data` (`.xlsx`/`.csv`) | `{ addedCount, failedRows: Array<{ row, reason }> }` |
 | `GET /api/v1/stores/:storeId/products/template` | Any member | None | Binary `.xlsx` Venddly template |
 | `GET /api/v1/stores/:storeId/delivery-zones` | Any member | None | `{ items: DeliveryZone[] }` |
 | `POST /api/v1/stores/:storeId/delivery-zones` | `OWNER` | `deliveryZoneSchema` | `{ zone }` |
+| `PATCH /api/v1/stores/:storeId/delivery-zones/:zoneId` | `OWNER` | `deliveryZoneSchema.partial()` | `{ zone }` |
 | `DELETE /api/v1/stores/:storeId/delivery-zones/:zoneId` | `OWNER` | None | `{ ok: true }` |
 | `GET /api/v1/stores/:storeId/ai-rules` | `OWNER` | None | `{ items: AiRule[] }` |
 | `POST /api/v1/stores/:storeId/ai-rules` | `OWNER`, `SALES_REP` | `aiRuleSchema` | `{ rule }` |
@@ -118,12 +126,15 @@
 
 | Method & Path | Role | Request Schema | Response |
 |---|---|---|---|
-| `GET /api/v1/stores/:storeId/orders` | `OWNER`, `SALES_REP` | `?status=&q=&cursor=` | `{ items: OrderSummary[], nextCursor }` |
-| `GET /api/v1/stores/:storeId/orders/:orderId` | `OWNER`, `SALES_REP` | None | `{ order, items, customer, refunds, disputes }` |
+| `GET /api/v1/stores/:storeId/orders` | `OWNER`, `SALES_REP` | `?status=PAID,PROCESSING&cursor=&limit=` *(comma-separated statuses)* | `Paginated<OrderSummary>` |
+| `GET /api/v1/stores/:storeId/orders/:orderId` | `OWNER`, `SALES_REP` | None | `OrderDetailResponse`: `{ order (+ reservation), items, customer, refunds, disputes }` |
+| `POST /api/v1/stores/:storeId/orders/:orderId/resend-payment-link` | `OWNER`, `SALES_REP` | None | `{ ok: true, sentAt, paymentLink }` *(re-sends link to buyer via WhatsApp)* |
 | `PATCH /api/v1/stores/:storeId/orders/:orderId/status` | `OWNER`, `SALES_REP` | `updateOrderStatusSchema` *(strictly `PROCESSING`, `OUT_FOR_DELIVERY`, `DELIVERED`, `CANCELED` with server-enforced transition checks)* | `{ order }` |
-| `POST /api/v1/stores/:storeId/orders/:orderId/approve-cap` | `OWNER` | `{ action: "SPLIT_PAYMENT" | "CANCEL" }` | `{ order, paymentLinks?: string[] }` |
+| `POST /api/v1/stores/:storeId/orders/:orderId/approve-cap` | `OWNER` | `{ action: "SPLIT_PAYMENT" \| "CANCEL" \| "REQUEST_HIGHER_LIMIT" }` | `{ order, paymentLinks?: string[], limitRaiseRequested?: true }` |
 | `POST /api/v1/stores/:storeId/orders/:orderId/refund` | `OWNER` | `{ amountKobo?: number, reason: string, restockItems: boolean }` | `{ refund, isPostPayout, debtCreatedKobo }` |
+| `POST /api/v1/stores/:storeId/disputes/:disputeId/upload-url` | `OWNER` | `{ contentType: string, sizeBytes: number }` | `{ uploadUrl: string, publicUrl: string }` *(Cloudflare R2 presigned PUT)* |
 | `POST /api/v1/stores/:storeId/disputes/:disputeId/evidence` | `OWNER` | `{ evidenceUrls: string[], note?: string }` | `{ dispute }` |
+| `POST /api/v1/stores/:storeId/disputes/:disputeId/accept` | `OWNER` | None | `{ dispute, debtCreatedKobo }` |
 
 ---
 
@@ -134,10 +145,11 @@
 | `GET /api/v1/billing/plans` | Public / Auth | None | `BillingPlansResponse`: `{ plans, creditPackages, creditExpiryDays }` |
 | `GET /api/v1/banks` | Public / Auth | None | `{ items: BankDto[] }` |
 | `POST /api/v1/stores/:storeId/payout-setup/resolve` | `OWNER` | `resolveBankAccountSchema` | `{ accountName: string, accountNumber: string }` |
-| `GET /api/v1/stores/:storeId/money/overview` | `OWNER` | None | `{ sales: { weekGrossKobo, nextSettlementLabel, riskStage, stageLimits, cleanOrdersCount, outstandingDebtKobo, payoutVerified, dvaEnabled, dvaAccountNumber, dvaBankName }, billing: { tier, status, usagePercent: number | null, creditsRemaining: number, estimatedDaysLeft: number | null, inHeadroom: boolean, autoRenew: boolean, currentPeriodEnd, nextExpiryDate } }` |
+| `GET /api/v1/stores/:storeId/money/overview` | `OWNER` | None | `MoneyOverviewResponse` *(sales + `daysActive` + masked bank details + billing usage/credits/expiry/card)* |
+| `POST /api/v1/stores/:storeId/money/debt/pay` | `OWNER` | None | `{ authorizationUrl, reference, amountKobo }` *(Paystack checkout to clear `outstandingDebtKobo`)* |
 | `POST /api/v1/stores/:storeId/payout-setup` | `OWNER` | `payoutSetupSchema` | `{ payoutAccountName, paystackSubaccountCode, payoutVerified: true }` |
-| `GET /api/v1/stores/:storeId/settlements` | `OWNER` | `?cursor=` | `{ items: SettlementRecord[], nextCursor }` |
-| `POST /api/v1/stores/:storeId/billing/subscribe` | `OWNER` | `subscribePlanSchema` | `{ authorizationUrl: string, reference: string }` |
+| `GET /api/v1/stores/:storeId/settlements` | `OWNER` | `?cursor=` | `Paginated<SettlementRecordDto>` |
+| `POST /api/v1/stores/:storeId/billing/subscribe` | `OWNER` | `subscribePlanSchema` | `{ authorizationUrl, reference }` for `STARTER`/`PRO`, or `{ switched: true, tier }` for `FREE`/`PAYG` *(returns `409 ACTIVE_PLAN_MUST_EXPIRE` if switching to `FREE`/`PAYG` while `STARTER`/`PRO` period is still active)* |
 | `POST /api/v1/stores/:storeId/billing/cancel` | `OWNER` | None | `{ cancelAtPeriodEnd: true, currentPeriodEnd }` |
 | `POST /api/v1/stores/:storeId/billing/topup` | `OWNER` | `creditTopupSchema` *(server computes `amountKobo`)* | `{ authorizationUrl: string, reference: string, credits: number, amountKobo: number }` |
 | `GET /api/v1/stores/:storeId/billing/credits/ledger` | `OWNER` | `?cursor=` | `{ items: CreditLedgerEntry[], nextCursor }` |
@@ -150,7 +162,9 @@
 | Method & Path | Role | Request Schema | Response |
 |---|---|---|---|
 | `GET /api/v1/stores/:storeId/team` | `OWNER` | None | `{ members: Array<{ id, userId: string, email, name, role, acceptedAt }> }` |
-| `POST /api/v1/stores/:storeId/team/invite` | `OWNER` | `inviteMemberSchema` | `{ inviteId }` |
+| `POST /api/v1/stores/:storeId/team/invite` | `OWNER` | `inviteMemberSchema` | `{ inviteId, emailSent }` |
+| `PATCH /api/v1/stores/:storeId/team/:memberId` | `OWNER` | `{ role: "SALES_REP" \| "INVENTORY_MANAGER" }` | `{ member }` |
+| `DELETE /api/v1/stores/:storeId/team/:memberId` | `OWNER` | None | `{ ok: true }` |
 | `GET /api/v1/stores/:storeId/notifications` | Any member | `?cursor=` | `{ items: Notification[], unreadCount: number, nextCursor }` |
 | `POST /api/v1/stores/:storeId/notifications/read-all` | Any member | None | `{ ok: true }` |
 | `GET /api/v1/public/orders/:trackingToken` | Public (No login) | None | `{ orderNumber, storeName, status, items, subtotalKobo, deliveryFeeKobo, totalKobo, paidAt, deliveryAddress, soldByLabel: "Sold by <storeName> · Payments processed by Paystack" }` |

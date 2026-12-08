@@ -35,6 +35,42 @@ export async function createServer() {
   await app.register(multipart);
   await app.register(websocket);
 
+  // Per-IP fixed-window rate limiter for public / unauthenticated endpoints
+  const publicRateWindowMs = 60_000;
+  const publicRateMax = Number(process.env['PUBLIC_RATE_LIMIT_PER_MIN'] || 120);
+  const publicBuckets = new Map<string, { count: number; resetAt: number }>();
+
+  app.addHook('onRequest', async (request, reply) => {
+    const url = request.url;
+    const isPublicLimited =
+      url.startsWith('/api/v1/public/') ||
+      url.startsWith('/api/v1/banks') ||
+      url.startsWith('/api/v1/billing/plans');
+    if (!isPublicLimited) return;
+
+    const now = Date.now();
+    const key = `${request.ip}:${url.split('?')[0]}`;
+    const existing = publicBuckets.get(key);
+    if (!existing || existing.resetAt <= now) {
+      publicBuckets.set(key, { count: 1, resetAt: now + publicRateWindowMs });
+      reply.header('X-RateLimit-Limit', String(publicRateMax));
+      reply.header('X-RateLimit-Remaining', String(Math.max(0, publicRateMax - 1)));
+      return;
+    }
+
+    existing.count += 1;
+    reply.header('X-RateLimit-Limit', String(publicRateMax));
+    reply.header('X-RateLimit-Remaining', String(Math.max(0, publicRateMax - existing.count)));
+    if (existing.count > publicRateMax) {
+      return reply.status(429).send({
+        error: {
+          code: 'RATE_LIMITED',
+          message: 'Too many requests. Please wait a minute and try again.',
+        },
+      });
+    }
+  });
+
   // Never leak raw Prisma / stack internals to browsers on 500s
   app.setErrorHandler((err, request, reply) => {
     const statusCode =

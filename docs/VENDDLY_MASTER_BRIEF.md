@@ -7,11 +7,14 @@
 ## 1. Brand Identity & Core Product Decisions (Locked)
 
 - **Official Name**: **Venddly** (double `d`).
-- **Brand Visual System (Built in Figma)**:
-  - **Logo**: Emerald "V" mark (`venddly-logo-mark-4x.png`, transparent bg) + white "Venddly" wordmark (Inter placeholder until final wordmark file/font is supplied).
-  - **Theme**: **Dark-first** (`#080B0D` near-black canvas) with full **Light Mode** across every screen.
-  - **Colors**: Emerald `#45F0A1`, `#12C979`, `#087A50`; White `#F7F9F8`; Grey `#B7C0BD`; Semantic green/red/amber.
-  - **Typography**: `Inter` (8 px spacing scale, body >= 14 px on phones, Lucide 1.5 px stroke icons, zero raw emojis in UI chrome, zero em-dashes in copy).
+- **Brand Visual System (Synced 1:1 with Figma "Vendly Design")**:
+  - **Logo**: Emerald "V" mark (`venddly-logo-mark-4x.png`, transparent bg) + "Venddly" wordmark.
+  - **Theme**: Follows the device light/dark setting, falling back to **Dark** (`#10231F` dark canvas, `#F7F7F1` light canvas).
+  - **Colors**: Defined in `@venddly/shared` (`VENDDLY_COLORS`): Light accent `#00664E` / Dark accent `#62DBAD`, surfaces `#FFFFFF` / `#182C28`, semantic success/warning/danger tokens.
+  - **Typography**: `DM Sans` for headings, `Inter` for body (spacing `4, 8, 12, 16, 24, 32, 48`, radius `10, 16, 999`, Lucide 1.5 px stroke icons, zero raw emojis in UI chrome, zero em-dashes in copy).
+- **AI Providers & Email**:
+  - **Direct Live LLM Keys**: Groq primary (`openai/gpt-oss-120b` / `openai/gpt-oss-20b`) -> Gemini (`gemini-2.5-flash`) -> Claude (`claude-sonnet-4-6`). No Agent Router proxy.
+  - **Transactional Email**: Gmail SMTP via Google App Password (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`) with a merchant test-email flow instructing recipients to mark as Not Spam if needed.
 - **AI Naming**:
   - **Zinc** = Venddly's own platform AI (marketing demo agent + in-app Business Advisor & Support Helper for merchants).
   - **Merchant Store AI** = 100% customizable per merchant; buyers see the merchant's store name and chosen AI name.
@@ -109,18 +112,17 @@ Target Nigerian merchants already built their customer base on their **own perso
 
 ## 6. Finalized UX Flows, AI Guardrails & P0 Product Gaps
 
-### 6.1 Finalized 11-Step Onboarding Order (From Figma Prototype)
-1. Sign up (Google or Email + Terms/Privacy tick box logged to Consent Log)
-2. Welcome (3-minute promise)
-3. Store profile (business name, custom AI name, what you sell, delivery areas, tone)
-4. **Link WhatsApp** *(moved early so contacts have 10-30s to sync; 8-digit pairing code default on phones, QR on desktop; Contact Sync consent screen shown before syncing!)*
-5. Greeting & chat mode (custom pre-greeting, Smart Auto / Strict Business / Dedicated Line, configurable manual-reply AI pause timer: 15m/30m/1h/2h/6h/24h/manual)
-6. First products (Quick add one-by-one with camera/photo, stock count OR Made-to-Order toggle, variants, downloadable Excel template, or skip)
-7. Protect personal chats (Ignore List: tap synced WhatsApp contacts, paste numbers, or skip)
-8. Test sandbox (live chat with your AI before going live)
-9. Choose plan / start 14-day Pro trial
-10. Payout setup (skippable; business name, bank, account number -> Paystack verification + subaccount)
-11. Go live switch (with acknowledgment tick box) -> Home with setup checklist for anything skipped.
+### 6.1 Finalized 9-Step Onboarding Order (Locked in `@venddly/shared`)
+*(Welcome is a screen before step 1. Phone verification was removed because linking WhatsApp proves number ownership. New stores start on the trial and choose a paid plan later.)*
+1. `create-account` (Required: name, email, password, selling phone number for info only, plus Part 8 legal consent tick boxes)
+2. `store-profile` (Required: store name; optional AI name, what you sell, delivery areas)
+3. `link-whatsapp` (Required: phone number prefilled from step 1 and editable; 8-character pairing code default on phones, QR on desktop)
+4. `protect-chats` (Optional: contact-sync consent + Ignore List so personal chats stay untouched)
+5. `products` (Skippable: quick add products with R2 photo upload, stock count or Made-to-Order, variants, or Excel template)
+6. `ai-personality` (Skippable: AI name, tone `Friendly | Professional | Playful | Pidgin-friendly`, greeting & chat mode, manual-reply pause timer)
+7. `payout` (Skippable: bank code, 10-digit NUBAN resolved via Paystack + subaccount setup)
+8. `test-ai` (Skippable: live practice sandbox chat with your store AI, nothing sent to customers)
+9. `go-live` (Review + go-live acknowledgment tick box -> Home with setup checklist for anything skipped)
 
 ### 6.2 AI Conversation Engine & P0 Gaps Now Included in Core Build
 - **Two-Step Smart Greeting + Natural Fallback**: Supports both explicit `"1 for shop, 2 for personal"` (from Legal Pack Part 6A) AND natural intent detection (so if a buyer skips typing "1" and immediately asks *"How much is Ankara size 12?"*, the AI seamlessly engages as shop without looping). Supports buyer `"STOP"` opt-out command.

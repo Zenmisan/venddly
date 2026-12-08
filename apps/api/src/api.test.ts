@@ -1,9 +1,10 @@
 import { createHmac } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { FastifyInstance } from 'fastify';
+import { recordConsentSchema, updateMeSchema } from '@venddly/shared';
 import { validateUploadRequest } from './lib/r2';
 
-let app: FastifyInstance;
+let app!: FastifyInstance;
 
 beforeAll(async () => {
   process.env['DATABASE_URL'] ||= 'postgresql://postgres:postgres@127.0.0.1:5432/venddly';
@@ -11,10 +12,10 @@ beforeAll(async () => {
   const { createServer } = await import('./index');
   app = await createServer();
   await app.ready();
-});
+}, 20_000);
 
 afterAll(async () => {
-  await app.close();
+  await app?.close();
 });
 
 describe('Venddly Fastify API contract & security tests', () => {
@@ -95,5 +96,72 @@ describe('Venddly Fastify API contract & security tests', () => {
     expect(validateUploadRequest('image/webp', 1024).ok).toBe(true);
     expect(validateUploadRequest('application/pdf', 1024).ok).toBe(false);
     expect(validateUploadRequest('image/jpeg', 6 * 1024 * 1024).ok).toBe(false);
+  });
+
+  test('Public endpoints emit rate-limit headers', async () => {
+    const res = await app!.inject({ method: 'GET', url: '/api/v1/billing/plans' });
+    expect(res.statusCode).toBe(200);
+    expect(Number(res.headers['x-ratelimit-limit'])).toBeGreaterThan(0);
+    expect(Number(res.headers['x-ratelimit-remaining'])).toBeGreaterThanOrEqual(0);
+  });
+
+  test('Protected #16 and #17 endpoints reject unauthenticated callers', async () => {
+    const storeId = '01950000-0000-7000-8000-000000000001';
+    const convId = '01950000-0000-7000-8000-000000000002';
+
+    const calls = await Promise.all([
+      app!.inject({ method: 'PATCH', url: '/api/v1/me', payload: { marketingOptIn: true } }),
+      app!.inject({ method: 'POST', url: `/api/v1/stores/${storeId}/conversations/${convId}/block` }),
+      app!.inject({ method: 'GET', url: `/api/v1/stores/${storeId}/whatsapp/status` }),
+      app!.inject({ method: 'POST', url: `/api/v1/stores/${storeId}/notification-preferences/test-email` }),
+    ]);
+
+    for (const res of calls) {
+      expect(res.statusCode).toBe(401);
+    }
+  });
+
+  test('Global error handler masks internal 500 errors without leaking stack or Prisma paths', async () => {
+    const { createServer } = await import('./index');
+    const fresh = await createServer();
+    fresh.get('/__test-internal-error', async () => {
+      throw new Error('PrismaClientKnownRequestError: relation "public.orders" at /app/secret/path.ts:42');
+    });
+    await fresh.ready();
+
+    const res = await fresh.inject({ method: 'GET', url: '/__test-internal-error' });
+    await fresh.close();
+
+    expect(res.statusCode).toBe(500);
+    const body = res.json();
+    expect(body).toEqual({
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: 'Something went wrong on our side.',
+      },
+    });
+    expect(JSON.stringify(body)).not.toContain('Prisma');
+    expect(JSON.stringify(body)).not.toContain('/app/secret');
+  });
+
+  test('recordConsentSchema validates optional storeId UUID and updateMeSchema accepts marketingOptIn', () => {
+    const badConsent = recordConsentSchema.safeParse({
+      documentType: 'CONTACT_SYNC_CONSENT',
+      screenName: 'protect-chats',
+      wordingShown: 'Allow contact name sync',
+      storeId: 'not-a-uuid',
+    });
+    expect(badConsent.success).toBe(false);
+
+    const goodConsent = recordConsentSchema.safeParse({
+      documentType: 'CONTACT_SYNC_CONSENT',
+      screenName: 'protect-chats',
+      wordingShown: 'Allow contact name sync',
+      storeId: '01950000-0000-7000-8000-000000000001',
+    });
+    expect(goodConsent.success).toBe(true);
+
+    const goodMe = updateMeSchema.safeParse({ name: 'Ada', marketingOptIn: true });
+    expect(goodMe.success).toBe(true);
   });
 });

@@ -13,6 +13,8 @@ const base: ConversationListItem = {
   lastMessageAt: '2026-12-07T10:00:00Z',
   customer: { id: 'u1', name: 'Ife', phoneNumber: '+2348030000000', whatsappLid: null },
   lastMessage: null,
+  handoffReason: null,
+  latestOrder: null,
 };
 
 describe('conversationBadge (Figma Inbox list)', () => {

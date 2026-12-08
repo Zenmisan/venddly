@@ -13,23 +13,6 @@ export function mockPairingCode(): string {
   return `${pick()}${pick()}${pick()}${pick()}-${digits}`;
 }
 
-/** Bank list and account-name lookup: api_requests.md #3. Short list for the mock only. */
-export const MOCK_BANKS = [
-  { code: '044', name: 'Access Bank' },
-  { code: '058', name: 'GTBank' },
-  { code: '011', name: 'First Bank' },
-  { code: '033', name: 'UBA' },
-  { code: '057', name: 'Zenith Bank' },
-  { code: '50211', name: 'Kuda' },
-  { code: '999992', name: 'OPay' },
-  { code: '50515', name: 'Moniepoint' },
-] as const;
-
-export async function mockResolveAccountName(storeName: string): Promise<string> {
-  await new Promise((r) => setTimeout(r, 600));
-  return (storeName.trim() || 'Account holder').toUpperCase();
-}
-
 /**
  * Practice replies for "Test your AI". The real sandbox runs the store's AI on the server;
  * this only answers price questions from the products added during setup.
