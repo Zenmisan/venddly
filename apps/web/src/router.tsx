@@ -44,6 +44,7 @@ import { PricingPage } from './pages/public/PricingPage';
 import { DemoPage } from './pages/DemoPage';
 import { ComponentGallery } from './pages/dev/ComponentGallery';
 import { ContactPage } from './pages/public/ContactPage';
+import { AboutPage, BlogPage, HelpPage } from './pages/public/InfoPages';
 import { AcceptInvitePage } from './pages/auth/AcceptInvitePage';
 import { NotFoundPage, RouteErrorPage } from './pages/NotFoundPage';
 import { WelcomePage } from './pages/onboarding/WelcomePage';
@@ -81,9 +82,9 @@ export const routes: RouteObject[] = [
           { path: 'features', element: <FeaturesPage /> },
           { path: 'how-it-works', element: <HowItWorksPage /> },
           { path: 'pricing', element: <PricingPage /> },
-          placeholder('about', 'About'),
-          placeholder('blog', 'Blog'),
-          placeholder('help', 'Help center'),
+          { path: 'about', element: <AboutPage /> },
+          { path: 'blog', element: <BlogPage /> },
+          { path: 'help', element: <HelpPage /> },
           { path: 'contact', element: <ContactPage /> },
           { path: 'privacy', element: <LegalPage slug="privacy" /> },
           { path: 'terms', element: <LegalPage slug="terms" /> },

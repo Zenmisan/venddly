@@ -34,6 +34,8 @@ export function SiteFooter() {
         <div>
           <h4 style={{ fontFamily: 'var(--font-display)', fontSize: '0.9rem', fontWeight: 700, margin: '0 0 1rem', color: 'var(--text)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Company</h4>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', fontSize: '0.88rem', color: 'var(--text-3)' }}>
+            <Link to="/about" style={{ color: 'inherit', textDecoration: 'none' }}>About</Link>
+            <Link to="/blog" style={{ color: 'inherit', textDecoration: 'none' }}>Blog</Link>
             <Link to="/contact" style={{ color: 'inherit', textDecoration: 'none' }}>Contact</Link>
             <Link to="/privacy" style={{ color: 'inherit', textDecoration: 'none' }}>Privacy policy</Link>
             <Link to="/terms" style={{ color: 'inherit', textDecoration: 'none' }}>Terms of service</Link>
@@ -45,6 +47,7 @@ export function SiteFooter() {
           <h4 style={{ fontFamily: 'var(--font-display)', fontSize: '0.9rem', fontWeight: 700, margin: '0 0 1rem', color: 'var(--text)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Support</h4>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', fontSize: '0.88rem', color: 'var(--text-3)' }}>
             <a href="mailto:support@venddly.com" style={{ color: 'inherit', textDecoration: 'none' }}>support@venddly.com</a>
+            <Link to="/help" style={{ color: 'inherit', textDecoration: 'none' }}>Help center</Link>
             <Link to="/demo" style={{ color: 'inherit', textDecoration: 'none' }}>Watch the demo</Link>
             <Link to="/contact" style={{ color: 'inherit', textDecoration: 'none' }}>Contact</Link>
           </div>

@@ -2,10 +2,9 @@ import { formatNairaFromKobo, type BillingPlansResponse } from '@venddly/shared'
 import { CheckCircle, Wallet } from 'lucide-react';
 import { Link } from 'react-router';
 import { STATE_ICONS, StateScreen } from '../../components/states/StateScreen';
-import { Button, buttonClass } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { usePlans } from '../../features/money/useMoney';
-import { cn } from '../../lib/cn';
 
 type Plan = BillingPlansResponse['plans'][number];
 const fmt = (n: number) => n.toLocaleString('en-NG');

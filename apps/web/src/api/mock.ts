@@ -142,6 +142,9 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
   ['POST', /^\/api\/v1\/stores\/[^/]+\/insights\/ask$/, () => ({
     answer: 'Sample answer: Ankara Set brought in the most money this week. Two customers have payment links open, so a gentle reminder could close ₦45,000.',
   })],
+  ['POST', /^\/api\/v1\/public\/demo-chat$/, () => ({
+    reply: 'Sample reply: our Vitamin C Brightening Serum is ₦12,000 and the Whipped Shea Body Butter is ₦8,500. Delivery to Lekki or VI is ₦2,500, same day. Which one would you like?',
+  })],
   ['POST', /^\/api\/v1\/stores\/[^/]+\/advisor\/ask$/, () => ({
     answer: 'Sample answer: Ankara Set sold best this week and has 3 left. Restock it first, then follow up with Tunde, whose payment link is still unpaid.',
   })],

@@ -173,6 +173,7 @@
 | `GET /api/v1/stores/:storeId/notifications` | Any member | `?cursor=` | `{ items: Notification[], unreadCount: number, nextCursor }` |
 | `POST /api/v1/stores/:storeId/notifications/read-all` | Any member | None | `{ ok: true }` |
 | `GET /api/v1/public/orders/:trackingToken` | Public (No login) | None | `{ orderNumber, storeName, status, items, subtotalKobo, deliveryFeeKobo, totalKobo, paidAt, deliveryAddress, soldByLabel: "Sold by <storeName> · Payments processed by Paystack" }` |
+| `POST /api/v1/public/demo-chat` | Public (No login, rate-limited) | `{ messages: Array<{ role: "user" \| "assistant", content: string }> }` *(max 10 user turns, 500 chars/msg, 20/hr per IP, daily global cap)* | `{ reply: string }` *(fixed sample shop, never bills any store)* |
 | `POST /api/v1/webhooks/paystack` | Paystack HMAC-SHA512 | Raw Paystack webhook payload | `{ received: true }` *(sole authority to set `PAID`, `REFUNDED`, `DISPUTED`)* |
 
 ---

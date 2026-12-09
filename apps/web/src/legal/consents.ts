@@ -4,7 +4,7 @@ import { LEGAL_VERSION } from './documents';
 /**
  * In-app consent wording, word for word from Legal Pack Part 8. Each acceptance is sent to
  * POST /consents with the exact wording shown, so do not reword these without updating the pack.
- * [X] and [90] are blanks still to be set before launch.
+ * Our cut is set to 5% (founder, 2026-12-09, may change). [90] is still a blank to set before launch.
  */
 export const CONSENTS = {
   signUp: {
@@ -31,7 +31,7 @@ export const CONSENTS = {
   },
   bankAccount: {
     screen: 'Bank account',
-    note: 'Customers pay through Paystack. Your share goes straight to this account. Our cut is [X]%, shown on every order.',
+    note: 'Customers pay through Paystack. Your share goes straight to this account. Our cut is 5%, shown on every order.',
     wording: 'This account is mine, and I agree to the Payments Terms, including how refunds and chargebacks are recovered.',
     documents: ['BANK_ACCOUNT_TERMS'],
   },

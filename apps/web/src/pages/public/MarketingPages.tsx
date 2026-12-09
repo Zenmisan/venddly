@@ -16,7 +16,7 @@ import { cn } from '../../lib/cn';
 const Section = ({ children, className }: { children: ReactNode; className?: string }) => <section className={cn('w-full py-10 lg:py-16', className)}>{children}</section>;
 
 /** VendorMind LegalPage.tsx page head: centered badge, display title, lede. */
-function PageHead({ badge, Icon, title, lede }: { badge: string; Icon: LucideIcon; title: string; lede?: string }) {
+export function PageHead({ badge, Icon, title, lede }: { badge: string; Icon: LucideIcon; title: string; lede?: string }) {
   return (
     <div style={{ textAlign: 'center', maxWidth: 720, margin: '0 auto 3.5rem' }}>
       <div className="badge" style={{ background: 'rgba(99,102,241,0.12)', color: '#818CF8', margin: '0 auto 1rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -40,7 +40,7 @@ function Cta({ title = 'Ready to let your WhatsApp sell for you?', body = 'Set u
   );
 }
 
-const TONES = ['#818CF8', '#F59E0B', '#10B981', '#3B82F6', '#EC4899', '#8B5CF6'];
+export const TONES = ['#818CF8', '#F59E0B', '#10B981', '#3B82F6', '#EC4899', '#8B5CF6'];
 const tint = (c: string) => `${c}1f`;
 
 function Feature({ icon: Icon, title, body, tone }: { icon: LucideIcon; title: string; body: string; tone: string }) {

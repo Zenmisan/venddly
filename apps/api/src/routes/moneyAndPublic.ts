@@ -28,6 +28,7 @@ import {
   resolveCreditTopupQuote,
   verifyPaystackWebhookSignature,
 } from '@venddly/payments';
+import { LLMRouter, type LLMMessage } from '@venddly/ai-engine';
 import { publishStoreEvent, redis } from '@venddly/workers/redis';
 import { requireAuth, requireStoreRole } from '../middleware/auth';
 import { sendTeamInviteEmail } from '../lib/mailer';
@@ -625,6 +626,107 @@ export async function registerMoneyAndPublicRoutes(app: FastifyInstance) {
       };
     },
   );
+
+  // Public Landing Page Demo Chat (#27 — fixed sample shop, strict IP + turn + daily caps, never bills any store)
+  const DEMO_SYSTEM_PROMPT = [
+    'You are Zinc Demo, the WhatsApp sales assistant for "GlowSkin Lagos" (a sample skincare store on Venddly).',
+    'Tone: warm, concise, WhatsApp-friendly Nigerian English (understand Pidgin naturally). No em-dashes.',
+    'Fixed sample catalog (ONLY quote these exact prices):',
+    '- Vitamin C Brightening Serum (30ml): ₦12,000 (15 in stock)',
+    '- Whipped Shea Body Butter (250g): ₦8,500 (22 in stock)',
+    '- Rosehip Glow Facial Oil (30ml): ₦14,000 (8 in stock)',
+    '- Mini Glow Gift Box (Serum + Shea Butter): ₦24,000 (Made to order, 24h notice)',
+    'Delivery zones:',
+    '- Lekki / Victoria Island: ₦2,500 (same day, 2-4 hrs)',
+    '- Ikeja / Yaba / Mainland: ₦3,500 (next business day)',
+    '- Pickup at Lekki Phase 1: Free',
+    'Rules: Never invent products or prices. If asked for a discount, politely say you will check with the shop owner. Explain that real checkouts send a Paystack link and hold stock for 30 minutes. Keep replies under 4 short lines.',
+  ].join('\n');
+
+  app.post('/api/v1/public/demo-chat', async (request, reply) => {
+    const body = (request.body ?? {}) as { messages?: Array<{ role?: string; content?: string }> };
+    if (!Array.isArray(body.messages) || body.messages.length === 0) {
+      return reply.status(400).send({
+        error: { code: 'VALIDATION_ERROR', message: 'Send at least one message to try the demo.' },
+      });
+    }
+
+    const sanitized: LLMMessage[] = [];
+    let userTurns = 0;
+    for (const m of body.messages) {
+      if (m?.role !== 'user' && m?.role !== 'assistant') continue;
+      const content = String(m.content ?? '').trim();
+      if (!content) continue;
+      if (m.role === 'user') {
+        userTurns += 1;
+        if (content.length > 500) {
+          return reply.status(400).send({
+            error: { code: 'MESSAGE_TOO_LONG', message: 'Demo messages must be 500 characters or less.' },
+          });
+        }
+      }
+      sanitized.push({ role: m.role, content: content.slice(0, 500) });
+    }
+
+    if (userTurns === 0) {
+      return reply.status(400).send({
+        error: { code: 'VALIDATION_ERROR', message: 'Send a message to try the demo.' },
+      });
+    }
+    if (userTurns > 10) {
+      return reply.status(429).send({
+        error: {
+          code: 'DEMO_TURN_LIMIT',
+          message: 'You reached the 10-message demo limit. Create a free Venddly store to keep chatting with your own catalog.',
+        },
+      });
+    }
+
+    // Per-IP hourly limit (20/hr) + global daily spend cap (default 500/day)
+    const maxPerIpPerHour = Number(process.env['DEMO_CHAT_IP_HOURLY_CAP'] || 20);
+    const maxDailyGlobal = Number(process.env['DEMO_CHAT_DAILY_CAP'] || 500);
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const ipKey = `demo_chat:ip:${request.ip}`;
+    const dailyKey = `demo_chat:daily:${todayKey}`;
+
+    try {
+      const ipCount = await redis.incr(ipKey);
+      if (ipCount === 1) await redis.expire(ipKey, 3600);
+      if (ipCount > maxPerIpPerHour) {
+        return reply.status(429).send({
+          error: {
+            code: 'RATE_LIMITED',
+            message: 'You have tried plenty of demo messages for now. Come back in an hour or create your free store.',
+          },
+        });
+      }
+
+      const dailyCount = await redis.incr(dailyKey);
+      if (dailyCount === 1) await redis.expire(dailyKey, 86400);
+      if (dailyCount > maxDailyGlobal) {
+        return reply.status(429).send({
+          error: {
+            code: 'DEMO_DAILY_CAP',
+            message: 'The live demo is busy today. Create a free Venddly store to test with your own products right away.',
+          },
+        });
+      }
+    } catch {
+      // If Redis is momentarily unreachable in dev, proceed safely
+    }
+
+    const llm = await LLMRouter.generate({
+      systemPrompt: DEMO_SYSTEM_PROMPT,
+      messages: sanitized.slice(-12),
+      timeoutMs: 10_000,
+    });
+
+    return {
+      reply:
+        llm?.content?.trim() ||
+        'Hi! Welcome to GlowSkin Lagos (sample store). Our Vitamin C Brightening Serum is ₦12,000 and Whipped Shea Body Butter is ₦8,500. Delivery to Lekki/VI is ₦2,500 (same day). What would you like to order?',
+    };
+  });
 
   // Paystack Webhook (Sole authority to set PAID / REFUNDED / DISPUTED)
   app.post('/api/v1/webhooks/paystack', async (request, reply) => {

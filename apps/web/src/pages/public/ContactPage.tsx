@@ -8,16 +8,19 @@ export const CONTACT = {
   sales: 'sales@venddly.com',
 } as const;
 
-function Row({ icon: Icon, title, body, href, label }: { icon: LucideIcon; title: string; body: string; href: string; label: string }) {
+const TONES = ['#818CF8', '#F59E0B', '#10B981', '#3B82F6'];
+
+function Row({ icon: Icon, title, body, href, label, i }: { icon: LucideIcon; title: string; body: string; href: string; label: string; i: number }) {
+  const c = TONES[i % TONES.length]!;
   return (
-    <div className="flex gap-4 rounded-lg border border-line bg-surface p-5">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-subtle text-link">
-        <Icon className="size-5" strokeWidth={1.5} aria-hidden />
+    <div className="card-raised" style={{ padding: '1.75rem', display: 'flex', gap: '1rem' }}>
+      <span style={{ width: 44, height: 44, borderRadius: 12, background: `${c}1f`, color: c, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        <Icon size={21} aria-hidden />
       </span>
-      <div className="flex min-w-0 flex-col gap-1">
-        <p className="type-subtitle">{title}</p>
-        <p className="type-body-sm text-fg-secondary">{body}</p>
-        <a href={href} className="type-label break-all text-link">
+      <div style={{ minWidth: 0 }}>
+        <p style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800 }}>{title}</p>
+        <p style={{ margin: '0.35rem 0 0.75rem', fontSize: '0.92rem', color: 'var(--text-2)', lineHeight: 1.6 }}>{body}</p>
+        <a href={href} style={{ color: '#818CF8', fontWeight: 700, fontSize: '0.9rem', textDecoration: 'none', wordBreak: 'break-all' }}>
           {label}
         </a>
       </div>
@@ -25,23 +28,25 @@ function Row({ icon: Icon, title, body, href, label }: { icon: LucideIcon; title
   );
 }
 
-/** Contact "/contact" (no Figma frame). */
+/** Contact "/contact": VendorMind LegalPage.tsx contact head and cards. */
 export function ContactPage() {
   return (
-    <div className="flex flex-col gap-8 py-6 lg:py-10">
-      <div className="flex max-w-2xl flex-col gap-2">
-        <p className="type-caption uppercase text-link">Contact</p>
-        <h1 className="type-display lg:text-5xl">Talk to the Venddly team</h1>
-        <p className="type-body text-fg-secondary">We read every message and reply by email.</p>
+    <div>
+      <div style={{ textAlign: 'center', maxWidth: 720, margin: '0 auto 3.5rem' }}>
+        <div className="badge" style={{ background: 'rgba(99,102,241,0.12)', color: '#818CF8', margin: '0 auto 1rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <Mail size={13} /> Contact
+        </div>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 4vw, 3rem)', fontWeight: 800, margin: '0 0 0.75rem', letterSpacing: '-0.02em' }}>Talk to the Venddly team</h1>
+        <p style={{ color: 'var(--text-2)', fontSize: '1.1rem', lineHeight: 1.6, margin: 0 }}>We read every message and reply by email.</p>
       </div>
-      <div className="grid gap-3 md:grid-cols-2">
-        <Row icon={LifeBuoy} title="Help with your store" body="Setup, WhatsApp linking, orders, payouts or anything that looks wrong. Include your store name." href={`mailto:${CONTACT.support}`} label={CONTACT.support} />
-        <Row icon={Briefcase} title="Sales and Enterprise" body="Many numbers, a large team or custom limits." href={`mailto:${CONTACT.sales}`} label={CONTACT.sales} />
-        <Row icon={ShieldCheck} title="Privacy and your data" body="Ask for a copy of your data or for it to be deleted. Store owners can also do this in Settings." href={`mailto:${CONTACT.support}?subject=Privacy%20request`} label={CONTACT.support} />
-        <Row icon={Mail} title="Payments and refunds" body="Customer payments go through Paystack to the store's bank. Buyers should contact the store first about an order." href={`mailto:${CONTACT.support}?subject=Payments`} label={CONTACT.support} />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', gap: '1.5rem', maxWidth: 960, margin: '0 auto 2rem' }}>
+        <Row i={0} icon={LifeBuoy} title="Help with your store" body="Setup, WhatsApp linking, orders, payouts or anything that looks wrong. Include your store name." href={`mailto:${CONTACT.support}`} label={CONTACT.support} />
+        <Row i={1} icon={Briefcase} title="Sales and Enterprise" body="Many numbers, a large team or custom limits." href={`mailto:${CONTACT.sales}`} label={CONTACT.sales} />
+        <Row i={2} icon={ShieldCheck} title="Privacy and your data" body="Ask for a copy of your data or for it to be deleted. Store owners can also do this in Settings." href={`mailto:${CONTACT.support}?subject=Privacy%20request`} label={CONTACT.support} />
+        <Row i={3} icon={Mail} title="Payments and refunds" body="Customer payments go through Paystack to the store's bank. Buyers should contact the store first about an order." href={`mailto:${CONTACT.support}?subject=Payments`} label={CONTACT.support} />
       </div>
-      <p className="type-body-sm text-fg-secondary">
-        Read our <Link to="/terms" className="text-link">Terms</Link> and <Link to="/privacy" className="text-link">Privacy Policy</Link>.
+      <p style={{ textAlign: 'center', fontSize: '0.9rem', color: 'var(--text-3)' }}>
+        Read our <Link to="/terms" style={{ color: '#818CF8' }}>Terms</Link> and <Link to="/privacy" style={{ color: '#818CF8' }}>Privacy Policy</Link>.
       </p>
     </div>
   );

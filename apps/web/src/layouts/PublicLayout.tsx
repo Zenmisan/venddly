@@ -7,6 +7,9 @@ const LINKS = [
   { to: '/how-it-works', label: 'How it works' },
   { to: '/features', label: 'Features' },
   { to: '/pricing', label: 'Pricing' },
+  { to: '/about', label: 'About' },
+  { to: '/blog', label: 'Blog' },
+  { to: '/help', label: 'Help' },
   { to: '/contact', label: 'Contact' },
 ];
 

@@ -187,4 +187,23 @@ describe('Venddly Fastify API contract & security tests', () => {
     const accept = await app.inject({ method: 'POST', url: '/api/v1/invites/inv_nonexistent/accept' });
     expect(accept.statusCode).toBe(401);
   });
+
+  test('POST /api/v1/public/demo-chat enforces 500-char limit and 10-turn cap', async () => {
+    const tooLong = await app.inject({
+      method: 'POST',
+      url: '/api/v1/public/demo-chat',
+      payload: { messages: [{ role: 'user', content: 'a'.repeat(501) }] },
+    });
+    expect(tooLong.statusCode).toBe(400);
+    expect(tooLong.json().error.code).toBe('MESSAGE_TOO_LONG');
+
+    const elevenTurns = Array.from({ length: 11 }, (_, i) => ({ role: 'user', content: `hi ${i}` }));
+    const overLimit = await app.inject({
+      method: 'POST',
+      url: '/api/v1/public/demo-chat',
+      payload: { messages: elevenTurns },
+    });
+    expect(overLimit.statusCode).toBe(429);
+    expect(overLimit.json().error.code).toBe('DEMO_TURN_LIMIT');
+  });
 });

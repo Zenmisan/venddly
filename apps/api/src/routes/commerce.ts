@@ -277,11 +277,24 @@ export async function registerCommerceRoutes(app: FastifyInstance) {
       const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER', 'SALES_REP']);
       if (!access) return;
 
-      const { action } = (request.body ?? {}) as { action?: 'TAKEOVER' | 'RESUME_AI' };
-      const isTakeover = action === 'TAKEOVER';
+      const { action } = (request.body ?? {}) as { action?: string };
+      if (action !== 'TAKEOVER' && action !== 'RESUME_AI') {
+        return reply.status(400).send({
+          error: { code: 'VALIDATION_ERROR', message: 'action must be TAKEOVER or RESUME_AI.' },
+        });
+      }
 
+      const existing = await prisma.conversation.findFirst({
+        where: { id: request.params.conversationId, storeId: request.params.storeId },
+        select: { id: true },
+      });
+      if (!existing) {
+        return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Conversation not found.' } });
+      }
+
+      const isTakeover = action === 'TAKEOVER';
       const updated = await prisma.conversation.update({
-        where: { id: request.params.conversationId },
+        where: { id: existing.id },
         data: isTakeover
           ? { state: 'PAUSED', aiPausedUntil: new Date('2099-01-01T00:00:00Z'), aiPausedReason: 'MANUAL_TAKEOVER' }
           : { state: 'BUSINESS_ACTIVE', aiPausedUntil: null, aiPausedReason: null },
@@ -339,7 +352,15 @@ export async function registerCommerceRoutes(app: FastifyInstance) {
         return reply.status(400).send({ error: { code: 'VALIDATION_ERROR', message: 'feedback must be UP or DOWN.' } });
       }
 
-      const message = await prisma.message.update({ where: { id: request.params.messageId }, data: { feedback } });
+      const existingMsg = await prisma.message.findFirst({
+        where: { id: request.params.messageId, conversation: { storeId: request.params.storeId } },
+        select: { id: true },
+      });
+      if (!existingMsg) {
+        return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Message not found.' } });
+      }
+
+      const message = await prisma.message.update({ where: { id: existingMsg.id }, data: { feedback } });
       const aiRule =
         feedback === 'DOWN' && correction?.triggerTopic && correction?.instruction
           ? await prisma.aiRule.create({

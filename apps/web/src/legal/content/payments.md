@@ -10,7 +10,7 @@ Part of the Venddly Terms of Service.
 
 ## 2. Venddly's cut and fees
 
-- Our cut is [X]% of each sale [plus a fixed amount of ₦[Y]]. It is shown to you in the app before you go live and on every order.
+- Our cut is 5% of each sale. It is shown to you in the app before you go live and on every order.
 - Paystack charges a processing fee on each payment. The fee is paid by Venddly out of our cut. It is not taken from your share and not added to the customer's price.
 - We may change our cut or fees on [30] days' notice. A change never applies to payments already made.
 - Taxes: you are responsible for your own taxes on your sales. We add any tax the law requires on our own fees.

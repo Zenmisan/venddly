@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import Hero3DPhone from '../../components/vm/Hero3DPhone';
 import { SiteFooter } from '../../components/vm/SiteFooter';
+import DemoAgent from '../../components/vm/DemoAgent';
 
 /**
  * Landing "/" : VendorMind's Landing.tsx copied and rebranded (founder direction 2026-12-08).
@@ -666,6 +667,7 @@ export function LandingPage() {
       </section>
 
       <SiteFooter />
+      <DemoAgent />
 
     </div>
   );
