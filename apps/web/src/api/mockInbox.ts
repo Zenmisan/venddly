@@ -116,6 +116,9 @@ const PAID = ['PAID', 'PROCESSING', 'OUT_FOR_DELIVERY', 'DELIVERED'];
 
 type Handler = (match: RegExpMatchArray, init: RequestInit, url: URL) => unknown;
 
+/** Conversation list items for other sample routes (customers). */
+export const sampleConversationItems = () => chats.map((c) => c.item);
+
 export const inboxRoutes: Array<[string, RegExp, Handler]> = [
   [
     'GET',

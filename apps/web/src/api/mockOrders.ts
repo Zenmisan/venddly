@@ -117,6 +117,9 @@ const findDispute = (id: string) => {
   return null;
 };
 
+/** Order summaries for other sample routes (customers). */
+export const sampleOrderSummaries = () => orders.map((o) => summary(o.order));
+
 export const orderRoutes: Array<[string, RegExp, Handler]> = [
   [
     'GET',

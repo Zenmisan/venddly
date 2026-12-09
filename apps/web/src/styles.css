@@ -524,3 +524,4 @@ html { background: var(--bg); }
   .vd-public-main { padding: 2rem 1rem 4rem !important; }
 }
 @media (max-width: 900px) { .vd-hiw-grid { grid-template-columns: 1fr !important; } .vd-hiw-grid > div { position: static !important; } }
+.vd-onb-card a.w-full, .vd-onb-card button.w-full { justify-content: center; text-align: center; }
