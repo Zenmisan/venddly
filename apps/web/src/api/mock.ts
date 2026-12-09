@@ -2,6 +2,7 @@ import type { FetchLike } from './client';
 import { inboxRoutes } from './mockInbox';
 import { orderRoutes } from './mockOrders';
 import { catalogRoutes } from './mockCatalog';
+import { customerRoutes } from './mockCustomers';
 import { waState, whatsappRoutes } from './mockWhatsApp';
 import { moneyRoutes } from './mockMoney';
 import { settingsRoutes } from './mockSettings';
@@ -111,6 +112,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
   ...inboxRoutes,
   ...orderRoutes,
   ...catalogRoutes,
+  ...customerRoutes,
   ...whatsappRoutes,
   ...moneyRoutes,
   ...settingsRoutes,
