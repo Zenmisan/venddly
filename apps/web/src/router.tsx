@@ -10,6 +10,7 @@ import { LoginPage } from './pages/LoginPage';
 import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from './pages/auth/AuthPages';
 import { ChatOptionsPage } from './pages/merchant/ChatOptionsPage';
 import { InsightsPage } from './pages/merchant/InsightsPage';
+import { CustomersPage } from './pages/merchant/CustomersPage';
 import { InboxPage } from './pages/merchant/InboxPage';
 import { CancellationPolicyPage } from './pages/merchant/CancellationPolicyPage';
 import { CatalogPage } from './pages/merchant/CatalogPage';
@@ -130,9 +131,9 @@ export const routes: RouteObject[] = [
           { path: 'orders/:orderId', element: <OrdersPage />, handle: { phoneFullScreen: true } },
           { path: 'orders/:orderId/refund', element: <RefundPage />, handle: { phoneFullScreen: true } },
           { path: 'orders/:orderId/disputes/:disputeId', element: <DisputePage />, handle: { phoneFullScreen: true } },
-          placeholder('customers', 'Customers'),
-          placeholder('customers/ignore-list', 'Ignore list'),
-          placeholder('customers/:customerId', 'Customer'),
+          { path: 'customers', element: <CustomersPage /> },
+          { path: 'customers/ignore-list', element: <Navigate to="/app/settings/protected-chats" replace /> },
+          { path: 'customers/:customerId', element: <CustomersPage /> },
           // Loop B: customer money via Paystack. Loop A (plans and credits) is under plan/.
           { path: 'money', element: <PayoutsPage /> },
           { path: 'money/settlements', element: <SettlementsPage />, handle: { phoneFullScreen: true } },
