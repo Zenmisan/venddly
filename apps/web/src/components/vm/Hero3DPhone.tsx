@@ -16,25 +16,25 @@ interface ChatMsg {
 const MSGS: ChatMsg[] = [
   {
     id: 0, from: 'user',
-    text: "Hi! Do you have Red Velvet Cake for today? It's for a birthday 🎂",
+    text: "Hi! Do you have Red Velvet Cake for today? It's for a birthday",
     time: "10:42"
   },
   {
     id: 1, from: 'agent',
-    text: "Yes! 🎂 8\" Red Velvet (₦12,500) or 10\" (₦18,000), both ready now. Ikeja delivery available.",
+    text: "Yes! 8\" Red Velvet (₦12,500) or 10\" (₦18,000), both ready now. Ikeja delivery available.",
     time: "10:42",
-    badge: "⚡ Auto-replied by your AI"
+    badge: "Auto-replied by your AI"
   },
   {
     id: 2, from: 'user',
-    text: "Perfect, 8-inch please 🙌 Deliver to Ikeja GRA",
+    text: "Perfect, 8-inch please. Deliver to Ikeja GRA",
     time: "10:43"
   },
   {
     id: 3, from: 'agent',
-    text: "Order reserved ✅\n\n₦14,500 total\n(₦12,500 + ₦2,000 delivery)\n\nTap below to pay with Paystack:",
+    text: "Order reserved\n\n₦14,500 total\n(₦12,500 + ₦2,000 delivery)\n\nTap below to pay with Paystack:",
     time: "10:43",
-    badge: "💳 Paystack payment link"
+    badge: "Paystack payment link"
   },
 ];
 
@@ -142,7 +142,7 @@ function BackPhone() {
       overflow: 'hidden',
     }}>
       <div style={{ background: '#054640', height: 48, display: 'flex', alignItems: 'center', paddingLeft: 10, paddingTop: 8, gap: 7 }}>
-        <div style={{ width: 26, height: 26, borderRadius: '50%', background: 'linear-gradient(135deg, #25D366, #128C7E)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', fontWeight: 800, color: '#fff' }}>VM</div>
+        <div style={{ width: 26, height: 26, borderRadius: '50%', background: 'linear-gradient(135deg, #25D366, #128C7E)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', fontWeight: 800, color: '#fff' }}>Z</div>
         <div>
           <div style={{ color: '#fff', fontSize: '10px', fontWeight: 700 }}>Zinc (AI)</div>
           <div style={{ color: '#90EE90', fontSize: '8px' }}>online</div>
@@ -408,7 +408,7 @@ export default function Hero3DPhone() {
                   color: '#fff', fontWeight: 800, fontSize: '12px',
                   boxShadow: '0 2px 8px rgba(0,0,0,0.35)',
                   flexShrink: 0,
-                }}>VM</div>
+                }}>Z</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{
                     color: '#fff', fontSize: '12px', fontWeight: 700,

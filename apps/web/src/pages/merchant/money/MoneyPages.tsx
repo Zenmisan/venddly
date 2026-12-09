@@ -2,7 +2,6 @@ import { PLAN_CONFIGS, RISK_STAGE_CONFIGS, formatNairaFromKobo, type SettlementR
 import { AlertTriangle, CheckCircle, ChevronRight, Clock, Copy, Landmark, RefreshCw, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ChevronRightIcon } from '../../../components/icons/TabIcons';
 import { ScreenFooter, ScreenHeader } from '../../../components/layout/ScreenHeader';
 import { Badge } from '../../../components/ui/Badge';
 import { Button, buttonClass } from '../../../components/ui/Button';

@@ -19,9 +19,9 @@ import { invoiceTitle } from './PlanPage';
 
 const fmt = (n: number) => n.toLocaleString('en-NG');
 const price = (kobo: number | null | undefined) => (kobo == null ? 'Price not yet set' : kobo === 0 ? 'Free' : formatNairaFromKobo(kobo));
-export const Page = ({ children }: { children: React.ReactNode }) => <div className="flex w-full flex-1 flex-col pb-4 lg:max-w-4xl lg:pb-0">{children}</div>;
-export const Body = ({ children }: { children: React.ReactNode }) => <div className="flex flex-col gap-3 px-4 pt-4 lg:px-0">{children}</div>;
-const Loading = () => <Skeleton className="mx-4 h-40 lg:mx-0" />;
+export const Page = ({ children }: { children: React.ReactNode }) => <div className="vd-subpage">{children}</div>;
+export const Body = ({ children }: { children: React.ReactNode }) => <div className="vd-subpage-body">{children}</div>;
+const Loading = () => <Skeleton className="h-40" />;
 
 const TIER_BLURB: Record<string, string> = {
   FREE: 'Try Venddly with small limits.',
@@ -151,7 +151,6 @@ export function TopUpPage() {
   const overview = useMoneyOverview();
   const { topUp } = useBillingActions();
   const { store } = useActiveStore();
-  const navigate = useNavigate();
   const [packId, setPackId] = useState<string>();
   const [agreed, setAgreed] = useState(false);
   const [agreeError, setAgreeError] = useState<string>();

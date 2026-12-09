@@ -1,5 +1,4 @@
-import { createApiClient } from './client';
-import { createMockFetch } from './mock';
+import { createApiClient, type FetchLike } from './client';
 import { appStatus } from '../state/appStatus';
 
 /**
@@ -14,8 +13,13 @@ export function setActiveStoreId(storeId: string | null): void {
   activeStoreId = storeId;
 }
 
+// Sample data loads on first use, so live builds never download it.
+let mockFetch: Promise<FetchLike> | undefined;
+const lazyMockFetch: FetchLike = (input, init) => (mockFetch ??= import('./mock').then((m) => m.createMockFetch()))
+  .then((f) => f(input, init));
+
 export const api = createApiClient({
-  fetchImpl: API_MODE === 'mock' ? createMockFetch() : undefined,
+  fetchImpl: API_MODE === 'mock' ? lazyMockFetch : undefined,
   getStoreId: () => activeStoreId,
   onError: (e) => appStatus.report(e),
 });

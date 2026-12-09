@@ -1,19 +1,13 @@
-import { ArrowRight, BadgeCheck, Check, CheckCircle, Clock, Banknote, Bell, Boxes, Hand, MessageCircle, ShieldCheck, ShoppingBag, Sparkles, Truck, UserRoundX, Users } from 'lucide-react';
+import { ArrowRight, BadgeCheck, CheckCircle, Clock, Banknote, Bell, Boxes, Hand, MessageCircle, ShieldCheck, ShoppingBag, Sparkles, Truck, UserRoundX, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { stateAt } from '../../features/demo/demoTimeline';
-import { BuyerPhone } from '../DemoPage';
 import { Link } from 'react-router';
 import { ChatBubble } from '../../components/ui/ChatBubble';
-import { buttonClass } from '../../components/ui/Button';
-import { cn } from '../../lib/cn';
 
 /**
  * Marketing pages (no Figma frames yet). Copy comes from the UI/UX plan and master brief only:
  * no invented numbers, testimonials or prices. Pricing waits on final plan prices.
  */
 
-const Section = ({ children, className }: { children: ReactNode; className?: string }) => <section className={cn('w-full py-10 lg:py-16', className)}>{children}</section>;
 
 /** VendorMind LegalPage.tsx page head: centered badge, display title, lede. */
 export function PageHead({ badge, Icon, title, lede }: { badge: string; Icon: LucideIcon; title: string; lede?: string }) {
@@ -76,154 +70,6 @@ function ChatDemo() {
         </ChatBubble>
       </div>
     </div>
-  );
-}
-
-/* Hallmark · macrostructure: Feature Stack · tone: playful-utilitarian · theme: Venddly brand tokens (Figma)
- * nav: N5 floating pill · footer: Ft5 statement · enrichment: E1 product demo video (recorded from /demo)
- * audience: Nigerian merchants selling on WhatsApp · action: Create your store
- */
-
-/** Each step pins the demo phone at one moment of the recorded sale (see features/demo/demoTimeline). */
-const SALE_STEPS = [
-  { at: 8_000, title: 'A customer asks', body: 'Chioma messages your own WhatsApp number. Your AI, named by you, answers in your tone with the product, price and colours.', you: 'You see the chat in your Inbox. Nothing to do.' },
-  { at: 15_500, title: 'It quotes from live stock', body: 'It only offers what you have, holds the items for her cart and adds the right delivery fee for her area.', you: 'Stock and delivery zones come from your Catalog.' },
-  { at: 27_500, title: 'You step in when it matters', body: 'She asks for a discount. Your rules say discounts need you, so the AI waits and you get an alert. Take over, reply, hand back.', you: 'She never sees the switch. It is all your store.' },
-  { at: 34_000, title: 'She pays inside the chat', body: 'The AI sends a Paystack link at your price. She pays by card, transfer or USSD without leaving WhatsApp.', you: 'A paid order appears and stock goes down on its own.' },
-  { at: 47_500, title: 'Delivered, and you get paid', body: 'Mark it out for delivery and she gets a tracking link. Paystack sends your sales money to your bank.', you: 'Venddly never holds your sales money.' },
-];
-
-function StepPhone({ at, className }: { at: number; className?: string }) {
-  return (
-    <div className={cn('relative h-[480px] w-[252px] shrink-0', className)} aria-hidden>
-      <div className="absolute left-0 top-0 origin-top-left scale-[0.6]">
-        <BuyerPhone s={stateAt(at)} />
-      </div>
-    </div>
-  );
-}
-
-function SaleStory() {
-  const [active, setActive] = useState(0);
-  const refs = useRef<Array<HTMLLIElement | null>>([]);
-  useEffect(() => {
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.step));
-      },
-      { rootMargin: '-45% 0px -45% 0px' },
-    );
-    refs.current.forEach((el) => el && io.observe(el));
-    return () => io.disconnect();
-  }, []);
-  return (
-    <section className="grid gap-10 py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] lg:py-20">
-      <div className="flex flex-col">
-        <h2 className="type-display max-w-xl">One sale, start to finish</h2>
-        <p className="type-body mt-3 max-w-xl text-fg-secondary">A demo store, a pretend customer, the real Venddly flow.</p>
-        <ol className="mt-8 flex flex-col">
-          {SALE_STEPS.map((st, i) => (
-            <li
-              key={st.title}
-              ref={(el) => {
-                refs.current[i] = el;
-              }}
-              data-step={i}
-              className={cn('flex flex-col gap-3 border-t border-line py-8 transition-opacity duration-300 lg:min-h-[420px] lg:justify-center motion-reduce:transition-none', active === i ? 'lg:opacity-100' : 'lg:opacity-40')}
-            >
-              <span className="type-label text-link tabular-nums">Step {i + 1} of {SALE_STEPS.length}</span>
-              <h3 className="text-2xl font-semibold tracking-tight lg:text-3xl">{st.title}</h3>
-              <p className="type-body max-w-lg text-fg-secondary">{st.body}</p>
-              <p className="type-body-sm flex items-start gap-2 text-fg">
-                <Check className="mt-0.5 size-4 shrink-0 text-link" strokeWidth={2} aria-hidden />
-                {st.you}
-              </p>
-              <StepPhone at={st.at} className="mt-4 self-center lg:hidden" />
-            </li>
-          ))}
-        </ol>
-      </div>
-      <div className="hidden lg:block">
-        <div className="sticky top-28 flex justify-center">
-          <div className="relative h-[480px] w-[252px]">
-            {SALE_STEPS.map((st, i) => (
-              <div key={st.title} className={cn('absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none', active === i ? 'opacity-100' : 'opacity-0')}>
-                <StepPhone at={st.at} />
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/** Landing page "/". */
-export function LandingPage() {
-  return (
-    <>
-      <section className="grid items-center gap-10 pb-8 pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:pt-12">
-        <div className="flex min-w-0 flex-col items-start gap-5">
-          <h1 className="text-[2.5rem] font-semibold leading-[1.05] tracking-tight [overflow-wrap:anywhere] lg:text-[3.5rem]">Let your WhatsApp do the selling</h1>
-          <p className="type-body max-w-xl text-fg-secondary">
-            Venddly puts an AI sales assistant on your own WhatsApp number. It answers customers, checks your stock, takes payment with Paystack, and hands you the chat when it matters.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Link to="/signup" className={cn(buttonClass(), 'whitespace-nowrap')}>
-              Create your store
-            </Link>
-            <Link to="/pricing" className={cn(buttonClass({ variant: 'secondary' }), 'whitespace-nowrap')}>
-              See pricing
-            </Link>
-          </div>
-          <p className="type-caption text-fg-secondary">Start free. Test the AI privately before customers see it.</p>
-        </div>
-        <figure className="flex min-w-0 flex-col gap-2">
-          <video className="w-full rounded-2xl border border-line bg-surface" src="/demo/venddly-demo.mp4" poster="/demo/venddly-demo-poster.jpg" autoPlay muted loop playsInline preload="metadata" controls aria-label="One-minute demo of a sale on Venddly" />
-          <figcaption className="type-caption text-fg-secondary">One-minute demo. Demo store and sample data.</figcaption>
-        </figure>
-      </section>
-
-      <SaleStory />
-
-      <section className="grid gap-8 border-t border-line py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:py-20">
-        <div className="flex flex-col gap-3">
-          <h2 className="type-display">It is your personal number too. We get it.</h2>
-          <p className="type-body max-w-lg text-fg-secondary">Linking your own WhatsApp is a big step, so protecting personal chats comes first, not as a setting you find later.</p>
-          <Link to="/features" className="type-label self-start text-link">
-            See everything Venddly does
-          </Link>
-        </div>
-        <dl className="flex flex-col">
-          {[
-            ['Ignore list', 'Family and friends are never answered by the AI.'],
-            ['Shop or personal?', 'In Smart Auto, a new chat is asked first. If it is personal, the AI stays quiet.'],
-            ['Your rules', 'Discounts, big orders and refunds can wait for you.'],
-            ['Pause any time', 'Turn the AI off for one chat or the whole store in one tap.'],
-          ].map(([t, b]) => (
-            <div key={t} className="grid gap-1 border-t border-line py-4 sm:grid-cols-[minmax(0,0.6fr)_minmax(0,1fr)] sm:gap-6">
-              <dt className="type-subtitle">{t}</dt>
-              <dd className="type-body-sm text-fg-secondary">{b}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <section className="flex flex-col items-start gap-5 border-t border-line py-12 lg:flex-row lg:items-end lg:justify-between lg:py-20">
-        <div className="flex max-w-2xl flex-col gap-3">
-          <h2 className="type-display">Pay for the AI. Keep all your sales.</h2>
-          <p className="type-body text-fg-secondary">Start on Free. Move to a monthly plan or pay as you go when the chats pick up. Customer payments go to your bank, never through us.</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Link to="/signup" className={cn(buttonClass(), 'whitespace-nowrap')}>
-            Create your store
-          </Link>
-          <Link to="/pricing" className={cn(buttonClass({ variant: 'ghost' }), 'whitespace-nowrap')}>
-            Compare plans
-          </Link>
-        </div>
-      </section>
-    </>
   );
 }
 

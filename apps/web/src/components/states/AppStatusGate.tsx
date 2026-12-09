@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { appStatus, useAppStatus } from '../../state/appStatus';
 import { Button } from '../ui/Button';
-import { STATE_ICONS, StateScreen } from './StateScreen';
+import { STATE_ICONS, StatePage, StateScreen } from './StateScreen';
 
 /** Session expired and maintenance (Figma 16:2308, 16:2327) replace the whole merchant app. */
 export function AppStatusGate({ children }: { children: ReactNode }) {
@@ -11,7 +11,7 @@ export function AppStatusGate({ children }: { children: ReactNode }) {
   const location = useLocation();
   if (status === 'signed-out') {
     return (
-      <main className="flex min-h-dvh flex-col bg-canvas">
+      <StatePage>
         <StateScreen
           icon={STATE_ICONS.signedOut}
           title="You were signed out"
@@ -27,12 +27,12 @@ export function AppStatusGate({ children }: { children: ReactNode }) {
             </Button>
           }
         />
-      </main>
+      </StatePage>
     );
   }
   if (status === 'maintenance') {
     return (
-      <main className="flex min-h-dvh flex-col bg-canvas">
+      <StatePage>
         <StateScreen
           icon={STATE_ICONS.maintenance}
           title="Back in a few minutes"
@@ -49,7 +49,7 @@ export function AppStatusGate({ children }: { children: ReactNode }) {
             </Button>
           }
         />
-      </main>
+      </StatePage>
     );
   }
   return children;

@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle, Clock3, CreditCard, Download, Eye, PackageC
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { OrderRow } from '../../api/orders';
-import { formatPhone } from '../../features/inbox/ConversationThread';
+import { formatPhone } from '../../lib/formatPhone';
 import { OrderDetailView } from '../../features/orders/OrderDetailView';
 import { useOrderFilter } from '../../features/orders/OrderList';
 import { ORDER_FILTERS, orderBadge } from '../../features/orders/ordersModel';

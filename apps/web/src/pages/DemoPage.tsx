@@ -3,7 +3,7 @@ import { Banknote, Bell, Check, CreditCard, Home, Inbox, Landmark, Package, Paus
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Logo } from '../components/brand/Logo';
-import { ChatBubble } from '../components/ui/ChatBubble';
+import markUrl from '../assets/logo-mark.webp';
 import { appear, DEMO_LENGTH, STORE, stateAt, type DemoState, type Msg } from '../features/demo/demoTimeline';
 import { useDemoClock } from '../features/demo/useDemoClock';
 import { cn } from '../lib/cn';
@@ -38,7 +38,7 @@ export function DemoPage() {
   const s = stateAt(t);
   return (
     <div className="flex h-dvh w-screen items-center justify-center overflow-hidden bg-canvas">
-      <div className="relative shrink-0 overflow-hidden bg-canvas text-fg" style={{ width: W, height: H, transform: `scale(${scale})` }}>
+      <div className="relative shrink-0 overflow-hidden bg-canvas text-fg" style={{ width: W, height: H, transform: `scale(${scale})`, fontFamily: 'var(--font-display)' }}>
         <div className="absolute inset-x-0 top-0 flex items-center justify-between px-16 py-10">
           <Logo />
           <span className="rounded-full border border-line bg-surface px-5 py-2 text-[18px] text-fg-secondary">Demo store · sample data</span>
@@ -241,7 +241,7 @@ function Tracking({ s }: { s: DemoState }) {
   );
 }
 
-/* ---------- Merchant app ---------- */
+/* ---------- Merchant app (VendorMind dashboard look, drawn at app size and zoomed for the 1920 canvas) ---------- */
 
 const NAV: Array<[DemoState['merchant']['screen'] | 'home', string, LucideIcon]> = [
   ['home', 'Home', Home],
@@ -250,52 +250,68 @@ const NAV: Array<[DemoState['merchant']['screen'] | 'home', string, LucideIcon]>
   ['catalog', 'Catalog', ShoppingBag],
   ['money', 'Payouts', Banknote],
 ];
+const ZOOM = 1.3;
+const label = { fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-3)' } as const;
 
 function MerchantApp({ s }: { s: DemoState }) {
   const m = s.merchant;
   const navActive = m.screen === 'chat' ? 'inbox' : m.screen;
   return (
-    <div className="relative flex h-[800px] w-[1130px] overflow-hidden rounded-3xl border border-line bg-canvas shadow-xl">
-      <aside className="flex w-[230px] flex-col gap-2 border-r border-line bg-surface p-5">
-        <span className="pb-4 text-[15px] text-fg-secondary">Venddly · {STORE.name}</span>
-        {NAV.map(([id, label, Icon]) => (
-          <span key={id} className={cn('flex items-center gap-3 rounded-xl px-4 py-3 text-[18px]', navActive === id ? 'bg-accent-subtle font-semibold text-link' : 'text-fg-secondary')}>
-            <Icon className="size-5" strokeWidth={1.5} aria-hidden />
-            {label}
-            {id === 'inbox' && m.handoff && <span className="ml-auto rounded-full bg-danger px-2 text-[14px] text-fg-inverse">1</span>}
-          </span>
-        ))}
-        <div className="flex-1" />
-        <span className="flex items-center gap-2 rounded-xl bg-accent-subtle px-4 py-3 text-[15px] text-link">
-          <span className="size-2 rounded-full bg-accent" /> {m.takenOver ? 'You are replying' : 'AI live'}
-        </span>
-      </aside>
-      <main className="flex min-w-0 flex-1 flex-col p-8">
-        {m.screen === 'inbox' && <MInbox s={s} />}
-        {m.screen === 'catalog' && <MCatalog s={s} />}
-        {m.screen === 'chat' && <MChat s={s} />}
-        {m.screen === 'order' && <MOrder s={s} />}
-        {m.screen === 'money' && <MMoney s={s} />}
-      </main>
-      {s.toast && (
-        <div className="absolute bottom-6 right-6 flex w-[400px] gap-3 rounded-2xl border border-line bg-surface p-4 shadow-lg" style={fade(s.t, s.toast.title.startsWith('New') ? 36_800 : 21_400)}>
-          <Bell className="mt-0.5 size-6 shrink-0 text-link" strokeWidth={1.5} aria-hidden />
-          <span className="flex flex-col gap-1">
-            <span className="text-[18px] font-semibold">{s.toast.title}</span>
-            <span className="text-[16px] text-fg-secondary">{s.toast.body}</span>
-          </span>
-        </div>
-      )}
+    <div style={{ width: 1130, height: 800, borderRadius: 24, overflow: 'hidden', border: '1px solid var(--border)', boxShadow: 'var(--shadow-lg)' }}>
+      <div style={{ zoom: ZOOM, width: 1130 / ZOOM, height: 800 / ZOOM, display: 'flex', position: 'relative', background: 'var(--bg)', fontFamily: 'var(--font-body)' }}>
+        <aside className="sidebar" style={{ minHeight: 0, height: '100%', width: 190, position: 'relative' }}>
+          <div className="sidebar-logo">
+            <img src={markUrl} alt="" style={{ width: 30, height: 20, objectFit: 'contain' }} />
+            <span className="sidebar-logo-text">Venddly</span>
+          </div>
+          <nav className="sidebar-nav">
+            <span className="sidebar-section-label">Store</span>
+            {NAV.map(([id, text, Icon]) => (
+              <span key={id} className={cn('sidebar-link', navActive === id && 'active')}>
+                <Icon size={15} aria-hidden />
+                {text}
+                {id === 'inbox' && m.handoff && <span style={{ marginLeft: 'auto', background: '#ef4444', color: '#fff', borderRadius: 999, fontSize: '0.65rem', fontWeight: 700, padding: '0 6px' }}>1</span>}
+              </span>
+            ))}
+          </nav>
+          <div className="sidebar-footer">
+            <span className="sidebar-link" style={{ color: m.takenOver ? '#a5b4fc' : '#4ade80' }}>
+              <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'currentColor' }} /> {m.takenOver ? 'You are replying' : 'AI live'}
+            </span>
+            <span className="sidebar-link" style={{ fontSize: '0.75rem' }}>{STORE.name}</span>
+          </div>
+        </aside>
+        <main style={{ flex: 1, minWidth: 0, padding: '1.5rem 1.75rem', display: 'flex', flexDirection: 'column' }}>
+          {m.screen === 'inbox' && <MInbox s={s} />}
+          {m.screen === 'catalog' && <MCatalog s={s} />}
+          {m.screen === 'chat' && <MChat s={s} />}
+          {m.screen === 'order' && <MOrder s={s} />}
+          {m.screen === 'money' && <MMoney s={s} />}
+        </main>
+        {s.toast && (
+          <div className="card-raised" style={{ position: 'absolute', bottom: 18, right: 18, width: 310, display: 'flex', gap: '0.65rem', padding: '0.85rem 1rem', ...fade(s.t, s.toast.title.startsWith('New') ? 36_800 : 21_400) }}>
+            <span style={{ width: 32, height: 32, borderRadius: 9, background: 'rgba(99,102,241,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <Bell size={16} color="#818CF8" aria-hidden />
+            </span>
+            <span>
+              <span style={{ display: 'block', fontWeight: 800, fontSize: '0.88rem' }}>{s.toast.title}</span>
+              <span style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-2)', marginTop: 2 }}>{s.toast.body}</span>
+            </span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
 const Title = ({ children, sub }: { children: ReactNode; sub?: ReactNode }) => (
-  <div className="mb-6 flex flex-col gap-1">
-    <h2 className="text-[34px] font-semibold tracking-tight">{children}</h2>
-    {sub && <p className="text-[17px] text-fg-secondary">{sub}</p>}
+  <div style={{ marginBottom: '1.1rem' }}>
+    <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem', fontWeight: 800, margin: 0 }}>{children}</h2>
+    {sub && <p style={{ fontSize: '0.82rem', color: 'var(--text-3)', margin: '0.25rem 0 0' }}>{sub}</p>}
   </div>
 );
+
+const pill = (bg: string, color: string): CSSProperties => ({ background: bg, color });
 
 function MInbox({ s }: { s: DemoState }) {
   const latest = s.messages.at(-1);
@@ -306,18 +322,18 @@ function MInbox({ s }: { s: DemoState }) {
   ];
   return (
     <>
-      <Title sub="Every chat on your WhatsApp number. The AI answers, you watch.">Inbox</Title>
-      <div className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface">
+      <Title sub="Every chat on your WhatsApp number. The AI answers, you watch.">Live Conversations</Title>
+      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {rows.map((r, i) => (
-          <div key={r.name} className={cn('flex items-center gap-4 px-5 py-4', i > 0 && 'border-t border-line')} style={r.fresh ? fade(s.t, 4_500) : undefined}>
-            <span className="flex size-12 items-center justify-center rounded-full bg-accent-subtle text-[19px] font-semibold text-link">{r.name[0]}</span>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-[19px] font-semibold">{r.name}</span>
-              <span className="truncate text-[16px] text-fg-secondary">{r.text}</span>
+          <div key={r.name} style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.9rem 1.1rem', borderTop: i ? '1px solid var(--border-subtle)' : 'none', ...(r.fresh ? { background: 'rgba(99,102,241,0.06)', ...fade(s.t, 4_500) } : {}) }}>
+            <span className="vd-avatar" aria-hidden>{r.name[0]}</span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontWeight: 700, fontSize: '0.92rem' }}>{r.name}</span>
+              <span style={{ display: 'block', fontSize: '0.82rem', color: 'var(--text-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.text}</span>
             </span>
-            <span className="flex flex-col items-end gap-1">
-              <span className="text-[14px] text-fg-secondary">{r.when}</span>
-              <span className={cn('rounded-full px-3 py-0.5 text-[14px]', r.fresh ? 'bg-accent-subtle text-link' : 'bg-subtle text-fg-secondary')}>{r.tag}</span>
+            <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+              <span className="mono" style={{ fontSize: '0.7rem', color: 'var(--text-3)' }}>{r.when}</span>
+              <span className="badge" style={r.fresh ? pill('rgba(22,163,74,0.12)', '#16a34a') : pill('var(--surface-raised)', 'var(--text-3)')}>{r.tag}</span>
             </span>
           </div>
         ))}
@@ -336,27 +352,43 @@ function MCatalog({ s }: { s: DemoState }) {
   return (
     <>
       <Title sub="The AI only sells what you have in stock.">Catalog</Title>
-      <div className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface">
-        {rows.map((r, i) => (
-          <div key={r.name} className={cn('flex items-center gap-4 px-5 py-4', i > 0 && 'border-t border-line', r.focus && m.held > 0 && 'bg-accent-subtle/60')}>
-            <span className="flex size-12 items-center justify-center rounded-lg bg-subtle text-link">
-              <ShoppingBag className="size-6" strokeWidth={1.5} aria-hidden />
-            </span>
-            <span className="flex flex-1 flex-col">
-              <span className="text-[19px] font-semibold">{r.name}</span>
-              <span className="text-[16px] text-fg-secondary tabular-nums">{naira(r.price)}</span>
-            </span>
-            {r.note && (
-              <span className="rounded-full bg-warning-subtle px-3 py-1 text-[15px] text-warning" style={r.focus ? fade(s.t, 12_600) : undefined}>
-                {r.note}
-              </span>
-            )}
-            <span className="w-28 text-right text-[18px] tabular-nums">{r.stock} in stock</span>
-          </div>
-        ))}
+      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Price</th>
+              <th />
+              <th style={{ textAlign: 'right' }}>Stock</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.name} style={r.focus && m.held > 0 ? { background: 'rgba(99,102,241,0.08)' } : undefined}>
+                <td>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontWeight: 700 }}>
+                    <span style={{ width: 30, height: 30, borderRadius: 8, background: 'rgba(99,102,241,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <ShoppingBag size={15} color="#818CF8" aria-hidden />
+                    </span>
+                    {r.name}
+                  </span>
+                </td>
+                <td className="mono">{naira(r.price)}</td>
+                <td>
+                  {r.note && (
+                    <span className="badge" style={{ ...pill('rgba(245,158,11,0.12)', '#d97706'), ...(r.focus ? fade(s.t, 12_600) : {}) }}>
+                      {r.note}
+                    </span>
+                  )}
+                </td>
+                <td className="mono" style={{ textAlign: 'right', fontWeight: 700 }}>{r.stock}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-      <div className="mt-6 flex items-center gap-3 rounded-2xl border border-line bg-surface px-5 py-4 text-[17px]" style={fade(s.t, 13_200)}>
-        <Truck className="size-5 text-link" strokeWidth={1.5} aria-hidden />
+      <div className="card" style={{ marginTop: '1rem', padding: '0.85rem 1.1rem', display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.88rem', ...fade(s.t, 13_200) }}>
+        <Truck size={16} color="#818CF8" aria-hidden />
         Delivery zone matched: <strong>Lekki · {naira(2_000)}</strong>
       </div>
     </>
@@ -367,36 +399,44 @@ function MChat({ s }: { s: DemoState }) {
   const m = s.merchant;
   const typed = 'For you, ₦37,500 with delivery.';
   const typing = s.typing === 'owner' ? typed.slice(0, Math.floor(typed.length * appear(s.t, 24_800, 2_000))) : '';
+  const banner = (bg: string, border: string, color: string): CSSProperties => ({ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.8rem 1rem', marginBottom: '0.85rem', borderRadius: 12, background: bg, border: `1px solid ${border}`, color, fontSize: '0.88rem', fontWeight: 600 });
   return (
     <>
-      <Title sub="Chioma · WhatsApp">Chat</Title>
+      <Title sub={`${STORE.buyer} · WhatsApp`}>Chat</Title>
       {m.handoff && !m.takenOver && (
-        <div className="mb-4 flex items-center gap-4 rounded-2xl bg-warning-subtle px-5 py-4" style={fade(s.t, 21_400)}>
-          <span className="flex-1 text-[18px] text-warning">Chioma asked for a discount. Your rule says discounts need you, so the AI is waiting.</span>
-          <span className={cn('rounded-xl px-5 py-3 text-[17px] font-semibold text-fg-inverse', m.takeOverPressed ? 'bg-accent/70' : 'bg-accent')}>Take over</span>
+        <div style={{ ...banner('rgba(245,158,11,0.1)', 'rgba(245,158,11,0.3)', '#d97706'), ...fade(s.t, 21_400) }}>
+          <span style={{ flex: 1 }}>{STORE.buyer} asked for a discount. Your rule says discounts need you, so the AI is waiting.</span>
+          <span className="btn-primary" style={{ opacity: m.takeOverPressed ? 0.7 : 1 }}>Take over</span>
         </div>
       )}
       {m.takenOver && (
-        <div className="mb-4 flex items-center gap-4 rounded-2xl bg-accent-subtle px-5 py-4" style={fade(s.t, 23_600)}>
-          <span className="flex-1 text-[18px] text-link">You are replying. The AI is paused in this chat.</span>
-          <span className="rounded-xl border border-accent px-5 py-3 text-[17px] font-semibold text-link">Hand back to AI</span>
+        <div style={{ ...banner('rgba(99,102,241,0.1)', 'rgba(99,102,241,0.3)', '#818CF8'), ...fade(s.t, 23_600) }}>
+          <span style={{ flex: 1 }}>You are replying. The AI is paused in this chat.</span>
+          <span className="btn-secondary">Hand back to AI</span>
         </div>
       )}
-      {!m.handoff && s.t >= 29_000 && (
-        <div className="mb-4 rounded-2xl bg-accent-subtle px-5 py-4 text-[18px] text-link" style={fade(s.t, 29_000)}>
-          Handed back. The AI sends the payment link at your price.
-        </div>
-      )}
-      <div className="flex flex-1 flex-col justify-end gap-3 overflow-hidden rounded-2xl border border-line bg-surface p-5 [&_*]:!text-[16px]">
-        {s.messages.slice(-5).map((msg) => (
-          <ChatBubble key={msg.id} sender={msg.from === 'buyer' ? 'buyer' : msg.from === 'ai' ? 'ai' : 'merchant'} label={msg.from === 'ai' ? STORE.ai : msg.from === 'owner' ? 'You' : STORE.buyer} className="max-w-[440px]">
-            {msg.text}
-          </ChatBubble>
-        ))}
+      {!m.handoff && s.t >= 29_000 && <div style={{ ...banner('rgba(22,163,74,0.1)', 'rgba(22,163,74,0.3)', '#16a34a'), ...fade(s.t, 29_000) }}>Handed back. The AI sends the payment link at your price.</div>}
+      <div className="card" style={{ flex: 1, minHeight: 0, padding: '1rem', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: '0.6rem', overflow: 'hidden' }}>
+        {s.messages.slice(-4).map((msg) => {
+          const buyer = msg.from === 'buyer';
+          return (
+            <div key={msg.id} className={cn('conv-bubble', buyer ? 'from-user' : msg.from === 'ai' ? 'from-ai' : 'from-merchant')} style={{ alignSelf: buyer ? 'flex-start' : 'flex-end', maxWidth: 380, padding: '0.6rem 0.8rem', fontSize: '0.84rem', whiteSpace: 'pre-wrap' }}>
+              <span style={{ display: 'block', fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-3)', marginBottom: 2 }}>{msg.from === 'ai' ? `${STORE.ai} (AI)` : msg.from === 'owner' ? 'You' : STORE.buyer}</span>
+              {msg.text}
+            </div>
+          );
+        })}
         {s.typing === 'ai' && <Dots t={s.t} className="self-end bg-accent-subtle" />}
       </div>
-      <div className="mt-4 flex items-center rounded-2xl border border-line bg-surface px-5 py-4 text-[18px]">
-        {typing ? <span>{typing}<span className="ml-0.5 inline-block h-5 w-0.5 bg-fg align-middle" /></span> : <span className="text-fg-secondary">{m.takenOver ? 'Type a reply' : 'Take over to reply'}</span>}
+      <div className="input" style={{ marginTop: '0.85rem', display: 'flex', alignItems: 'center', minHeight: 42 }}>
+        {typing ? (
+          <span>
+            {typing}
+            <span style={{ display: 'inline-block', width: 2, height: 16, background: 'var(--text)', marginLeft: 2, verticalAlign: 'middle' }} />
+          </span>
+        ) : (
+          <span style={{ color: 'var(--text-3)' }}>{m.takenOver ? 'Type a reply' : 'Take over to reply'}</span>
+        )}
       </div>
     </>
   );
@@ -405,24 +445,26 @@ function MChat({ s }: { s: DemoState }) {
 function MOrder({ s }: { s: DemoState }) {
   const m = s.merchant;
   const out = m.orderStatus === 'OUT_FOR_DELIVERY';
+  const row = { display: 'flex', justifyContent: 'space-between', padding: '0.7rem 1rem', borderBottom: '1px solid var(--border-subtle)', fontSize: '0.88rem' } as const;
   return (
     <>
       <Title sub={`${STORE.buyer} · Lekki · paid by Paystack`}>Order #{STORE.order}</Title>
-      <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-6">
-        <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-6 text-[18px] tabular-nums">
-          <span className="flex justify-between"><span>2 × Ankara bag (Red)</span><span>{naira(37_000)}</span></span>
-          <span className="flex justify-between"><span>Delivery to Lekki</span><span>{naira(2_000)}</span></span>
-          <span className="flex justify-between text-fg-secondary"><span>Discount (you approved)</span><span>−{naira(1_500)}</span></span>
-          <span className="flex justify-between border-t border-line pt-3 text-[22px] font-semibold"><span>Total</span><span>{naira(37_500)}</span></span>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.3fr) minmax(0,1fr)', gap: '1rem', alignItems: 'start' }}>
+        <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+          <p style={{ ...label, margin: 0, padding: '0.85rem 1rem 0.4rem' }}>Order items</p>
+          <span style={row}><span>2 × Ankara bag (Red)</span><span className="mono">{naira(37_000)}</span></span>
+          <span style={row}><span>Delivery to Lekki</span><span className="mono">{naira(2_000)}</span></span>
+          <span style={{ ...row, color: 'var(--text-3)' }}><span>Discount (you approved)</span><span className="mono">−{naira(1_500)}</span></span>
+          <span style={{ ...row, borderBottom: 'none', background: 'var(--surface-raised)', fontWeight: 800, fontSize: '1rem' }}><span>Total</span><span className="mono">{naira(37_500)}</span></span>
         </div>
-        <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-6">
-          <span className={cn('self-start rounded-full px-4 py-1 text-[16px] font-semibold', out ? 'bg-accent-subtle text-link' : 'bg-success-subtle text-success')}>{out ? 'Out for delivery' : 'Paid'}</span>
-          <span className="text-[17px] text-fg-secondary">{out ? `${STORE.buyer} got a WhatsApp update with a tracking link.` : 'Stock updated. Pack the order, then mark it out for delivery.'}</span>
-          <div className="flex-1" />
+        <div className="card-raised" style={{ padding: '1.1rem', display: 'flex', flexDirection: 'column', gap: '0.85rem', minHeight: 200 }}>
+          <span className="badge" style={{ alignSelf: 'flex-start', ...(out ? pill('rgba(59,130,246,0.12)', '#3b82f6') : pill('rgba(22,163,74,0.12)', '#16a34a')) }}>{out ? 'Out for delivery' : 'Paid via Paystack'}</span>
+          <span style={{ fontSize: '0.86rem', color: 'var(--text-2)', lineHeight: 1.55 }}>{out ? `${STORE.buyer} got a WhatsApp update with a tracking link.` : 'Stock updated. Pack the order, then mark it out for delivery.'}</span>
+          <div style={{ flex: 1 }} />
           {!out ? (
-            <span className={cn('rounded-xl py-4 text-center text-[18px] font-semibold text-fg-inverse', m.deliveryPressed ? 'bg-accent/70' : 'bg-accent')}>Mark out for delivery</span>
+            <span className="btn-primary" style={{ justifyContent: 'center', opacity: m.deliveryPressed ? 0.7 : 1 }}>Mark out for delivery</span>
           ) : (
-            <span className="rounded-xl border border-line py-4 text-center text-[18px] text-fg-secondary" style={fade(s.t, 43_500)}>Mark delivered</span>
+            <span className="btn-secondary" style={{ justifyContent: 'center', ...fade(s.t, 43_500) }}>Mark delivered</span>
           )}
         </div>
       </div>
@@ -434,16 +476,16 @@ function MMoney({ s }: { s: DemoState }) {
   return (
     <>
       <Title sub="Customer payments go through Paystack to your bank.">Payouts</Title>
-      <div className="grid grid-cols-2 gap-6">
-        <div className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-6" style={fade(s.t, 50_000)}>
-          <span className="text-[15px] uppercase text-fg-secondary">Sales · paid to your bank</span>
-          <span className="text-[40px] font-semibold tabular-nums">{naira(37_500)}</span>
-          <span className="text-[17px] text-fg-secondary">Order #{STORE.order} · scheduled for your next payout</span>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: '1rem' }}>
+        <div className="pricing-card vd-wallet-banner" style={{ padding: '1.25rem', ...fade(s.t, 50_000) }}>
+          <p style={{ ...label, color: 'rgba(255,255,255,0.6)', margin: 0 }}>Sales · paid to your bank</p>
+          <p className="mono" style={{ fontSize: '2rem', fontWeight: 800, margin: '0.5rem 0 0.25rem' }}>{naira(37_500)}</p>
+          <p style={{ fontSize: '0.8rem', opacity: 0.7, margin: 0 }}>Order #{STORE.order} · scheduled for your next payout</p>
         </div>
-        <div className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-6" style={fade(s.t, 50_400)}>
-          <span className="text-[15px] uppercase text-fg-secondary">Your bank account</span>
-          <span className="text-[28px] font-semibold">Demo Bank ••••4821</span>
-          <span className="text-[17px] text-fg-secondary">Venddly never holds your sales money.</span>
+        <div className="card" style={{ padding: '1.25rem', ...fade(s.t, 50_400) }}>
+          <p style={{ ...label, margin: 0 }}>Your bank account</p>
+          <p style={{ fontSize: '1.25rem', fontWeight: 800, margin: '0.5rem 0 0.25rem' }}>Demo Bank ••••4821</p>
+          <p style={{ fontSize: '0.8rem', color: 'var(--text-3)', margin: 0 }}>Venddly never holds your sales money.</p>
         </div>
       </div>
     </>

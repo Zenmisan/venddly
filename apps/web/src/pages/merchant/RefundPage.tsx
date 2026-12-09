@@ -75,7 +75,7 @@ export function RefundPage() {
           </div>
         </div>
 
-        <aside style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <aside className="vd-detail-aside" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {afterPayout && (
             <div className="pricing-card vd-wallet-banner animate-fade-up-1" style={{ padding: '1.5rem', borderColor: 'rgba(239,68,68,0.35)' }}>
               <p style={{ margin: 0, fontSize: '0.7rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#f87171' }}>Already paid out</p>

@@ -195,7 +195,7 @@ export const orderRoutes: Array<[string, RegExp, Handler]> = [
       const f = findDispute(m[1]!);
       if (!f) return notFound;
       f.d.evidenceUrls = (body(init).evidenceUrls as string[]) ?? [];
-      f.d.status = 'UNDER_REVIEW';
+      f.d.status = 'EVIDENCE_SUBMITTED';
       return { dispute: f.d };
     },
   ],

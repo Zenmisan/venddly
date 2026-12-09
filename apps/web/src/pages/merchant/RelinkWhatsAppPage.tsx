@@ -1,5 +1,6 @@
-import { ArrowLeft, Check, Link2, TriangleAlert } from 'lucide-react';
+import { Check, Link2, TriangleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { DetailHeader } from '../../components/vm/DetailHeader';
 import { Link } from 'react-router';
 import { Banner } from '../../components/ui/Banner';
 import { Button, buttonClass } from '../../components/ui/Button';
@@ -46,21 +47,9 @@ export function RelinkWhatsAppPage() {
   const title = connected ? 'WhatsApp is connected' : expired ? 'Pairing code expired' : 'Reconnect WhatsApp';
 
   return (
-    <div className="mx-auto flex w-full max-w-[640px] flex-1 flex-col">
-      <header className="flex items-center gap-3 border-b border-line bg-surface px-4 py-3 lg:border-0 lg:bg-transparent lg:px-0">
-        <Link to="/app/settings/whatsapp" aria-label="Back" className="flex size-11 items-center justify-center rounded-full bg-subtle">
-          <ArrowLeft className="size-5" strokeWidth={1.5} />
-        </Link>
-        <p className="type-title">WhatsApp recovery</p>
-      </header>
-      <div className="flex flex-1 flex-col gap-4 p-4 lg:px-0" aria-live="polite">
-        <div className="flex flex-col gap-1">
-          <p className="type-caption uppercase text-link">Connection recovery</p>
-          <h1 className="type-display">{title}</h1>
-          {!connected && !expired && pairing.mode !== 'QR' && (
-            <p className="type-body-sm text-fg-secondary">Enter this code in WhatsApp to link your store again.</p>
-          )}
-        </div>
+    <div className="vd-subpage" style={{ maxWidth: 720 }}>
+      <DetailHeader back="/app/settings/whatsapp" backLabel="WhatsApp connection" title={title} sub={!connected && !expired && pairing.mode !== 'QR' ? 'Enter this code in WhatsApp to link your store again.' : undefined} />
+      <div className="flex flex-1 flex-col gap-4" aria-live="polite">
         {pairing.requestError && <Banner tone="danger" title={pairing.requestError} />}
         {view?.phase === 'failed' && <Banner tone="danger" title={view.message} />}
 

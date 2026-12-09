@@ -75,7 +75,7 @@ export function ComponentGallery() {
               </Badge>
             </>
           }
-          sub="VendorMind design port, phase 1. Sample numbers for review only."
+          sub="Venddly design system. Sample numbers for review only."
           actions={
             <>
               <ThemeToggle />

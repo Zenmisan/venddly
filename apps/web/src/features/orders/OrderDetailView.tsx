@@ -6,7 +6,7 @@ import type { OrderDetail } from '../../api/orders';
 import { Button, buttonClass } from '../../components/ui/Button';
 import { cn } from '../../lib/cn';
 import { Skeleton } from '../../components/ui/Skeleton';
-import { formatPhone } from '../inbox/ConversationThread';
+import { formatPhone } from '../../lib/formatPhone';
 import { canRefund, deliverySteps, nextAction, orderBadge } from './ordersModel';
 import { ACTION_ERROR, useOrder, useOrderActions } from './useOrders';
 
@@ -89,7 +89,7 @@ function Detail({ d, backTo }: { d: OrderDetail; backTo: string }) {
   const badge = orderBadge(o.status);
   const customer = d.customer.name ?? 'Customer';
   const next = nextAction(o.status);
-  const dispute = d.disputes.find((x) => x.status === 'OPEN' || x.status === 'UNDER_REVIEW');
+  const dispute = d.disputes.find((x) => x.status === 'OPEN' || x.status === 'EVIDENCE_SUBMITTED');
   const [, tick] = useState(0);
   useEffect(() => {
     const t = setInterval(() => tick((n) => n + 1), 30_000);
@@ -105,19 +105,6 @@ function Detail({ d, backTo }: { d: OrderDetail; backTo: string }) {
       setError(ACTION_ERROR);
     }
   };
-
-  const items = (
-    <>
-      {d.items.map((i) => (
-        <Row
-          key={i.id}
-          label={`${i.name}${i.variantLabel ? `, ${i.variantLabel}` : ''}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`}
-          value={formatNairaFromKobo(i.unitPriceKobo * i.quantity)}
-        />
-      ))}
-      {o.deliveryFeeKobo > 0 && <Row label="Delivery" value={formatNairaFromKobo(o.deliveryFeeKobo)} />}
-    </>
-  );
 
   // Footer buttons by state.
   let footer: ReactNode = null;

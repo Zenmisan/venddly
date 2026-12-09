@@ -7,9 +7,9 @@ import { usePlans } from '../../features/money/useMoney';
 import { BLURB, planLines } from './PricingPage';
 import markUrl from '../../assets/logo-mark.webp';
 import {
-  ArrowRight, ArrowDown, Zap, Clock, ShieldCheck,
-  CheckCircle, Sparkles, MessageCircle, Bot, ShoppingCart, CreditCard,
-  Lock, Users, BarChart3, ChevronRight, X, Loader2, Heart, TrendingDown, Menu
+  ArrowRight, ArrowDown, Zap, Clock,
+  CheckCircle, Sparkles, ShoppingCart, CreditCard,
+  Lock, Users, BarChart3, X, TrendingDown, Menu
 } from 'lucide-react';
 import Hero3DPhone from '../../components/vm/Hero3DPhone';
 import { SiteFooter } from '../../components/vm/SiteFooter';

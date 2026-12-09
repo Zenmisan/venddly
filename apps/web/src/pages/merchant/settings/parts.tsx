@@ -8,7 +8,7 @@ import { cn } from '../../../lib/cn';
 export function Section({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
   return (
     <Card className={cn('flex flex-col', className)}>
-      {title && <h2 className="type-subtitle pb-2 lg:type-title">{title}</h2>}
+      {title && <h2 style={{ fontSize: '0.95rem', fontWeight: 800, margin: '0 0 0.6rem', fontFamily: 'var(--font-display)' }}>{title}</h2>}
       {children}
     </Card>
   );
@@ -41,7 +41,7 @@ export function ChevronRow({ to, label, value }: { to: string; label: string; va
 }
 
 export const Loading = () => (
-  <div className="flex flex-col gap-3 px-4 lg:px-0" aria-busy>
+  <div className="flex flex-col gap-3" aria-busy>
     <Skeleton className="h-24" />
     <Skeleton className="h-40" />
   </div>
@@ -58,7 +58,7 @@ export function NotAvailable({ what }: { what: string }) {
 
 export const Saved = ({ show }: { show: boolean }) =>
   show ? (
-    <p className="type-body-sm rounded-lg bg-success-subtle p-3" role="status">
+    <p role="status" style={{ margin: 0, padding: '0.7rem 1rem', borderRadius: 10, fontSize: '0.85rem', fontWeight: 700, color: '#16a34a', background: 'rgba(22,163,74,0.1)', border: '1px solid rgba(22,163,74,0.25)' }}>
       Saved.
     </p>
   ) : null;

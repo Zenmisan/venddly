@@ -79,11 +79,13 @@ export function DisputePage() {
   const statusBadge =
     dispute.status === 'OPEN'
       ? { text: 'Open', c: '#d97706' }
-      : dispute.status === 'UNDER_REVIEW'
-        ? { text: 'Under review', c: '#3b82f6' }
+      : dispute.status === 'EVIDENCE_SUBMITTED'
+        ? { text: 'Proof sent', c: '#3b82f6' }
         : dispute.status === 'WON'
           ? { text: 'Won', c: '#16a34a' }
-          : { text: 'Lost', c: '#ef4444' };
+          : dispute.status === 'LOST'
+            ? { text: 'Lost', c: '#ef4444' }
+            : { text: dispute.status.toLowerCase().replace(/_/g, ' '), c: '#6b7280' };
 
   return (
     <div>
@@ -101,7 +103,7 @@ export function DisputePage() {
       <div className="vd-detail-grid">
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {error && <Notice tone="danger" title={error} />}
-          {sent && dispute.status === 'UNDER_REVIEW' && <Notice tone="success" title="Proof sent. Paystack reviews it and we tell you the result." />}
+          {sent && dispute.status === 'EVIDENCE_SUBMITTED' && <Notice tone="success" title="Proof sent. Paystack reviews it and we tell you the result." />}
           {dispute.status === 'LOST' && <Notice tone="info" title="You accepted this dispute. The customer gets the money back." />}
           {confirmAccept && open && <Notice tone="warning" title="Accept the dispute?" body="The customer is refunded. If the order was already paid out, you will owe the amount." />}
 
@@ -138,7 +140,7 @@ export function DisputePage() {
           )}
         </div>
 
-        <aside style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <aside className="vd-detail-aside" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div className="pricing-card vd-wallet-banner animate-fade-up-1" style={{ padding: '1.5rem' }}>
             {dispute.dueAt && open && (
               <p style={{ margin: 0, fontSize: '0.7rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#fbbf24', display: 'flex', alignItems: 'center', gap: 6 }}>

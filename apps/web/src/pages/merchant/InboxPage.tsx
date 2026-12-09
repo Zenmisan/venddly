@@ -7,7 +7,7 @@ import { api } from '../../api';
 import { getStatusStrip, queryKeys } from '../../api/endpoints';
 import type { ConversationDetail } from '../../api/inbox';
 import type { BadgeTone } from '../../components/ui/Badge';
-import { formatPhone } from '../../features/inbox/ConversationThread';
+import { formatPhone } from '../../lib/formatPhone';
 import { INBOX_FILTERS, chatControl, conversationBadge, customerName, previewText, senderView } from '../../features/inbox/inboxModel';
 import { useConversation, useConversations, useInboxActions, useInboxSocket } from '../../features/inbox/useInboxData';
 import { useActiveStore } from '../../state/StoreContext';

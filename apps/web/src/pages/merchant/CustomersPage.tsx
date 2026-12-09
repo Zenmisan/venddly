@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api } from '../../api';
 import { customerKeys, getCustomer, listCustomers } from '../../api/customers';
-import { formatPhone } from '../../features/inbox/ConversationThread';
+import { formatPhone } from '../../lib/formatPhone';
 import { orderBadge } from '../../features/orders/ordersModel';
 import { useActiveStore } from '../../state/StoreContext';
 import { statusStyle } from './OrdersPage';

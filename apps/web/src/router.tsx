@@ -1,58 +1,96 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
+import { lazy, Suspense, type ComponentType } from 'react';
 import { Skeleton } from './components/ui/Skeleton';
-import { MerchantLayout } from './layouts/MerchantLayout';
 import { AppStatusGate } from './components/states/AppStatusGate';
-import { OnboardingLayout, OnboardingStepRoute } from './layouts/OnboardingLayout';
 import { PublicLayout } from './layouts/PublicLayout';
-import { HomePage } from './pages/merchant/HomePage';
-import { MorePage } from './pages/merchant/MorePage';
-import { LoginPage } from './pages/LoginPage';
-import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from './pages/auth/AuthPages';
-import { ChatOptionsPage } from './pages/merchant/ChatOptionsPage';
-import { InsightsPage } from './pages/merchant/InsightsPage';
-import { CustomersPage } from './pages/merchant/CustomersPage';
-import { GuidePage } from './pages/merchant/GuidePage';
-import { InboxPage } from './pages/merchant/InboxPage';
-import { CancellationPolicyPage } from './pages/merchant/CancellationPolicyPage';
-import { CatalogPage } from './pages/merchant/CatalogPage';
-import { DisconnectWhatsAppPage } from './pages/merchant/DisconnectWhatsAppPage';
-import { DisputePage } from './pages/merchant/DisputePage';
-import { RelinkWhatsAppPage } from './pages/merchant/RelinkWhatsAppPage';
-import { ProtectedChatsPage, WhatsAppSettingsPage } from './pages/merchant/WhatsAppSettingsPage';
-import { ProductDetailPage } from './pages/merchant/ProductDetailPage';
-import { ProductFormPage } from './pages/merchant/ProductFormPage';
-import { OrdersPage } from './pages/merchant/OrdersPage';
-import { RefundPage } from './pages/merchant/RefundPage';
-import { AccountPage } from './pages/merchant/settings/AccountPage';
-import { NotificationCenterPage } from './pages/merchant/NotificationsPage';
-import { BankTransferPage, MoneyOwedPage, PayoutAccountPage, PayoutsPage, SettlementsPage, StoreLevelPage } from './pages/merchant/money/MoneyPages';
-import { PlanPage } from './pages/merchant/money/PlanPage';
-import { AiSettingsPage, AwayMessagePage, ChatModePage, HoursPage, PersonalityPage, ReviewRepliesPage, RulesPage } from './pages/merchant/settings/AiPages';
-import {
-  ConsentLogPage,
-  DeleteAccountPage,
-  DeliveryZonesPage,
-  InviteTeammatePage,
-  NotificationsPage,
-  PrivacyLegalPage,
-  StoreSettingsPage,
-  TeamPage,
-} from './pages/merchant/settings/StorePages';
-import { CancelPlanPage, ChoosePlanPage, CreditHistoryPage, InvoicesPage, RenewalPage, TopUpPage } from './pages/merchant/money/PlanSubPages';
-import { LegalPage } from './pages/public/LegalPage';
-import { FeaturesPage, HowItWorksPage } from './pages/public/MarketingPages';
-import { LandingPage } from './pages/public/VmLandingPage';
-import { PricingPage } from './pages/public/PricingPage';
-import { DemoPage } from './pages/DemoPage';
-import { ComponentGallery } from './pages/dev/ComponentGallery';
-import { ContactPage } from './pages/public/ContactPage';
-import { AboutPage, BlogPage, HelpPage } from './pages/public/InfoPages';
-import { AcceptInvitePage } from './pages/auth/AcceptInvitePage';
 import { NotFoundPage, RouteErrorPage } from './pages/NotFoundPage';
-import { WelcomePage } from './pages/onboarding/WelcomePage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
-import { TrackOrderPage } from './pages/public/TrackOrderPage';
 import { ActiveStoreProvider } from './state/StoreContext';
+
+/**
+ * Every page is its own chunk, loaded when its route is first opened (keeps first load small).
+ * `page()` wraps the lazy component in a Suspense fallback so routes need no extra markup.
+ */
+function page<M, K extends keyof M>(load: () => Promise<M>, name: K): M[K] {
+  const Lazy = lazy(() => load().then((m) => ({ default: m[name] as ComponentType<object> })));
+  return function LazyPage(props: object) {
+    return (
+      <Suspense fallback={<div className="skeleton" style={{ height: 240, borderRadius: 16, margin: '1rem' }} aria-busy />}>
+        <Lazy {...props} />
+      </Suspense>
+    );
+  } as M[K];
+}
+
+const MerchantLayout = page(() => import('./layouts/MerchantLayout'), 'MerchantLayout');
+const OnboardingLayout = page(() => import('./layouts/OnboardingLayout'), 'OnboardingLayout');
+const OnboardingStepRoute = page(() => import('./layouts/OnboardingLayout'), 'OnboardingStepRoute');
+const HomePage = page(() => import('./pages/merchant/HomePage'), 'HomePage');
+const MorePage = page(() => import('./pages/merchant/MorePage'), 'MorePage');
+const LoginPage = page(() => import('./pages/LoginPage'), 'LoginPage');
+const ForgotPasswordPage = page(() => import('./pages/auth/AuthPages'), 'ForgotPasswordPage');
+const ResetPasswordPage = page(() => import('./pages/auth/AuthPages'), 'ResetPasswordPage');
+const VerifyEmailPage = page(() => import('./pages/auth/AuthPages'), 'VerifyEmailPage');
+const ChatOptionsPage = page(() => import('./pages/merchant/ChatOptionsPage'), 'ChatOptionsPage');
+const InsightsPage = page(() => import('./pages/merchant/InsightsPage'), 'InsightsPage');
+const CustomersPage = page(() => import('./pages/merchant/CustomersPage'), 'CustomersPage');
+const GuidePage = page(() => import('./pages/merchant/GuidePage'), 'GuidePage');
+const InboxPage = page(() => import('./pages/merchant/InboxPage'), 'InboxPage');
+const CancellationPolicyPage = page(() => import('./pages/merchant/CancellationPolicyPage'), 'CancellationPolicyPage');
+const CatalogPage = page(() => import('./pages/merchant/CatalogPage'), 'CatalogPage');
+const DisconnectWhatsAppPage = page(() => import('./pages/merchant/DisconnectWhatsAppPage'), 'DisconnectWhatsAppPage');
+const DisputePage = page(() => import('./pages/merchant/DisputePage'), 'DisputePage');
+const RelinkWhatsAppPage = page(() => import('./pages/merchant/RelinkWhatsAppPage'), 'RelinkWhatsAppPage');
+const ProtectedChatsPage = page(() => import('./pages/merchant/WhatsAppSettingsPage'), 'ProtectedChatsPage');
+const WhatsAppSettingsPage = page(() => import('./pages/merchant/WhatsAppSettingsPage'), 'WhatsAppSettingsPage');
+const ProductDetailPage = page(() => import('./pages/merchant/ProductDetailPage'), 'ProductDetailPage');
+const ProductFormPage = page(() => import('./pages/merchant/ProductFormPage'), 'ProductFormPage');
+const OrdersPage = page(() => import('./pages/merchant/OrdersPage'), 'OrdersPage');
+const RefundPage = page(() => import('./pages/merchant/RefundPage'), 'RefundPage');
+const AccountPage = page(() => import('./pages/merchant/settings/AccountPage'), 'AccountPage');
+const NotificationCenterPage = page(() => import('./pages/merchant/NotificationsPage'), 'NotificationCenterPage');
+const BankTransferPage = page(() => import('./pages/merchant/money/MoneyPages'), 'BankTransferPage');
+const MoneyOwedPage = page(() => import('./pages/merchant/money/MoneyPages'), 'MoneyOwedPage');
+const PayoutAccountPage = page(() => import('./pages/merchant/money/MoneyPages'), 'PayoutAccountPage');
+const PayoutsPage = page(() => import('./pages/merchant/money/MoneyPages'), 'PayoutsPage');
+const SettlementsPage = page(() => import('./pages/merchant/money/MoneyPages'), 'SettlementsPage');
+const StoreLevelPage = page(() => import('./pages/merchant/money/MoneyPages'), 'StoreLevelPage');
+const PlanPage = page(() => import('./pages/merchant/money/PlanPage'), 'PlanPage');
+const AiSettingsPage = page(() => import('./pages/merchant/settings/AiPages'), 'AiSettingsPage');
+const AwayMessagePage = page(() => import('./pages/merchant/settings/AiPages'), 'AwayMessagePage');
+const ChatModePage = page(() => import('./pages/merchant/settings/AiPages'), 'ChatModePage');
+const HoursPage = page(() => import('./pages/merchant/settings/AiPages'), 'HoursPage');
+const PersonalityPage = page(() => import('./pages/merchant/settings/AiPages'), 'PersonalityPage');
+const ReviewRepliesPage = page(() => import('./pages/merchant/settings/AiPages'), 'ReviewRepliesPage');
+const RulesPage = page(() => import('./pages/merchant/settings/AiPages'), 'RulesPage');
+const ConsentLogPage = page(() => import('./pages/merchant/settings/StorePages'), 'ConsentLogPage');
+const DeleteAccountPage = page(() => import('./pages/merchant/settings/StorePages'), 'DeleteAccountPage');
+const DeliveryZonesPage = page(() => import('./pages/merchant/settings/StorePages'), 'DeliveryZonesPage');
+const InviteTeammatePage = page(() => import('./pages/merchant/settings/StorePages'), 'InviteTeammatePage');
+const NotificationsPage = page(() => import('./pages/merchant/settings/StorePages'), 'NotificationsPage');
+const PrivacyLegalPage = page(() => import('./pages/merchant/settings/StorePages'), 'PrivacyLegalPage');
+const StoreSettingsPage = page(() => import('./pages/merchant/settings/StorePages'), 'StoreSettingsPage');
+const TeamPage = page(() => import('./pages/merchant/settings/StorePages'), 'TeamPage');
+const CancelPlanPage = page(() => import('./pages/merchant/money/PlanSubPages'), 'CancelPlanPage');
+const ChoosePlanPage = page(() => import('./pages/merchant/money/PlanSubPages'), 'ChoosePlanPage');
+const CreditHistoryPage = page(() => import('./pages/merchant/money/PlanSubPages'), 'CreditHistoryPage');
+const InvoicesPage = page(() => import('./pages/merchant/money/PlanSubPages'), 'InvoicesPage');
+const RenewalPage = page(() => import('./pages/merchant/money/PlanSubPages'), 'RenewalPage');
+const TopUpPage = page(() => import('./pages/merchant/money/PlanSubPages'), 'TopUpPage');
+const LegalPage = page(() => import('./pages/public/LegalPage'), 'LegalPage');
+const FeaturesPage = page(() => import('./pages/public/MarketingPages'), 'FeaturesPage');
+const HowItWorksPage = page(() => import('./pages/public/MarketingPages'), 'HowItWorksPage');
+const LandingPage = page(() => import('./pages/public/VmLandingPage'), 'LandingPage');
+const PricingPage = page(() => import('./pages/public/PricingPage'), 'PricingPage');
+const DemoPage = page(() => import('./pages/DemoPage'), 'DemoPage');
+const ComponentGallery = page(() => import('./pages/dev/ComponentGallery'), 'ComponentGallery');
+const ContactPage = page(() => import('./pages/public/ContactPage'), 'ContactPage');
+const AboutPage = page(() => import('./pages/public/InfoPages'), 'AboutPage');
+const BlogPage = page(() => import('./pages/public/InfoPages'), 'BlogPage');
+const HelpPage = page(() => import('./pages/public/InfoPages'), 'HelpPage');
+const AcceptInvitePage = page(() => import('./pages/auth/AcceptInvitePage'), 'AcceptInvitePage');
+const WelcomePage = page(() => import('./pages/onboarding/WelcomePage'), 'WelcomePage');
+const PlaceholderPage = page(() => import('./pages/PlaceholderPage'), 'PlaceholderPage');
+const TrackOrderPage = page(() => import('./pages/public/TrackOrderPage'), 'TrackOrderPage');
 
 const placeholder = (path: string, title: string): RouteObject => ({ path, element: <PlaceholderPage title={title} /> });
 
@@ -130,49 +168,49 @@ export const routes: RouteObject[] = [
           { path: 'catalog/:productId/cancellation', element: <CancellationPolicyPage />, handle: { phoneFullScreen: true } },
           { path: 'orders', element: <OrdersPage /> },
           { path: 'orders/:orderId', element: <OrdersPage />, handle: { phoneFullScreen: true } },
-          { path: 'orders/:orderId/refund', element: <RefundPage />, handle: { phoneFullScreen: true } },
-          { path: 'orders/:orderId/disputes/:disputeId', element: <DisputePage />, handle: { phoneFullScreen: true } },
+          { path: 'orders/:orderId/refund', element: <RefundPage /> },
+          { path: 'orders/:orderId/disputes/:disputeId', element: <DisputePage /> },
           { path: 'customers', element: <CustomersPage /> },
           { path: 'customers/ignore-list', element: <Navigate to="/app/settings/protected-chats" replace /> },
           { path: 'customers/:customerId', element: <CustomersPage /> },
           // Loop B: customer money via Paystack. Loop A (plans and credits) is under plan/.
           { path: 'money', element: <PayoutsPage /> },
-          { path: 'money/settlements', element: <SettlementsPage />, handle: { phoneFullScreen: true } },
-          { path: 'money/level', element: <StoreLevelPage />, handle: { phoneFullScreen: true } },
-          { path: 'money/owed', element: <MoneyOwedPage />, handle: { phoneFullScreen: true } },
-          { path: 'money/transfer', element: <BankTransferPage />, handle: { phoneFullScreen: true } },
+          { path: 'money/settlements', element: <SettlementsPage /> },
+          { path: 'money/level', element: <StoreLevelPage /> },
+          { path: 'money/owed', element: <MoneyOwedPage /> },
+          { path: 'money/transfer', element: <BankTransferPage /> },
           { path: 'plan', element: <PlanPage /> },
-          { path: 'plan/choose', element: <ChoosePlanPage />, handle: { phoneFullScreen: true } },
-          { path: 'plan/top-up', element: <TopUpPage />, handle: { phoneFullScreen: true } },
-          { path: 'plan/renewal', element: <RenewalPage />, handle: { phoneFullScreen: true } },
-          { path: 'plan/cancel', element: <CancelPlanPage />, handle: { phoneFullScreen: true } },
-          { path: 'plan/invoices', element: <InvoicesPage />, handle: { phoneFullScreen: true } },
-          { path: 'plan/credits', element: <CreditHistoryPage />, handle: { phoneFullScreen: true } },
+          { path: 'plan/choose', element: <ChoosePlanPage /> },
+          { path: 'plan/top-up', element: <TopUpPage /> },
+          { path: 'plan/renewal', element: <RenewalPage /> },
+          { path: 'plan/cancel', element: <CancelPlanPage /> },
+          { path: 'plan/invoices', element: <InvoicesPage /> },
+          { path: 'plan/credits', element: <CreditHistoryPage /> },
           { path: 'ai', element: <AiSettingsPage /> },
-          { path: 'ai/personality', element: <PersonalityPage />, handle: { phoneFullScreen: true } },
-          { path: 'ai/rules', element: <RulesPage />, handle: { phoneFullScreen: true } },
-          { path: 'ai/hours', element: <HoursPage />, handle: { phoneFullScreen: true } },
-          { path: 'ai/chat-mode', element: <ChatModePage />, handle: { phoneFullScreen: true } },
-          { path: 'ai/away', element: <AwayMessagePage />, handle: { phoneFullScreen: true } },
-          { path: 'ai/review', element: <ReviewRepliesPage />, handle: { phoneFullScreen: true } },
+          { path: 'ai/personality', element: <PersonalityPage /> },
+          { path: 'ai/rules', element: <RulesPage /> },
+          { path: 'ai/hours', element: <HoursPage /> },
+          { path: 'ai/chat-mode', element: <ChatModePage /> },
+          { path: 'ai/away', element: <AwayMessagePage /> },
+          { path: 'ai/review', element: <ReviewRepliesPage /> },
           { path: 'insights', element: <InsightsPage /> },
           { path: 'settings', element: <StoreSettingsPage /> },
-          { path: 'settings/account', element: <AccountPage />, handle: { phoneFullScreen: true } },
-          { path: 'settings/delivery', element: <DeliveryZonesPage />, handle: { phoneFullScreen: true } },
-          { path: 'settings/notifications', element: <NotificationsPage />, handle: { phoneFullScreen: true } },
-          { path: 'settings/team', element: <TeamPage />, handle: { phoneFullScreen: true } },
-          { path: 'settings/team/invite', element: <InviteTeammatePage />, handle: { phoneFullScreen: true } },
-          { path: 'settings/privacy', element: <PrivacyLegalPage />, handle: { phoneFullScreen: true } },
-          { path: 'settings/privacy/consents', element: <ConsentLogPage />, handle: { phoneFullScreen: true } },
-          { path: 'settings/privacy/delete', element: <DeleteAccountPage />, handle: { phoneFullScreen: true } },
-          { path: 'settings/whatsapp', element: <WhatsAppSettingsPage />, handle: { phoneFullScreen: true } },
-          { path: 'settings/whatsapp/disconnect', element: <DisconnectWhatsAppPage />, handle: { phoneFullScreen: true } },
-          { path: 'settings/whatsapp/relink', element: <RelinkWhatsAppPage />, handle: { phoneFullScreen: true } },
-          { path: 'settings/payout', element: <PayoutAccountPage />, handle: { phoneFullScreen: true } },
-          { path: 'settings/protected-chats', element: <ProtectedChatsPage />, handle: { phoneFullScreen: true } },
+          { path: 'settings/account', element: <AccountPage /> },
+          { path: 'settings/delivery', element: <DeliveryZonesPage /> },
+          { path: 'settings/notifications', element: <NotificationsPage /> },
+          { path: 'settings/team', element: <TeamPage /> },
+          { path: 'settings/team/invite', element: <InviteTeammatePage /> },
+          { path: 'settings/privacy', element: <PrivacyLegalPage /> },
+          { path: 'settings/privacy/consents', element: <ConsentLogPage /> },
+          { path: 'settings/privacy/delete', element: <DeleteAccountPage /> },
+          { path: 'settings/whatsapp', element: <WhatsAppSettingsPage /> },
+          { path: 'settings/whatsapp/disconnect', element: <DisconnectWhatsAppPage /> },
+          { path: 'settings/whatsapp/relink', element: <RelinkWhatsAppPage /> },
+          { path: 'settings/payout', element: <PayoutAccountPage /> },
+          { path: 'settings/protected-chats', element: <ProtectedChatsPage /> },
           placeholder('settings/:section', 'Settings'),
           { path: 'guide', element: <GuidePage /> },
-          { path: 'notifications', element: <NotificationCenterPage />, handle: { phoneFullScreen: true } },
+          { path: 'notifications', element: <NotificationCenterPage /> },
           { path: 'more', element: <MorePage /> },
         ],
       },
