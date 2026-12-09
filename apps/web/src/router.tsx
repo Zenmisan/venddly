@@ -11,6 +11,7 @@ import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from './pages/
 import { ChatOptionsPage } from './pages/merchant/ChatOptionsPage';
 import { InsightsPage } from './pages/merchant/InsightsPage';
 import { CustomersPage } from './pages/merchant/CustomersPage';
+import { GuidePage } from './pages/merchant/GuidePage';
 import { InboxPage } from './pages/merchant/InboxPage';
 import { CancellationPolicyPage } from './pages/merchant/CancellationPolicyPage';
 import { CatalogPage } from './pages/merchant/CatalogPage';
@@ -170,7 +171,7 @@ export const routes: RouteObject[] = [
           { path: 'settings/payout', element: <PayoutAccountPage />, handle: { phoneFullScreen: true } },
           { path: 'settings/protected-chats', element: <ProtectedChatsPage />, handle: { phoneFullScreen: true } },
           placeholder('settings/:section', 'Settings'),
-          placeholder('guide', 'Platform guide'),
+          { path: 'guide', element: <GuidePage /> },
           { path: 'notifications', element: <NotificationCenterPage />, handle: { phoneFullScreen: true } },
           { path: 'more', element: <MorePage /> },
         ],
