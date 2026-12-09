@@ -1,40 +1,79 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { requestPasswordReset, resetPassword, sendVerificationEmail, verifyEmail } from '../../auth/authClient';
-import { Logo } from '../../components/brand/Logo';
-import { BrandAside } from '../../components/layout/BrandAside';
-import { SplitShell } from '../../components/layout/SplitShell';
+import { ArrowLeft, MessageCircle, ShieldCheck, Sparkles, Wallet } from 'lucide-react';
+import markUrl from '../../assets/logo-mark.webp';
+import { BENEFITS } from '../../components/layout/BrandAside';
 import { Banner } from '../../components/ui/Banner';
 import { Button, buttonClass } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { cn } from '../../lib/cn';
 
-/** Same shell as Log in (no Figma frames for these screens). */
+const AUTH_BENEFIT_ICONS = [MessageCircle, Wallet, ShieldCheck];
+
+/**
+ * Sign-in screens (log in, forgot / reset password, verify email, accept invite) in VendorMind's
+ * Onboard.tsx shell: logo bar, a brand card on the left (hidden on phones) and the form card.
+ */
 export function AuthCard({ eyebrow, title, body, children, footer, onSubmit }: { eyebrow: string; title: string; body?: ReactNode; children?: ReactNode; footer: ReactNode; onSubmit?: (e: FormEvent) => void }) {
   return (
-    <SplitShell aside={<BrandAside />}>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          onSubmit?.(e);
-        }}
-        noValidate
-        className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-canvas sm:border-x sm:border-line lg:min-h-0 lg:max-w-[440px] lg:rounded-lg lg:border lg:bg-surface"
-      >
-        <main className="flex flex-1 flex-col gap-4 px-6 py-12 lg:px-8 lg:pb-4 lg:pt-8">
-          <div className="lg:hidden">
-            <Logo />
-          </div>
-          <p className="type-caption uppercase text-link">{eyebrow}</p>
-          <h1 className="type-display">{title}</h1>
-          {body && <p className="type-body text-fg-secondary">{body}</p>}
-          {children}
-        </main>
-        <footer className="sticky bottom-0 flex flex-col gap-1 border-t border-line bg-surface px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:static lg:rounded-b-lg lg:border-0 lg:px-8 lg:pb-8 lg:pt-2">
-          {footer}
-        </footer>
-      </form>
-    </SplitShell>
+    <div style={{ minHeight: '100dvh', background: 'var(--bg)', display: 'flex', flexDirection: 'column' }}>
+      <header style={{ background: 'var(--surface)', borderBottom: '1px solid var(--border)', padding: '1rem 1.5rem' }}>
+        <div style={{ maxWidth: 980, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+          <Link to="/" aria-label="Venddly home" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', textDecoration: 'none' }}>
+            <img src={markUrl} alt="" style={{ width: 34, height: 22, objectFit: 'contain' }} />
+            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1rem', color: 'var(--text)' }}>Venddly</span>
+          </Link>
+          <Link to="/" className="btn-ghost" style={{ textDecoration: 'none' }}>
+            <ArrowLeft size={13} /> Home
+          </Link>
+        </div>
+      </header>
+      <main className="vd-onb-main" style={{ flex: 1, padding: '3rem 1.5rem' }}>
+        <div className="onboard-shell" style={{ maxWidth: 980, margin: '0 auto', display: 'grid', gridTemplateColumns: '0.9fr 1.1fr', gap: '2rem', alignItems: 'start' }}>
+          <aside className="card-raised animate-fade-up vd-onb-aside" style={{ padding: '1.75rem' }}>
+            <div className="badge" style={{ background: 'rgba(99,102,241,0.1)', color: '#818CF8', marginBottom: '1rem' }}>
+              <Sparkles size={13} /> Venddly for sellers
+            </div>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', fontWeight: 800, lineHeight: 1.15, margin: '0 0 0.75rem' }}>Sell on WhatsApp, on autopilot</h2>
+            <p style={{ color: 'var(--text-2)', fontSize: '0.9rem', lineHeight: 1.7, margin: '0 0 1.5rem' }}>
+              Your AI answers customers, takes orders and collects payment. You step in when it matters.
+            </p>
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '1rem' }}>
+              {BENEFITS.map((b, i) => {
+                const Icon = AUTH_BENEFIT_ICONS[i] ?? Sparkles;
+                return (
+                  <li key={b.title} style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+                    <span style={{ width: 32, height: 32, borderRadius: 8, background: 'var(--surface-raised)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <Icon size={15} color="#818CF8" />
+                    </span>
+                    <span>
+                      <span style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700 }}>{b.title}</span>
+                      <span style={{ display: 'block', fontSize: '0.76rem', color: 'var(--text-3)' }}>{b.body}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </aside>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              onSubmit?.(e);
+            }}
+            noValidate
+            className="card-raised animate-fade-up-1 vd-onb-card"
+            style={{ padding: '2rem' }}
+          >
+            <p style={{ margin: '0 0 0.3rem', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#818CF8' }}>{eyebrow}</p>
+            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem', fontWeight: 800, margin: '0 0 0.4rem' }}>{title}</h1>
+            {body && <p style={{ fontSize: '0.92rem', color: 'var(--text-2)', margin: '0 0 0.5rem', lineHeight: 1.6 }}>{body}</p>}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1rem' }}>{children}</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '1.75rem' }}>{footer}</div>
+          </form>
+        </div>
+      </main>
+    </div>
   );
 }
 
