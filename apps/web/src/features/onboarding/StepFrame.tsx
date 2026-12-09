@@ -86,14 +86,14 @@ function FooterButton({ action, variant }: { action: FooterAction; variant: 'pri
 }
 
 /** Step rail: VendorMind's numbered vertical list with a connector line. */
-function StepRail({ ctx }: { ctx: StepContext }) {
+function StepRail({ current }: { current: number }) {
   return (
     <ol aria-label="Setup steps" style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem', position: 'relative', margin: '0.5rem 0', padding: 0, listStyle: 'none' }}>
       <li aria-hidden className="vd-onb-rail-line" />
       {ONBOARDING_STEPS.map((s, i) => {
         const n = i + 1;
-        const isActive = n === ctx.number;
-        const isCompleted = n < ctx.number;
+        const isActive = n === current;
+        const isCompleted = n < current;
         return (
           <li key={s.slug} aria-current={isActive ? 'step' : undefined} style={{ display: 'grid', gridTemplateColumns: '26px 1fr', gap: '1.25rem', alignItems: 'start', padding: '0.55rem 0.5rem', position: 'relative', zIndex: 1 }}>
             <span
@@ -122,6 +122,51 @@ function StepRail({ ctx }: { ctx: StepContext }) {
   );
 }
 
+/**
+ * VendorMind Onboard.tsx shell: logo bar, then two columns. Left: "Store setup" card with the numbered
+ * step rail and a quick tip (hidden on phones). Right: `children`.
+ */
+export function OnboardShell({ current, tip, headerRight, children }: { current: number; tip: string; headerRight?: ReactNode; children: ReactNode }) {
+  return (
+    <div style={{ minHeight: '100dvh', background: 'var(--bg)', display: 'flex', flexDirection: 'column' }}>
+      <header style={{ background: 'var(--surface)', borderBottom: '1px solid var(--border)', padding: '1rem 1.5rem' }}>
+        <div style={{ maxWidth: 980, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+          <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', textDecoration: 'none' }}>
+            <img src={markUrl} alt="" style={{ width: 34, height: 22, objectFit: 'contain' }} />
+            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1rem', color: 'var(--text)' }}>Venddly</span>
+          </Link>
+          {headerRight}
+        </div>
+      </header>
+
+      <main className="vd-onb-main" style={{ flex: 1, padding: '3rem 1.5rem' }}>
+        <div className="onboard-shell" style={{ maxWidth: 980, margin: '0 auto', display: 'grid', gridTemplateColumns: '0.9fr 1.1fr', gap: '2rem', alignItems: 'start' }}>
+          <aside className="card-raised animate-fade-up vd-onb-aside" style={{ padding: '1.5rem', position: 'sticky', top: 24 }}>
+            <div className="badge" style={{ background: 'rgba(99,102,241,0.1)', color: '#818CF8', marginBottom: '1rem' }}>
+              <Wifi size={13} />
+              Store setup
+            </div>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', fontWeight: 800, lineHeight: 1.15, margin: '0 0 0.75rem' }}>Get your WhatsApp sales agent ready.</h2>
+            <p style={{ color: 'var(--text-2)', fontSize: '0.9rem', lineHeight: 1.7, margin: '0 0 1.25rem' }}>
+              Link WhatsApp, add your products, set up your AI, and connect Paystack payouts.
+            </p>
+            <StepRail current={current} />
+            <div className="vd-onb-tip">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
+                <Sparkles size={14} color="#818CF8" />
+                <span style={{ fontSize: '0.76rem', fontWeight: 800, color: '#818CF8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Quick Tip</span>
+              </div>
+              <p style={{ fontSize: '0.74rem', color: 'var(--text-2)', margin: 0, lineHeight: 1.6 }}>{tip}</p>
+            </div>
+          </aside>
+
+          <div style={{ display: 'grid', gap: '1.5rem', minWidth: 0 }}>{children}</div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
 /** Steps with their own chat preview (or nothing to preview yet) skip the live buyer preview. */
 const NO_PREVIEW = new Set(['create-account', 'ai-personality', 'test-ai']);
 
@@ -140,41 +185,15 @@ export function StepFrame({ ctx, title, subtitle, children, primary, secondary, 
   const meta = STEP_META[ctx.step.slug];
 
   return (
-    <div style={{ minHeight: '100dvh', background: 'var(--bg)', display: 'flex', flexDirection: 'column' }}>
-      <header style={{ background: 'var(--surface)', borderBottom: '1px solid var(--border)', padding: '1rem 1.5rem' }}>
-        <div style={{ maxWidth: 980, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
-          <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', textDecoration: 'none' }}>
-            <img src={markUrl} alt="" style={{ width: 34, height: 22, objectFit: 'contain' }} />
-            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1rem', color: 'var(--text)' }}>Venddly</span>
-          </Link>
-          <span className="badge" style={{ background: 'var(--surface-raised)', color: 'var(--text-2)' }}>
-            Step {ctx.number} of {ctx.total}
-          </span>
-        </div>
-      </header>
-
-      <main className="vd-onb-main" style={{ flex: 1, padding: '3rem 1.5rem' }}>
-        <div className="onboard-shell" style={{ maxWidth: 980, margin: '0 auto', display: 'grid', gridTemplateColumns: '0.9fr 1.1fr', gap: '2rem', alignItems: 'start' }}>
-          <aside className="card-raised animate-fade-up vd-onb-aside" style={{ padding: '1.5rem', position: 'sticky', top: 24 }}>
-            <div className="badge" style={{ background: 'rgba(99,102,241,0.1)', color: '#818CF8', marginBottom: '1rem' }}>
-              <Wifi size={13} />
-              Store setup
-            </div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', fontWeight: 800, lineHeight: 1.15, margin: '0 0 0.75rem' }}>Get your WhatsApp sales agent ready.</h2>
-            <p style={{ color: 'var(--text-2)', fontSize: '0.9rem', lineHeight: 1.7, margin: '0 0 1.25rem' }}>
-              Link WhatsApp, add your products, set up your AI, and connect Paystack payouts.
-            </p>
-            <StepRail ctx={ctx} />
-            <div className="vd-onb-tip">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
-                <Sparkles size={14} color="#818CF8" />
-                <span style={{ fontSize: '0.76rem', fontWeight: 800, color: '#818CF8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Quick Tip</span>
-              </div>
-              <p style={{ fontSize: '0.74rem', color: 'var(--text-2)', margin: 0, lineHeight: 1.6 }}>{meta.tip}</p>
-            </div>
-          </aside>
-
-          <div style={{ display: 'grid', gap: '1.5rem', minWidth: 0 }}>
+    <OnboardShell
+      current={ctx.number}
+      tip={meta.tip}
+      headerRight={
+        <span className="badge" style={{ background: 'var(--surface-raised)', color: 'var(--text-2)' }}>
+          Step {ctx.number} of {ctx.total}
+        </span>
+      }
+    >
             <form onSubmit={handleSubmit} noValidate className="card-raised animate-fade-up-1 vd-onb-card" style={{ padding: '2rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '1.25rem' }}>
                 <Link to={ctx.prevPath} className="btn-ghost" style={{ textDecoration: 'none', padding: '0.4rem 0.8rem' }}>
@@ -204,10 +223,7 @@ export function StepFrame({ ctx, title, subtitle, children, primary, secondary, 
                 <BuyerPreview />
               </div>
             )}
-          </div>
-        </div>
-      </main>
-    </div>
+    </OnboardShell>
   );
 }
 

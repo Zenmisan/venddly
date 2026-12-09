@@ -1,45 +1,69 @@
+import { ArrowRight, MessageCircle, ShieldCheck, Sparkles, Wallet } from 'lucide-react';
 import { Link } from 'react-router';
-import { Logo } from '../../components/brand/Logo';
-import { BenefitsCard } from '../../components/layout/BrandAside';
-import { SplitShell } from '../../components/layout/SplitShell';
-import { buttonClass } from '../../components/ui/Button';
-import { ChatBubble } from '../../components/ui/ChatBubble';
+import { BENEFITS } from '../../components/layout/BrandAside';
+import { OnboardShell } from '../../features/onboarding/StepFrame';
 import { stepPath } from '../../features/onboarding/steps';
-import { cn } from '../../lib/cn';
+
+const BENEFIT_ICONS = [MessageCircle, Wallet, ShieldCheck];
 
 /**
- * Figma "Onboarding / Welcome / Default" (node 13:365). Comes before step 1.
- * Desktop: the benefits move to the side panel and a sample chat shows what the AI does.
+ * Welcome, before step 1 (Figma 13:365), in VendorMind's Onboard.tsx shell: the step rail shows the
+ * whole setup ahead, and the main card pitches Venddly with a sample chat and the three benefits.
  */
 export function WelcomePage() {
   return (
-    <SplitShell aside={<BenefitsCard className="bg-canvas" />}>
-      <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-canvas sm:border-x sm:border-line lg:min-h-0 lg:max-w-[560px] lg:border-0 lg:bg-transparent">
-        <main className="flex flex-1 flex-col gap-4 px-6 py-12 lg:p-0">
-          <div className="lg:hidden">
-            <Logo />
-          </div>
-          <p className="type-caption uppercase text-link">Merchant setup</p>
-          <h1 className="type-display lg:text-[40px] lg:leading-[48px]">Sell on WhatsApp, on autopilot</h1>
-          <p className="type-body text-fg-secondary">
-            Your AI answers customers, takes orders and collects payment. You step in when it matters.
-          </p>
-          <BenefitsCard className="lg:hidden" />
-          <div aria-hidden className="hidden flex-col gap-2 rounded-lg border border-line bg-surface p-4 lg:flex">
-            <ChatBubble sender="buyer">Do you have the black sneakers in size 42?</ChatBubble>
-            <ChatBubble sender="ai">Yes, size 42 is in stock at 25,000 naira. Want me to send a payment link?</ChatBubble>
-            <ChatBubble sender="buyer">Yes please</ChatBubble>
-          </div>
-        </main>
-        <footer className="sticky bottom-0 flex flex-col gap-1 border-t border-line bg-surface px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:static lg:mt-8 lg:flex-row lg:gap-2 lg:border-0 lg:bg-transparent lg:p-0">
-          <Link to={stepPath('create-account')} className={cn(buttonClass(), 'w-full lg:w-auto lg:min-w-48')}>
-            Create account
+    <OnboardShell
+      current={0}
+      tip="Setup takes about ten minutes. Have your WhatsApp Business phone and your bank details nearby."
+      headerRight={
+        <Link to="/login" className="btn-ghost" style={{ textDecoration: 'none' }}>
+          Log in <ArrowRight size={13} />
+        </Link>
+      }
+    >
+      <section className="card-raised animate-fade-up-1 vd-onb-card" style={{ padding: '2rem' }}>
+        <div style={{ width: 44, height: 44, borderRadius: 12, background: 'rgba(99,102,241,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1rem' }}>
+          <Sparkles size={21} color="#818CF8" />
+        </div>
+        <p style={{ margin: '0 0 0.3rem', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#818CF8' }}>Merchant setup</p>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '1.85rem', fontWeight: 800, lineHeight: 1.15, margin: '0 0 0.5rem' }}>Sell on WhatsApp, on autopilot</h1>
+        <p style={{ fontSize: '0.92rem', color: 'var(--text-2)', margin: '0 0 1.5rem', lineHeight: 1.65 }}>
+          Your AI answers customers, takes orders and collects payment. You step in when it matters.
+        </p>
+
+        <div aria-hidden className="card" style={{ padding: '1rem', display: 'grid', gap: '0.6rem', marginBottom: '1.5rem', background: 'var(--bg)' }}>
+          <p style={{ margin: 0, fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-3)' }}>Sample chat</p>
+          <div className="conv-bubble from-user" style={{ justifySelf: 'start', maxWidth: '85%' }}>Do you have the black sneakers in size 42?</div>
+          <div className="conv-bubble from-ai" style={{ justifySelf: 'end', maxWidth: '85%' }}>Yes, size 42 is in stock at ₦25,000. Want me to send a payment link?</div>
+          <div className="conv-bubble from-user" style={{ justifySelf: 'start', maxWidth: '85%' }}>Yes please</div>
+        </div>
+
+        <ul style={{ listStyle: 'none', margin: '0 0 1.75rem', padding: 0, display: 'grid', gap: '0.9rem' }}>
+          {BENEFITS.map((b, i) => {
+            const Icon = BENEFIT_ICONS[i] ?? Sparkles;
+            return (
+              <li key={b.title} style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+                <span style={{ width: 32, height: 32, borderRadius: 8, background: 'var(--surface-raised)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <Icon size={15} color="#818CF8" />
+                </span>
+                <span>
+                  <span style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700 }}>{b.title}</span>
+                  <span style={{ display: 'block', fontSize: '0.76rem', color: 'var(--text-3)' }}>{b.body}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="vd-onb-footer" style={{ marginTop: 0 }}>
+          <Link to={stepPath('create-account')} className="btn-primary vd-onb-btn" style={{ textDecoration: 'none', justifyContent: 'center', padding: '0.85rem 1.25rem' }}>
+            <ArrowRight size={15} /> Create account
           </Link>
-          <Link to="/login" className={cn(buttonClass({ variant: 'ghost' }), 'w-full lg:w-auto')}>
+          <Link to="/login" className="btn-ghost vd-onb-btn" style={{ textDecoration: 'none', justifyContent: 'center' }}>
             I already have an account
           </Link>
-        </footer>
-      </div>
-    </SplitShell>
+        </div>
+      </section>
+    </OnboardShell>
   );
 }

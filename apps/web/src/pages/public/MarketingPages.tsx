@@ -1,4 +1,4 @@
-import { BadgeCheck, Check, Banknote, Bell, Boxes, Hand, MessageCircle, ShieldCheck, ShoppingBag, Sparkles, Truck, UserRoundX, Users } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Check, CheckCircle, Clock, Banknote, Bell, Boxes, Hand, MessageCircle, ShieldCheck, ShoppingBag, Sparkles, Truck, UserRoundX, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { stateAt } from '../../features/demo/demoTimeline';
@@ -15,30 +15,42 @@ import { cn } from '../../lib/cn';
 
 const Section = ({ children, className }: { children: ReactNode; className?: string }) => <section className={cn('w-full py-10 lg:py-16', className)}>{children}</section>;
 
-function Cta({ title = 'Ready to let your WhatsApp sell for you?', body = 'Set up takes a few minutes. You can test the AI privately before customers see it.' }: { title?: string; body?: string }) {
+/** VendorMind LegalPage.tsx page head: centered badge, display title, lede. */
+function PageHead({ badge, Icon, title, lede }: { badge: string; Icon: LucideIcon; title: string; lede?: string }) {
   return (
-    <Section>
-      <div className="flex flex-col items-start gap-4 rounded-2xl bg-accent p-8 text-fg-inverse lg:flex-row lg:items-center lg:justify-between lg:p-12">
-        <div className="flex flex-col gap-2">
-          <h2 className="type-display">{title}</h2>
-          <p className="type-body opacity-90">{body}</p>
-        </div>
-        <Link to="/signup" className={cn(buttonClass(), 'bg-fg-inverse text-link hover:opacity-90')}>
-          Create your store
-        </Link>
+    <div style={{ textAlign: 'center', maxWidth: 720, margin: '0 auto 3.5rem' }}>
+      <div className="badge" style={{ background: 'rgba(99,102,241,0.12)', color: '#818CF8', margin: '0 auto 1rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+        <Icon size={13} /> {badge}
       </div>
-    </Section>
+      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 4vw, 3rem)', fontWeight: 800, margin: '0 0 0.75rem', letterSpacing: '-0.02em', lineHeight: 1.2 }}>{title}</h1>
+      {lede && <p style={{ color: 'var(--text-2)', fontSize: '1.1rem', lineHeight: 1.6, margin: 0 }}>{lede}</p>}
+    </div>
   );
 }
 
-function Feature({ icon: Icon, title, body }: { icon: LucideIcon; title: string; body: string }) {
+function Cta({ title = 'Ready to let your WhatsApp sell for you?', body = 'Set up takes a few minutes. You can test the AI privately before customers see it.' }: { title?: string; body?: string }) {
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-5">
-      <span className="flex size-10 items-center justify-center rounded-full bg-accent-subtle text-link">
-        <Icon className="size-5" strokeWidth={1.5} aria-hidden />
-      </span>
-      <p className="type-subtitle">{title}</p>
-      <p className="type-body-sm text-fg-secondary">{body}</p>
+    <div className="card-raised" style={{ padding: '3rem 2.5rem', maxWidth: 760, margin: '0 auto', textAlign: 'center', background: 'var(--surface-raised)' }}>
+      <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.7rem', fontWeight: 800, margin: '0 0 0.5rem' }}>{title}</h2>
+      <p style={{ color: 'var(--text-2)', fontSize: '0.98rem', margin: '0 0 1.75rem', lineHeight: 1.6 }}>{body}</p>
+      <Link to="/signup" className="btn-primary" style={{ padding: '0.85rem 1.75rem', fontSize: '0.95rem', textDecoration: 'none', display: 'inline-flex' }}>
+        Create your store <ArrowRight size={15} />
+      </Link>
+    </div>
+  );
+}
+
+const TONES = ['#818CF8', '#F59E0B', '#10B981', '#3B82F6', '#EC4899', '#8B5CF6'];
+const tint = (c: string) => `${c}1f`;
+
+function Feature({ icon: Icon, title, body, tone }: { icon: LucideIcon; title: string; body: string; tone: string }) {
+  return (
+    <div className="card-raised" style={{ padding: '1.75rem' }}>
+      <div style={{ width: 44, height: 44, borderRadius: 12, background: tint(tone), color: tone, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.1rem' }}>
+        <Icon size={22} aria-hidden />
+      </div>
+      <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: '0 0 0.5rem' }}>{title}</h3>
+      <p style={{ color: 'var(--text-2)', fontSize: '0.95rem', lineHeight: 1.65, margin: 0 }}>{body}</p>
     </div>
   );
 }
@@ -248,23 +260,22 @@ const GROUPS: Array<{ title: string; items: Array<{ icon: LucideIcon; title: str
 /** Features page "/features". */
 export function FeaturesPage() {
   return (
-    <>
-      <Section className="pb-4 lg:pb-8">
-        <p className="type-caption uppercase text-link">Features</p>
-        <h1 className="type-display mt-2 max-w-2xl lg:text-5xl">Everything you need to sell on WhatsApp without being on your phone all day</h1>
-      </Section>
-      {GROUPS.map((g) => (
-        <Section key={g.title} className="py-6 lg:py-8">
-          <h2 className="type-title mb-4">{g.title}</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {g.items.map((f) => (
-              <Feature key={f.title} {...f} />
-            ))}
-          </div>
-        </Section>
-      ))}
+    <div>
+      <PageHead badge="Complete feature set" Icon={Sparkles} title="Everything you need to sell on WhatsApp without being on your phone all day" lede="Venddly is not a menu bot. It answers like your best salesperson, sells only what is in stock, takes payment through Paystack, and lets you step in any time." />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '3rem', maxWidth: 960, margin: '0 auto 4rem' }}>
+        {GROUPS.map((g, gi) => (
+          <section key={g.title}>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', fontWeight: 800, margin: '0 0 1.25rem', color: TONES[gi % TONES.length] }}>{g.title}</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', gap: '1.25rem' }}>
+              {g.items.map((f, i) => (
+                <Feature key={f.title} {...f} tone={TONES[(gi + i) % TONES.length]!} />
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
       <Cta />
-    </>
+    </div>
   );
 }
 
@@ -278,40 +289,40 @@ const STEPS = [
   { title: 'Go live', body: 'The AI starts replying to customers. You can pause it or take over any chat.' },
 ];
 
-/** How it works page "/how-it-works". */
+/** How it works page "/how-it-works": VendorMind's numbered step cards. */
 export function HowItWorksPage() {
   return (
-    <>
-      <Section className="pb-4 lg:pb-8">
-        <p className="type-caption uppercase text-link">How it works</p>
-        <h1 className="type-display mt-2 max-w-2xl lg:text-5xl">From sign-up to your first AI sale</h1>
-        <p className="type-body mt-3 max-w-2xl text-fg-secondary">You set it up once from your phone. After that the AI handles the chats, and you step in when it needs you.</p>
-      </Section>
-      <Section className="grid gap-10 py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] lg:py-8">
-        <ol className="flex flex-col gap-3">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="flex gap-4 rounded-lg border border-line bg-surface p-4">
-              <span className="type-label flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-subtle text-link">{i + 1}</span>
-              <span className="flex flex-col">
-                <span className="type-subtitle">{s.title}</span>
-                <span className="type-body-sm text-fg-secondary">{s.body}</span>
-              </span>
+    <div>
+      <PageHead badge="Setup guide" Icon={Clock} title="From sign-up to your first AI sale" lede="You set it up once from your phone. After that the AI handles the chats, and you step in when it needs you." />
+      <div className="vd-hiw-grid" style={{ maxWidth: 1000, margin: '0 auto 4rem', display: 'grid', gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 0.8fr)', gap: '2rem', alignItems: 'start' }}>
+        <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          {STEPS.map((st, i) => (
+            <li key={st.title} className="card-raised" style={{ padding: '1.75rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.6rem' }}>
+                <span style={{ fontSize: '2.2rem', fontWeight: 900, color: TONES[i % TONES.length], fontFamily: 'var(--font-display)', lineHeight: 1 }}>{String(i + 1).padStart(2, '0')}</span>
+                <h3 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>{st.title}</h3>
+              </div>
+              <p style={{ color: 'var(--text-2)', fontSize: '0.98rem', lineHeight: 1.65, margin: 0 }}>{st.body}</p>
             </li>
           ))}
         </ol>
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            <h2 className="type-title">What your customer sees</h2>
-            <p className="type-body-sm text-fg-secondary">A normal WhatsApp chat with your store. They never see the Venddly name.</p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', position: 'sticky', top: 96 }}>
+          <div className="card-raised" style={{ padding: '1.75rem' }}>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 800, margin: '0 0 0.4rem' }}>What your customer sees</h2>
+            <p style={{ color: 'var(--text-2)', fontSize: '0.9rem', margin: '0 0 1.25rem' }}>A normal WhatsApp chat with your store. They never see the Venddly name.</p>
+            <ChatDemo />
           </div>
-          <ChatDemo />
-          <div className="flex flex-col gap-2 rounded-lg bg-accent-subtle p-4">
-            <p className="type-subtitle">When the customer pays</p>
-            <p className="type-body-sm text-fg-secondary">Paystack takes the payment, sends your share to your bank, and you get an order to pack and deliver. The customer gets a tracking page.</p>
+          <div className="card-raised" style={{ padding: '1.5rem', borderLeft: '3px solid #10B981' }}>
+            <p style={{ margin: 0, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <CheckCircle size={18} color="#10B981" /> When the customer pays
+            </p>
+            <p style={{ margin: '0.5rem 0 0', color: 'var(--text-2)', fontSize: '0.9rem', lineHeight: 1.6 }}>
+              Paystack takes the payment, sends your share to your bank, and you get an order to pack and deliver. The customer gets a tracking page.
+            </p>
           </div>
         </div>
-      </Section>
+      </div>
       <Cta title="Set it up in a few minutes" />
-    </>
+    </div>
   );
 }

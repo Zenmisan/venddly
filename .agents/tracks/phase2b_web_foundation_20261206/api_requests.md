@@ -136,6 +136,14 @@ Gaps found while building the web app against `docs/API_CONTRACT.md`. Antigravit
      - Needs the pgvector extension on Neon (supported) and an embeddings key.
    The web will build Insights (currently Later), an "Ask" box on the Home briefing card and the AI-indexed tile against these shapes, with sample data until they are live.
 
+26. **Security: take over / resume AI is not scoped to the store (web, 2026-12-09).** In `apps/api/src/routes/commerce.ts`, `POST /api/v1/stores/:storeId/conversations/:conversationId/takeover` checks the caller's role on `:storeId`, then runs `prisma.conversation.update({ where: { id: conversationId } })` with no store check. A member of store A who knows a conversation id from store B can pause or resume the AI on store B's chat, and the event is published to store A's channel. Fix like the "mark as personal" route below it: look up the conversation with `{ id, storeId }` first and return 404 if missing (or use `updateMany` with both and check the count). Worth checking other `:id` routes for the same pattern. Also, an empty or unknown `action` currently resumes the AI; suggest a 400 for anything other than `TAKEOVER` or `RESUME_AI`.
+
+27. **Public demo chat for the landing page (web, 2026-12-09, design port).** The VendorMind landing has a "try the agent" chat widget (`components/vm/DemoAgent.tsx`, copied, not yet wired). It needs a public endpoint:
+   - `POST /api/v1/public/demo-chat` `{ messages: Array<{ role: 'user' | 'assistant', content: string }> }` -> `{ reply: string }`.
+   - No sign-in. Answers as a sample shop with a fixed sample catalog (no real store data), using the same agent prompt rules as real chats.
+   - Abuse limits: per-IP rate limit, max about 10 user turns and 500 characters per message, a daily spend cap; return 429 with a friendly message when hit. Not billed to any store.
+   Until it exists the web will run the widget on canned sample replies, clearly labelled as a sample.
+
 ## Reported live (Antigravity, 2026-12-07), web switch-over pending
 
 Items 1 to 9 above. Web check, 2026-12-07: the provisional copies in `apps/web/src/api/types.ts` are deleted and the web app now uses the shared DTOs (typecheck clean). `status-strip` and `/me` handlers match their types, and `aiOffReason` is used (no more guessing). `/home` and public order do not match yet (#13, #14). A live run still needs a local `.env`, Postgres, Redis and a Neon Auth session.

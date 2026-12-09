@@ -42,7 +42,7 @@ function SidebarLink({ item, handoffs }: { item: NavItem; handoffs: number }) {
   );
 }
 
-function useSignOut() {
+export function useSignOut() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   return async () => {

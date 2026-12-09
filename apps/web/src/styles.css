@@ -514,3 +514,13 @@ html { background: var(--bg); }
   .vd-onb-footer { flex-direction: column; align-items: stretch; }
   .vd-onb-btn { width: 100%; }
 }
+
+/* Public pages header links: VendorMind LegalPage.tsx (active = indigo, bold). */
+.vd-public-link { color: var(--text-2); text-decoration: none; font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+.vd-public-link:hover { color: var(--text); }
+.vd-public-link.active { color: #818CF8; font-weight: 700; }
+@media (max-width: 767.98px) {
+  .vd-public-link { display: none; }
+  .vd-public-main { padding: 2rem 1rem 4rem !important; }
+}
+@media (max-width: 900px) { .vd-hiw-grid { grid-template-columns: 1fr !important; } .vd-hiw-grid > div { position: static !important; } }
