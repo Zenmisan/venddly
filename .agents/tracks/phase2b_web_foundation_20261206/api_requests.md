@@ -144,7 +144,7 @@ Gaps found while building the web app against `docs/API_CONTRACT.md`. Antigravit
    - Abuse limits: per-IP rate limit, max about 10 user turns and 500 characters per message, a daily spend cap; return 429 with a friendly message when hit. Not billed to any store.
    Until it exists the web will run the widget on canned sample replies, clearly labelled as a sample.
 
-28. **Demo chat replies: no fake payment links, no emojis (web, 2026-12-09, founder screenshot).** `POST /public/demo-chat` replies seen live:
+28. **[Done by Antigravity 2026-12-09, checked by web: prompt forbids URLs and emojis; sanitizeDemoReply() strips any that slip through; api tests pass.]** **Demo chat replies: no fake payment links, no emojis (web, 2026-12-09, founder screenshot).** `POST /public/demo-chat` replies seen live:
     - It invents a real-looking checkout URL ("Here's your Paystack link: https://paystack.com/pay/glowskin-order-12345"). Visitors may click it, and it is not a real link. Please never output URLs. Say instead that in a real store the AI sends a secure Paystack link at this point (for example "In a real store I would now send you a secure Paystack link to pay. This is a demo, so no payment is taken.").
     - It uses emojis ("Welcome to GlowSkin Lagos 🌟"). Venddly copy uses none; please tell the model not to use emojis in demo replies.
     - Web side is done: long words and links now wrap inside the bubble, and the chat scrolls on its own (Lenis opt-out).
