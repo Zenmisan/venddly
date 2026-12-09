@@ -33,6 +33,16 @@ import { publishStoreEvent, redis } from '@venddly/workers/redis';
 import { requireAuth, requireStoreRole } from '../middleware/auth';
 import { sendTeamInviteEmail } from '../lib/mailer';
 
+export function sanitizeDemoReply(raw: string): string {
+  return raw
+    .replace(/https?:\/\/[^\s)]+/gi, '[secure Paystack link in a real store]')
+    .replace(/\b(?:www\.)?paystack\.com\/[^\s)]+/gi, '[secure Paystack link in a real store]')
+    .replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 export async function registerMoneyAndPublicRoutes(app: FastifyInstance) {
   // Public/Auth billing plans & credit packages catalog (api_requests.md #2)
   app.get('/api/v1/billing/plans', async () => {
@@ -627,10 +637,11 @@ export async function registerMoneyAndPublicRoutes(app: FastifyInstance) {
     },
   );
 
-  // Public Landing Page Demo Chat (#27 — fixed sample shop, strict IP + turn + daily caps, never bills any store)
+  // Public Landing Page Demo Chat (#27 & #28 — fixed sample shop, strict IP + turn + daily caps, zero URLs, zero emojis)
   const DEMO_SYSTEM_PROMPT = [
     'You are Zinc Demo, the WhatsApp sales assistant for "GlowSkin Lagos" (a sample skincare store on Venddly).',
-    'Tone: warm, concise, WhatsApp-friendly Nigerian English (understand Pidgin naturally). No em-dashes.',
+    'Tone: warm, concise, plain-text Nigerian English (understand Pidgin naturally).',
+    'Formatting rules: NEVER use any emojis. NEVER use em-dashes. NEVER output any URL, website, or payment link.',
     'Fixed sample catalog (ONLY quote these exact prices):',
     '- Vitamin C Brightening Serum (30ml): ₦12,000 (15 in stock)',
     '- Whipped Shea Body Butter (250g): ₦8,500 (22 in stock)',
@@ -640,7 +651,8 @@ export async function registerMoneyAndPublicRoutes(app: FastifyInstance) {
     '- Lekki / Victoria Island: ₦2,500 (same day, 2-4 hrs)',
     '- Ikeja / Yaba / Mainland: ₦3,500 (next business day)',
     '- Pickup at Lekki Phase 1: Free',
-    'Rules: Never invent products or prices. If asked for a discount, politely say you will check with the shop owner. Explain that real checkouts send a Paystack link and hold stock for 30 minutes. Keep replies under 4 short lines.',
+    'Checkout rule: NEVER invent or write a URL or Paystack link. When a visitor is ready to pay, say: "In a real store I would now send you a secure Paystack link to pay and hold your items for 30 minutes. This is a demo, so no payment is taken."',
+    'Other rules: Never invent products or prices. If asked for a discount, politely say you will check with the shop owner. Keep replies under 4 short lines.',
   ].join('\n');
 
   app.post('/api/v1/public/demo-chat', async (request, reply) => {
@@ -721,10 +733,12 @@ export async function registerMoneyAndPublicRoutes(app: FastifyInstance) {
       timeoutMs: 10_000,
     });
 
+    const rawReply =
+      llm?.content?.trim() ||
+      'Hi! Welcome to GlowSkin Lagos (sample store). Our Vitamin C Brightening Serum is ₦12,000 and Whipped Shea Body Butter is ₦8,500. Delivery to Lekki/VI is ₦2,500 (same day). What would you like to order?';
+
     return {
-      reply:
-        llm?.content?.trim() ||
-        'Hi! Welcome to GlowSkin Lagos (sample store). Our Vitamin C Brightening Serum is ₦12,000 and Whipped Shea Body Butter is ₦8,500. Delivery to Lekki/VI is ₦2,500 (same day). What would you like to order?',
+      reply: sanitizeDemoReply(rawReply),
     };
   });
 

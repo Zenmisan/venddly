@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { FastifyInstance } from 'fastify';
 import { recordConsentSchema, updateMeSchema } from '@venddly/shared';
 import { validateUploadRequest } from './lib/r2';
+import { sanitizeDemoReply } from './routes/moneyAndPublic';
 
 let app!: FastifyInstance;
 
@@ -205,5 +206,15 @@ describe('Venddly Fastify API contract & security tests', () => {
     });
     expect(overLimit.statusCode).toBe(429);
     expect(overLimit.json().error.code).toBe('DEMO_TURN_LIMIT');
+  });
+
+  test('sanitizeDemoReply strips fake URLs and emojis (#28)', () => {
+    const cleaned = sanitizeDemoReply(
+      'Welcome to GlowSkin Lagos 🌟 Here is your Paystack link: https://paystack.com/pay/glowskin-order-12345 ✨',
+    );
+    expect(cleaned).not.toContain('https://');
+    expect(cleaned).not.toContain('paystack.com');
+    expect(cleaned).not.toContain('🌟');
+    expect(cleaned).not.toContain('✨');
   });
 });
