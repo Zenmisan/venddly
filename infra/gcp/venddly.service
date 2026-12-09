@@ -1,0 +1,20 @@
+[Unit]
+Description=Venddly Backend (API + Workers + WhatsApp Fleet)
+After=network-online.target redis-server.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/venddly
+EnvironmentFile=/opt/venddly/.env
+Environment=NODE_ENV=production
+Environment=APP_MODE=all
+Environment=PORT=4000
+ExecStart=/usr/local/bin/bun run apps/api/src/index.ts
+Restart=always
+RestartSec=3
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

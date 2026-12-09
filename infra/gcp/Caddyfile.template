@@ -1,0 +1,8 @@
+# Replace api.venddly.com with your domain or <STATIC_IP>.sslip.io
+api.venddly.com {
+  encode zstd gzip
+
+  reverse_proxy 127.0.0.1:4000 {
+    flush_interval -1
+  }
+}
