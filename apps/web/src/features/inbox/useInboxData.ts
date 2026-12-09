@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { API_MODE, api } from '../../api';
+import { wsUrl } from '../../api/baseUrl';
 import {
   addToIgnoreList,
   getConversation,
@@ -67,8 +68,7 @@ export function useInboxSocket() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let closed = false;
     const connect = () => {
-      const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
-      ws = new WebSocket(`${proto}://${window.location.host}/api/v1/ws?storeId=${encodeURIComponent(store.id)}`);
+      ws = new WebSocket(wsUrl(`/api/v1/ws?storeId=${encodeURIComponent(store.id)}`));
       ws.onopen = () => {
         retry = 0;
       };

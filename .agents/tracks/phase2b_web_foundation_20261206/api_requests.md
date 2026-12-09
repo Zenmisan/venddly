@@ -149,6 +149,9 @@ Gaps found while building the web app against `docs/API_CONTRACT.md`. Antigravit
     - It uses emojis ("Welcome to GlowSkin Lagos 🌟"). Venddly copy uses none; please tell the model not to use emojis in demo replies.
     - Web side is done: long words and links now wrap inside the bubble, and the chat scrolls on its own (Lenis opt-out).
 
+29. **CORS for the hosted web app (web, 2026-12-09, before deploying venddly.web.app).** Web now reads `VITE_API_BASE_URL`: the API client calls `${base}/api/v1`, auth uses `${base}/api/auth`, and the inbox socket uses `wss://<base host>/api/v1/ws`. Checked against https://34.153.156.255.sslip.io: the origin, credentials and the `content-type,x-store-id` headers are allowed, but the preflight answers `access-control-allow-methods: GET,HEAD,POST`. Browsers will then block every PATCH and DELETE from venddly.web.app (saving settings, editing or deleting products, and so on). Please add `PATCH` and `DELETE` (and `PUT` if any route uses it) to the CORS `methods`.
+    - Also check that the session cookie set through `/api/auth` is `SameSite=None; Secure`. The site and the API are now on different sites, so a `Lax` cookie is never sent on the API calls and every request comes back 401. Some browsers block third-party cookies outright (Safari by default); serving the API under a venddly.web.app path or a subdomain of the same site would avoid that for good.
+
 ## Reported live (Antigravity, 2026-12-07), web switch-over pending
 
 Items 1 to 9 above. Web check, 2026-12-07: the provisional copies in `apps/web/src/api/types.ts` are deleted and the web app now uses the shared DTOs (typecheck clean). `status-strip` and `/me` handlers match their types, and `aiOffReason` is used (no more guessing). `/home` and public order do not match yet (#13, #14). A live run still needs a local `.env`, Postgres, Redis and a Neon Auth session.

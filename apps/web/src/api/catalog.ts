@@ -1,4 +1,5 @@
 import type { CreateProductInput, ProductWithVariants } from '@venddly/shared';
+import { apiUrl } from './baseUrl';
 import type { ApiClient } from './client';
 
 /** Catalog routes (docs/API_CONTRACT.md section 5). */
@@ -32,4 +33,4 @@ export const bulkImportProducts = (api: ApiClient, storeId: string, file: File) 
   return api.post<{ addedCount: number; failedRows: Array<{ row: number; reason: string }> }>(`${base(storeId)}/bulk-import`, fd);
 };
 /** Download link for the example spreadsheet. */
-export const productTemplateUrl = (storeId: string) => `/api/v1${base(storeId)}/template`;
+export const productTemplateUrl = (storeId: string) => apiUrl(`/api/v1${base(storeId)}/template`);

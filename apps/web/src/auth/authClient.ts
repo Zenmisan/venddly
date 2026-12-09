@@ -1,6 +1,7 @@
 import { createAuthClient } from '@neon/neon-js/auth';
 import { BetterAuthReactAdapter } from '@neon/neon-js/auth/react/adapters';
 import { API_MODE } from '../api';
+import { API_BASE } from '../api/baseUrl';
 import { appStatus } from '../state/appStatus';
 import { type AuthErrorLike, authErrorMessage } from './authErrors';
 
@@ -9,8 +10,9 @@ import { type AuthErrorLike, authErrorMessage } from './authErrors';
  * NEON_AUTH_BASE_URL, so the session cookie is first-party on the app's own origin and the API
  * can read it on every /api/v1 call. In mock mode nothing leaves the browser.
  */
-/** VITE_NEON_AUTH_URL overrides the base URL. Leave it unset in dev so the relay keeps the cookie first-party. */
-const AUTH_URL = (import.meta.env.VITE_NEON_AUTH_URL as string | undefined) || `${window.location.origin}/api/auth`;
+/** VITE_NEON_AUTH_URL overrides the base URL; otherwise the API's relay (VITE_API_BASE_URL, or this origin in dev). */
+const AUTH_URL =
+  (import.meta.env.VITE_NEON_AUTH_URL as string | undefined) || `${API_BASE || window.location.origin}/api/auth`;
 
 const client =
   API_MODE === 'live' ? createAuthClient(AUTH_URL, { adapter: BetterAuthReactAdapter() }) : null;
