@@ -1,5 +1,5 @@
 import { formatNairaFromKobo, type NotificationPreferencesInput } from '@venddly/shared';
-import { Trash2 } from 'lucide-react';
+import { Bell, ChevronRight, Landmark, RefreshCw, Shield, Smartphone, Trash2, Truck, User, Users, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ScreenFooter, ScreenHeader } from '../../../components/layout/ScreenHeader';
@@ -18,33 +18,92 @@ import { api } from '../../../api';
 import { requestAccountDeletion, requestDataExport } from '../../../api/settings';
 import { legalPath } from '../../../legal/documents';
 import { cn } from '../../../lib/cn';
+import { useActiveStore } from '../../../state/StoreContext';
 import { shortDate } from '../../../features/money/moneyModel';
 import { Body, Page } from '../money/PlanSubPages';
 import { Loading, NotAvailable, OpenRow, Saved, Section } from './parts';
 
-/** Store settings hub: Figma 31:6821 (phone), 31:4892 (web). */
+const SETTINGS_TABS: Array<{ to: string; label: string; hint: string; Icon: LucideIcon }> = [
+  { to: '/app/settings/whatsapp', label: 'WhatsApp connection', hint: 'Linked number and protected chats', Icon: Smartphone },
+  { to: '/app/settings/delivery', label: 'Delivery zones', hint: 'Delivery areas and rates', Icon: Truck },
+  { to: '/app/settings/payout', label: 'Payout bank account', hint: 'Verified Paystack payout destination', Icon: Landmark },
+  { to: '/app/settings/notifications', label: 'Notifications', hint: 'Chat, payment and AI usage alerts', Icon: Bell },
+  { to: '/app/settings/team', label: 'Team access', hint: 'Owners and staff', Icon: Users },
+  { to: '/app/settings/privacy', label: 'Privacy and legal', hint: 'Terms, consent, and account data', Icon: Shield },
+  { to: '/app/settings/account', label: 'Your account', hint: 'Name, phone, password, sign out', Icon: User },
+];
+
+/** Store settings hub "/app/settings": VendorMind's Settings.tsx (vertical tabs card + raised panel). */
 export function StoreSettingsPage() {
+  const { store, role } = useActiveStore();
+  const settings = useStoreSettings();
+  const s = settings.data?.store;
+  const field = (label: string, value: string, mono = false) => (
+    <div style={{ display: 'grid', gap: '0.375rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-2)' }}>
+      {label}
+      <div className={mono ? 'input mono' : 'input'} style={{ opacity: 0.85, display: 'flex', alignItems: 'center' }}>{value}</div>
+    </div>
+  );
   return (
-    <div className="flex flex-col gap-4 lg:gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="type-display">Store settings</h1>
-        <p className="type-body-sm text-fg-secondary">
-          <span className="lg:hidden">Manage how your store runs on Venddly.</span>
-          <span className="hidden lg:inline">Manage your WhatsApp connection, delivery, alerts, team, and data.</span>
-        </p>
+    <div>
+      <div className="page-header animate-fade-up" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', marginBottom: '2rem' }}>
+        <div>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', fontWeight: 800, margin: 0, color: 'var(--text)' }}>Settings</h1>
+          <p style={{ fontSize: '0.82rem', color: 'var(--text-3)', marginTop: '0.25rem' }}>Manage your WhatsApp connection, delivery, alerts, team, and data.</p>
+        </div>
+        <button className="btn-ghost" onClick={() => void settings.refetch()} disabled={settings.isFetching}>
+          <RefreshCw size={13} style={{ animation: settings.isFetching ? 'spin-slow 1s linear infinite' : 'none' }} />
+          Refresh
+        </button>
       </div>
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start">
-        <Section title="Connection and fulfilment">
-          <OpenRow to="/app/settings/whatsapp" label="WhatsApp connection" hint="Linked number and protected chats" />
-          <OpenRow to="/app/settings/delivery" label="Delivery zones" hint="Delivery areas and rates" />
-          <OpenRow to="/app/settings/payout" label="Payout bank account" hint="Verified Paystack payout destination" />
-        </Section>
-        <Section title="Access and privacy">
-          <OpenRow to="/app/settings/notifications" label="Notifications" hint="Chat, payment and AI usage alerts" />
-          <OpenRow to="/app/settings/team" label="Team access" hint="Owners and staff" />
-          <OpenRow to="/app/settings/privacy" label="Privacy and legal" hint="Terms, consent, and account data" />
-          <OpenRow to="/app/settings/account" label="Your account" hint="Name, phone, password, sign out" />
-        </Section>
+
+      <div className="dashboard-grid animate-fade-up-1" style={{ alignItems: 'start' }}>
+        <nav className="card" aria-label="Settings sections" style={{ padding: '0.5rem', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+          {SETTINGS_TABS.map((tab) => (
+            <Link key={tab.to} to={tab.to} className="vd-settings-tab">
+              <tab.Icon size={16} />
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'block' }}>{tab.label}</span>
+                <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-3)', fontWeight: 400 }}>{tab.hint}</span>
+              </span>
+              <ChevronRight size={14} color="var(--text-3)" />
+            </Link>
+          ))}
+        </nav>
+
+        <section className="card-raised" style={{ padding: '2rem', background: 'var(--surface)' }}>
+          <div style={{ display: 'grid', gap: '1.5rem' }}>
+            <div>
+              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>Business Profile</h2>
+              <p style={{ fontSize: '0.82rem', color: 'var(--text-3)', margin: '0.25rem 0 0' }}>How your store appears to customers.</p>
+            </div>
+            {settings.isPending ? (
+              <div style={{ display: 'grid', gap: '1rem' }}>
+                <div className="skeleton" style={{ height: 44, width: '40%' }} />
+                <div className="skeleton" style={{ height: 44 }} />
+                <div className="skeleton" style={{ height: 44 }} />
+              </div>
+            ) : (
+              <>
+                {field('Store name', s?.name ?? store.name)}
+                {field('Store handle', s?.slug ?? store.slug, true)}
+                {s?.category ? field('Category', s.category) : null}
+                {field('AI assistant', s?.aiName ? `${s.aiName} · ${s.aiTone.toLowerCase()} tone` : `Default name · ${(s?.aiTone ?? 'friendly').toLowerCase()} tone`)}
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <span className="badge" style={{ background: store.isLive ? 'rgba(22,163,74,0.1)' : 'rgba(245,158,11,0.1)', color: store.isLive ? '#16a34a' : '#d97706' }}>
+                    {store.isLive ? 'Store is live' : 'Not live yet'}
+                  </span>
+                  <span className="badge" style={{ background: 'rgba(99,102,241,0.1)', color: '#818CF8' }}>Your role: {role.replace('_', ' ').toLowerCase()}</span>
+                </div>
+                {role === 'OWNER' && (
+                  <Link to="/app/ai" className="btn-primary" style={{ justifySelf: 'start', textDecoration: 'none' }}>
+                    Edit AI personality and greeting
+                  </Link>
+                )}
+              </>
+            )}
+          </div>
+        </section>
       </div>
     </div>
   );

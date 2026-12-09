@@ -493,3 +493,24 @@ html { background: var(--bg); }
 
 /* Plan balance banner: VendorMind Wallet's dark gradient card (kept dark in both themes, as in VendorMind). */
 .vd-wallet-banner { background: linear-gradient(135deg, #0d1117 0%, #161b22 100%) !important; border: 1px solid var(--border-subtle); box-shadow: var(--shadow-lg); }
+.stat-grid.vd-stat-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* Settings vertical tabs: VendorMind Settings.tsx inline tab style. */
+.vd-settings-tab { display: flex; align-items: center; gap: 0.65rem; padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.875rem; font-weight: 500; color: var(--text-2); text-decoration: none; transition: all 0.15s; }
+.vd-settings-tab:hover { background: var(--surface-raised); }
+
+/* Onboarding frame: VendorMind Onboard.tsx. */
+.vd-onb-rail-line { position: absolute; left: 21px; top: 24px; bottom: 24px; width: 2px; background: rgba(255,255,255,0.08); z-index: 0; }
+:root[data-theme="light"] .vd-onb-rail-line { background: rgba(17,16,24,0.08); }
+.vd-onb-tip { margin-top: 1.25rem; padding: 1rem 1.15rem; background: rgba(129,140,248,0.04); border: 1px solid rgba(129,140,248,0.12); border-radius: 10px; }
+.vd-onb-progress { display: none; gap: 4px; margin-bottom: 1.25rem; }
+.vd-onb-footer { display: flex; align-items: center; gap: 0.5rem; margin-top: 1.75rem; flex-wrap: wrap; }
+.vd-onb-btn { min-width: 10rem; }
+@media (max-width: 1023.98px) {
+  .vd-onb-main { padding: 1rem 0.75rem 2rem !important; }
+  .vd-onb-aside { display: none; }
+  .vd-onb-progress { display: flex; }
+  .vd-onb-card { padding: 1.25rem !important; }
+  .vd-onb-footer { flex-direction: column; align-items: stretch; }
+  .vd-onb-btn { width: 100%; }
+}

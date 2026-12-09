@@ -1,5 +1,5 @@
 import { PLAN_CONFIGS, RISK_STAGE_CONFIGS, formatNairaFromKobo, type SettlementRecordDto } from '@venddly/shared';
-import { Copy } from 'lucide-react';
+import { AlertTriangle, CheckCircle, ChevronRight, Clock, Copy, Landmark, RefreshCw, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ChevronRightIcon } from '../../../components/icons/TabIcons';
@@ -53,48 +53,54 @@ function SettlementRows({ items }: { items: SettlementRecordDto[] }) {
 }
 
 /**
- * Money overview (UI/UX plan, no Figma frame): the two money loops side by side and clearly apart.
- * Sales is the customer's money paid by Paystack to the store. Credits is what the store pays Venddly.
- */
-function MoneyOverview() {
-  const { data } = useMoneyOverview();
-  if (!data) return null;
-  const { sales, billing } = data;
-  const usage = planUsage(billing);
-  return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <Link to="/app/money/settlements" className="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4 hover:bg-subtle">
-        <span className="type-caption uppercase text-fg-secondary">Sales · paid to your bank</span>
-        <span className="type-title">{formatNairaFromKobo(sales.weekGrossKobo)}</span>
-        <span className="type-body-sm text-fg-secondary">Last 7 days. Payouts: {sales.nextSettlementLabel.toLowerCase()}.</span>
-      </Link>
-      <Link to="/app/plan" className="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4 hover:bg-subtle">
-        <span className="type-caption uppercase text-fg-secondary">AI plan · paid to Venddly</span>
-        <span className="type-title">{usage.kind === 'credits' ? `${usage.credits.toLocaleString('en-NG')} credits` : `${usage.percent}% used`}</span>
-        <span className="type-body-sm text-fg-secondary">
-          {PLAN_CONFIGS[billing.tier].displayName}
-          {usage.kind === 'percent' ? ` · ${billing.creditsRemaining.toLocaleString('en-NG')} credits` : ''}. Separate from your sales.
-        </span>
-      </Link>
-    </div>
-  );
-}
-
-/**
- * Payouts: Figma 31:1725 (phone), 31:2499 (web). Loop B only: customer money paid by Paystack
+ * Payouts "/app/money": VendorMind's Wallet.tsx layout on Loop B only: customer money paid by Paystack
  * straight to the store's bank account. Plans and credits live under /app/plan.
  */
 export function PayoutsPage() {
   const overview = useMoneyOverview();
   const settlements = useSettlements();
-  if (overview.isPending) return <Skeleton className="h-48" />;
+  const header = (
+    <div className="page-header animate-fade-up" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', marginBottom: '2rem' }}>
+      <div>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', fontWeight: 800, margin: 0, color: 'var(--text)' }}>Payouts</h1>
+        <p style={{ fontSize: '0.82rem', color: 'var(--text-3)', marginTop: '0.25rem' }}>Customer payments that Paystack sends to your bank. See what is scheduled, paid, or held.</p>
+      </div>
+      <button className="btn-ghost" onClick={() => void Promise.all([overview.refetch(), settlements.refetch()])} disabled={overview.isFetching}>
+        <RefreshCw size={13} style={{ animation: overview.isFetching ? 'spin-slow 1s linear infinite' : 'none' }} />
+        Refresh
+      </button>
+    </div>
+  );
+  if (overview.isPending) {
+    return (
+      <div>
+        {header}
+        <div className="dashboard-grid" aria-busy>
+          <div className="skeleton" style={{ height: 190, borderRadius: 16 }} />
+          <div className="skeleton" style={{ height: 260, borderRadius: 16 }} />
+        </div>
+      </div>
+    );
+  }
   const s = overview.data?.sales;
-  if (!s) return <p className="type-label">We could not load your payouts. Refresh to try again.</p>;
+  const billing = overview.data?.billing;
+  if (!s || !billing) {
+    return (
+      <div>
+        {header}
+        <div className="card empty-state">
+          <p style={{ fontWeight: 800, fontSize: '0.95rem', margin: '0 0 0.5rem', color: 'var(--text-2)' }}>We could not load your payouts.</p>
+          <button className="btn-secondary btn-sm" onClick={() => void overview.refetch()}>Try again</button>
+        </div>
+      </div>
+    );
+  }
   const items = settlements.data?.items ?? [];
   const next = items.filter((x) => x.status === 'PENDING').reduce((a, x) => a + x.netSettledKobo, 0);
   const month = new Date().toISOString().slice(0, 7);
   const paidMonth = items.filter((x) => x.status === 'SETTLED' && x.settledAt?.startsWith(month)).reduce((a, x) => a + x.netSettledKobo, 0);
   const stage = RISK_STAGE_CONFIGS[s.riskStage];
+  const usage = planUsage(billing);
 
   const links: Array<[string, string, string?]> = [
     ['Store level', '/app/money/level', `Stage ${stage.stageNumber} · ${stage.label}`],
@@ -102,67 +108,146 @@ export function PayoutsPage() {
     ...(s.dvaEnabled ? ([['Bank transfer', '/app/money/transfer', 'Your store account number']] as Array<[string, string, string]>) : []),
     ['All payouts', '/app/money/settlements'],
   ];
+  const statusBadge = (st: string) =>
+    st === 'SETTLED' ? (
+      <span className="badge" style={{ background: 'rgba(22,163,74,0.08)', color: '#16a34a' }}>Paid</span>
+    ) : st === 'FAILED' ? (
+      <span className="badge" style={{ background: 'rgba(239,68,68,0.08)', color: '#ef4444' }}>Failed</span>
+    ) : (
+      <span className="badge" style={{ background: 'rgba(59,130,246,0.1)', color: '#3b82f6' }}>Scheduled</span>
+    );
 
   return (
-    <div className="flex flex-col gap-4 lg:gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="type-display">Payouts</h1>
-        <p className="type-body-sm text-fg-secondary">See what's scheduled, paid, or held.</p>
-      </div>
-      <MoneyOverview />
-      {s.outstandingDebtKobo > 0 && (
-        <Link to="/app/money/owed" className="flex items-center gap-3 rounded-lg bg-danger-subtle p-4">
-          <span className="flex flex-1 flex-col gap-1">
-            <span className="type-subtitle">You owe {formatNairaFromKobo(s.outstandingDebtKobo)}</span>
-            <span className="type-body-sm text-fg-secondary">A refund went out after a payout. See how it is recovered.</span>
-          </span>
-          <ChevronRightIcon className="text-fg-secondary" aria-hidden />
-        </Link>
-      )}
-      <div className="grid grid-cols-2 gap-3">
-        <Card className="flex flex-col gap-1">
-          <p className="type-caption text-fg-secondary">Next payout</p>
-          <p className="type-title">{formatNairaFromKobo(next)}</p>
-        </Card>
-        <Card className="flex flex-col gap-1">
-          <p className="type-caption text-fg-secondary">Paid this month</p>
-          <p className="type-title">{formatNairaFromKobo(paidMonth)}</p>
-        </Card>
-      </div>
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-        <Card className="flex flex-col">
-          <div className="flex items-center justify-between pb-2">
-            <h2 className="type-subtitle">Recent payouts</h2>
-            <span className="type-caption text-fg-secondary">{s.nextSettlementLabel}</span>
+    <div>
+      {header}
+      <div className="dashboard-grid animate-fade-up-1" style={{ alignItems: 'start' }}>
+        <div style={{ display: 'grid', gap: '1.5rem', minWidth: 0 }}>
+          {/* Balance banner */}
+          <div className="pricing-card vd-wallet-banner" style={{ padding: '2.25rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.86rem', color: 'rgba(255,255,255,0.5)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Wallet size={16} color="#818CF8" /> Sales paid to your bank · last 7 days
+              </span>
+              <span className="badge" style={{ background: 'rgba(74,222,128,0.12)', color: '#4ade80', border: '1px solid rgba(74,222,128,0.2)' }}>Payouts: {s.nextSettlementLabel}</span>
+            </div>
+            <p className="display" style={{ fontSize: '3rem', fontWeight: 800, margin: 0, color: '#fff', letterSpacing: '-0.02em' }}>{formatNairaFromKobo(s.weekGrossKobo)}</p>
+            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1.5rem', fontSize: '0.76rem', color: 'rgba(255,255,255,0.45)' }}>
+              <Clock size={12} style={{ marginTop: 2, flexShrink: 0 }} />
+              <span>Paystack pays your share straight to your bank. Venddly never holds your sales money.</span>
+            </div>
           </div>
-          {settlements.isPending ? <Skeleton className="h-24" /> : <SettlementRows items={items.slice(0, 4)} />}
-        </Card>
-        <div className="flex flex-col gap-4">
+
+          {s.outstandingDebtKobo > 0 && (
+            <Link to="/app/money/owed" className="card" style={{ padding: '1rem 1.25rem', borderLeft: '3px solid #ef4444', display: 'flex', gap: '0.75rem', alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>
+              <AlertTriangle size={16} color="#ef4444" style={{ flexShrink: 0 }} />
+              <span style={{ flex: 1 }}>
+                <span style={{ display: 'block', fontWeight: 800, fontSize: '0.88rem' }}>You owe {formatNairaFromKobo(s.outstandingDebtKobo)}</span>
+                <span style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-2)' }}>A refund went out after a payout. See how it is recovered.</span>
+              </span>
+              <ChevronRight size={15} color="var(--text-3)" />
+            </Link>
+          )}
+
+          <div className="stat-grid vd-stat-grid-2">
+            {[
+              { label: 'Next payout', value: formatNairaFromKobo(next), Icon: Clock, color: '#3b82f6', bg: 'rgba(59,130,246,0.1)' },
+              { label: 'Paid this month', value: formatNairaFromKobo(paidMonth), Icon: CheckCircle, color: '#16a34a', bg: 'rgba(22,163,74,0.1)' },
+            ].map((x) => (
+              <div key={x.label} className="stat-card">
+                <div className="stat-card-icon" style={{ background: x.bg }}>
+                  <x.Icon size={17} color={x.color} />
+                </div>
+                <div className="stat-card-value mono">{settlements.isPending ? '...' : x.value}</div>
+                <div className="stat-card-label">{x.label}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="card" style={{ padding: '1.5rem', overflow: 'hidden' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+              <h2 style={{ fontSize: '1rem', fontWeight: 800, margin: 0 }}>Recent payouts</h2>
+              <Link to="/app/money/settlements" style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--brand-hover)', textDecoration: 'none' }}>See all</Link>
+            </div>
+            {settlements.isPending ? (
+              <div style={{ display: 'grid', gap: '0.6rem' }}>
+                {Array.from({ length: 3 }).map((_, i) => <div key={i} className="skeleton" style={{ height: 44, borderRadius: 8 }} />)}
+              </div>
+            ) : items.length === 0 ? (
+              <div className="empty-state" style={{ padding: '3rem 1.5rem' }}>
+                <div className="empty-state-icon"><Wallet size={20} color="var(--text-3)" /></div>
+                <p style={{ fontWeight: 800, fontSize: '0.9rem', color: 'var(--text-2)' }}>No payouts yet</p>
+                <p style={{ fontSize: '0.75rem', color: 'var(--text-3)' }}>Your first one appears after a customer pays.</p>
+              </div>
+            ) : (
+              <div className="table-scroll">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Payout</th>
+                      <th>Orders</th>
+                      <th>Fee</th>
+                      <th>Status</th>
+                      <th>Date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.slice(0, 6).map((x) => (
+                      <tr key={x.id}>
+                        <td><span className="mono" style={{ fontWeight: 800, color: x.status === 'FAILED' ? '#ef4444' : 'var(--text)' }}>{formatNairaFromKobo(x.netSettledKobo)}</span></td>
+                        <td className="mono" style={{ color: 'var(--text-2)' }}>{x.totalOrdersCount}</td>
+                        <td className="mono" style={{ color: 'var(--text-3)' }}>{x.platformFeeKobo ? formatNairaFromKobo(x.platformFeeKobo) : '-'}</td>
+                        <td>{statusBadge(x.status)}</td>
+                        <td className="mono" style={{ fontSize: '0.78rem', color: 'var(--text-3)' }}>
+                          {x.status === 'SETTLED' ? shortDate(x.settledAt) : x.status === 'FAILED' ? 'Will retry' : 'Next payout'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gap: '1.5rem' }}>
           {stage.payoutSchedule === 'weekly' && (
-            <div className="flex flex-col gap-1 rounded-lg bg-warning-subtle p-4">
-              <p className="type-subtitle">New stores may wait longer</p>
-              <p className="type-body-sm text-fg-secondary">At Stage 1, payouts are weekly. They move to the next business day when your store reaches Stage 2.</p>
+            <div className="card" style={{ padding: '1.25rem', borderLeft: '3px solid #f59e0b' }}>
+              <p style={{ margin: 0, fontWeight: 800, fontSize: '0.88rem' }}>New stores may wait longer</p>
+              <p style={{ margin: '0.3rem 0 0', fontSize: '0.8rem', color: 'var(--text-2)', lineHeight: 1.6 }}>
+                At Stage 1, payouts are weekly. They move to the next business day when your store reaches Stage 2.
+              </p>
             </div>
           )}
-          <Card className="flex flex-col p-0">
-            {links.map(([label, to, hint], i) => (
-              <Link key={to} to={to} className={cn('flex items-center gap-2 px-4 py-3', i > 0 && 'border-t border-line')}>
-                <span className="flex flex-1 flex-col">
-                  <span className="type-label">{label}</span>
-                  {hint && <span className="type-caption text-fg-secondary">{hint}</span>}
-                </span>
-                <ChevronRightIcon className="text-fg-secondary" aria-hidden />
-              </Link>
-            ))}
-          </Card>
-          <p className="type-caption text-fg-secondary">Paystack pays your share straight to your bank. Venddly never holds your sales money.</p>
+          <div className="card" style={{ padding: '1.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+              <Landmark size={16} color="var(--brand-hover)" />
+              <h2 style={{ fontSize: '0.95rem', fontWeight: 800, margin: 0 }}>Payout settings</h2>
+            </div>
+            <div style={{ display: 'grid' }}>
+              {links.map(([label, to, hint]) => (
+                <Link key={to} to={to} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 0', borderBottom: '1px solid var(--border-subtle)', textDecoration: 'none', color: 'inherit' }}>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: 'block', fontSize: '0.84rem', fontWeight: 700 }}>{label}</span>
+                    {hint && <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-3)' }}>{hint}</span>}
+                  </span>
+                  <ChevronRight size={14} color="var(--text-3)" />
+                </Link>
+              ))}
+            </div>
+          </div>
+          <Link to="/app/plan" className="card" style={{ padding: '1.25rem', textDecoration: 'none', color: 'inherit', display: 'block' }}>
+            <p style={{ margin: 0, fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-3)' }}>AI plan · paid to Venddly</p>
+            <p className="mono" style={{ margin: '0.4rem 0 0', fontSize: '1.15rem', fontWeight: 800 }}>
+              {usage.kind === 'credits' ? `${usage.credits.toLocaleString('en-NG')} credits` : `${usage.percent}% used`}
+            </p>
+            <p style={{ margin: '0.25rem 0 0', fontSize: '0.76rem', color: 'var(--text-3)' }}>{PLAN_CONFIGS[billing.tier].displayName}. Separate from your sales.</p>
+          </Link>
         </div>
       </div>
     </div>
   );
 }
 
-/** All payouts (no Figma frame): GET /settlements. */
 export function SettlementsPage() {
   const { data, isPending } = useSettlements();
   return (
