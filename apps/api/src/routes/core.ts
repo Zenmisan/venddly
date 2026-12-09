@@ -44,11 +44,28 @@ export async function registerCoreRoutes(app: FastifyInstance) {
       });
 
       reply.status(upstream.status);
+      const isProd = process.env['NODE_ENV'] === 'production';
+      const setCookies =
+        typeof upstream.headers.getSetCookie === 'function' ? upstream.headers.getSetCookie() : [];
+
       upstream.headers.forEach((value, key) => {
-        if (key.toLowerCase() !== 'transfer-encoding') {
-          reply.header(key, value);
-        }
+        const lower = key.toLowerCase();
+        if (lower === 'transfer-encoding' || lower === 'set-cookie') return;
+        reply.header(key, value);
       });
+
+      if (setCookies.length > 0) {
+        const rewritten = setCookies.map((cookie) => {
+          let c = cookie.replace(/;\s*Domain=[^;]+/gi, '');
+          if (isProd) {
+            c = c.replace(/;\s*SameSite=[^;]+/gi, '');
+            if (!/;\s*Secure\b/i.test(c)) c += '; Secure';
+            c += '; SameSite=None';
+          }
+          return c;
+        });
+        reply.header('set-cookie', rewritten);
+      }
       return reply.send(await upstream.text());
     },
   });
