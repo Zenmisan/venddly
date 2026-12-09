@@ -490,3 +490,6 @@ html { background: var(--bg); }
 :root[data-theme="light"] .vd-insights-summary { border-color: var(--border); }
 .vd-soft-badge { background: rgba(255,255,255,0.05); color: var(--text-2); }
 :root[data-theme="light"] .vd-soft-badge { background: rgba(17,16,24,0.05); }
+
+/* Plan balance banner: VendorMind Wallet's dark gradient card (kept dark in both themes, as in VendorMind). */
+.vd-wallet-banner { background: linear-gradient(135deg, #0d1117 0%, #161b22 100%) !important; border: 1px solid var(--border-subtle); box-shadow: var(--shadow-lg); }

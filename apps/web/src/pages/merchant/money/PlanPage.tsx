@@ -1,64 +1,81 @@
-import { PLAN_CONFIGS } from '@venddly/shared';
-import { Fragment, type ReactNode } from 'react';
+import { formatNairaFromKobo, PLAN_CONFIGS } from '@venddly/shared';
+import { AlertTriangle, ChevronRight, Clock, CreditCard, MessageCircle, Package, Plus, RefreshCw, Smartphone, TrendingUp, Users, Wallet } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ChevronRightIcon } from '../../../components/icons/TabIcons';
-import { Badge } from '../../../components/ui/Badge';
-import { Button, buttonClass } from '../../../components/ui/Button';
-import { Card } from '../../../components/ui/Card';
-import { Skeleton } from '../../../components/ui/Skeleton';
 import { useProducts } from '../../../features/catalog/useCatalog';
 import { LOW_CREDITS, billingAlert, daysUntil, planUsage, shortDate } from '../../../features/money/moneyModel';
 import { useInvoices, useMoneyOverview } from '../../../features/money/useMoney';
-import { cn } from '../../../lib/cn';
 
 const fmt = (n: number) => n.toLocaleString('en-NG');
 /** Invoices do not say which plan they were for, so subscription rows read "Plan · Nov". */
 export const invoiceTitle = (type: string, issuedAt: string) =>
   type === 'CREDIT_TOPUP' ? 'Credits top-up' : `Plan · ${new Date(issuedAt).toLocaleDateString('en-NG', { month: 'short' })}`;
 
-function Stat({ label, value }: { label: string; value: ReactNode }) {
+function Bar({ percent }: { percent: number }) {
   return (
-    <div className="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4">
-      <p className="type-caption text-fg-secondary">{label}</p>
-      <p className="type-title">{value}</p>
+    <div style={{ height: 6, borderRadius: 999, background: 'var(--surface-raised)', overflow: 'hidden' }} role="presentation">
+      <div style={{ height: '100%', borderRadius: 999, width: `${Math.min(100, percent)}%`, background: percent >= 100 ? '#f59e0b' : 'var(--brand)' }} />
     </div>
   );
 }
 
-function Bar({ percent }: { percent: number }) {
+function Notice({ tone, title, children }: { tone: 'warning' | 'danger' | 'neutral'; title: string; children: ReactNode }) {
+  const c = tone === 'danger' ? '#ef4444' : tone === 'warning' ? '#f59e0b' : 'var(--text-3)';
   return (
-    <div className="h-2 overflow-hidden rounded-full bg-subtle" role="presentation">
-      <div className={cn('h-full rounded-full', percent >= 100 ? 'bg-warning' : 'bg-accent')} style={{ width: `${Math.min(100, percent)}%` }} />
+    <div className="card" style={{ padding: '1rem 1.25rem', borderLeft: `3px solid ${c}`, display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }} role={tone === 'neutral' ? undefined : 'alert'}>
+      <AlertTriangle size={16} color={c} style={{ flexShrink: 0, marginTop: 2 }} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <p style={{ margin: 0, fontWeight: 800, fontSize: '0.88rem' }}>{title}</p>
+        <div style={{ margin: '0.25rem 0 0', fontSize: '0.8rem', color: 'var(--text-2)', lineHeight: 1.6 }}>{children}</div>
+      </div>
     </div>
   );
 }
 
 /**
- * Plan and credits: Figma 27:2284 (phone), 27:1626 (web), and its states: Pay as you go (31:1358),
- * Extra allowance in use (31:1294), Credits expiring (31:1496), Out of credits (31:1560).
- * Loop A only: plans and credits. Sales money lives under Payouts.
+ * Plan and credits "/app/plan": VendorMind's Wallet.tsx (balance banner, history table, top-up card, rates card)
+ * on Venddly's Loop A billing (plans and AI credits via Paystack). Sales money lives under Payouts.
  */
 export function PlanPage() {
-  const { data, isPending, isError, refetch } = useMoneyOverview();
+  const { data, isPending, isError, isFetching, refetch } = useMoneyOverview();
   const invoices = useInvoices();
   const products = useProducts('');
 
+  const header = (
+    <div className="page-header animate-fade-up" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', marginBottom: '2rem' }}>
+      <div>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', fontWeight: 800, margin: 0, color: 'var(--text)' }}>Plan and credits</h1>
+        <p style={{ fontSize: '0.82rem', color: 'var(--text-3)', marginTop: '0.25rem' }}>Your Venddly plan, AI usage, credits, and billing history. Paid securely with Paystack.</p>
+      </div>
+      <button className="btn-ghost" onClick={() => void Promise.all([refetch(), invoices.refetch()])} disabled={isFetching}>
+        <RefreshCw size={13} style={{ animation: isFetching ? 'spin-slow 1s linear infinite' : 'none' }} />
+        Refresh
+      </button>
+    </div>
+  );
+
   if (isPending) {
     return (
-      <div className="flex flex-col gap-4" aria-busy>
-        <Skeleton className="h-10 w-40" />
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-40 w-full" />
+      <div>
+        {header}
+        <div className="dashboard-grid" aria-busy>
+          <div style={{ display: 'grid', gap: '1.5rem' }}>
+            <div className="skeleton" style={{ height: 190, borderRadius: 16 }} />
+            <div className="skeleton" style={{ height: 220, borderRadius: 16 }} />
+          </div>
+          <div className="skeleton" style={{ height: 300, borderRadius: 16 }} />
+        </div>
       </div>
     );
   }
   if (isError || !data) {
     return (
-      <div className="flex flex-col items-start gap-2">
-        <p className="type-label">We could not load your plan.</p>
-        <Button variant="secondary" size="sm" onClick={() => void refetch()}>
-          Try again
-        </Button>
+      <div>
+        {header}
+        <div className="card empty-state">
+          <p style={{ fontWeight: 800, fontSize: '0.95rem', margin: '0 0 0.5rem', color: 'var(--text-2)' }}>We could not load your plan.</p>
+          <button className="btn-secondary btn-sm" onClick={() => void refetch()}>Try again</button>
+        </div>
       </div>
     );
   }
@@ -67,207 +84,224 @@ export function PlanPage() {
   const cfg = PLAN_CONFIGS[b.tier];
   const usage = planUsage(b);
   const alert = billingAlert(b);
+  const payg = b.tier === 'PAYG';
   const productCount = products.data?.items.length ?? 0;
   const productPercent = cfg.maxProducts ? Math.round((productCount / cfg.maxProducts) * 100) : null;
-  const nextCharge = b.cancelAtPeriodEnd || !b.autoRenew ? 'Off' : shortDate(b.currentPeriodEnd) || 'None';
+  const renews = b.cancelAtPeriodEnd || !b.autoRenew ? 'Auto-renew is off' : b.currentPeriodEnd ? `Renews ${shortDate(b.currentPeriodEnd)}` : null;
+  const invoiceItems = invoices.data?.items ?? [];
 
-  const alertCard =
-    alert === 'over-limit' ? (
-      <div className="flex flex-col gap-1 rounded-lg bg-warning-subtle p-4">
-        <p className="type-caption uppercase text-warning">{cfg.displayName}</p>
-        <p className="type-body-sm text-fg-secondary">AI conversations used</p>
-        <p className="type-display">{usage.kind === 'percent' ? `${usage.percent}%` : ''}</p>
-        <p className="type-body-sm text-fg-secondary">You are using extra allowance from your next cycle.</p>
-      </div>
-    ) : alert === 'expiring' && b.nextExpiryDate ? (
-      <div className="flex flex-col gap-1 rounded-lg bg-warning-subtle p-4">
-        <p className="type-caption uppercase text-warning">Expiring</p>
-        <p className="type-body-sm text-fg-secondary">Expiring in {daysUntil(b.nextExpiryDate)} days</p>
-        <p className="type-display">{fmt(b.creditsRemaining)} credits</p>
-        <p className="type-body-sm text-fg-secondary">Use them or top up to keep the AI on.</p>
-      </div>
-    ) : alert === 'out-of-credits' ? (
-      <div className="flex flex-col gap-1 rounded-lg bg-danger-subtle p-4">
-        <p className="type-caption uppercase text-danger">AI off</p>
-        <p className="type-body-sm text-fg-secondary">Credits left</p>
-        <p className="type-display">0</p>
-        <p className="type-body-sm text-fg-secondary">Your AI is off. Customers get your away message.</p>
-      </div>
-    ) : null;
-
-  const alertActions =
-    alert === 'over-limit' ? (
-      <>
-        <Card className="flex flex-col gap-1">
-          <p className="type-subtitle">Extra use goes on your next bill</p>
-          <p className="type-body-sm text-fg-secondary">Pay on renewal or switch to a bigger plan. If the extra allowance runs out, the AI turns off.</p>
-        </Card>
-        <Link to="/app/plan/choose" className={cn(buttonClass(), 'w-full lg:w-auto')}>
-          View plans
-        </Link>
-        <Link to="/app/plan/top-up" className={cn(buttonClass({ variant: 'secondary' }), 'w-full lg:w-auto')}>
-          Buy credits as a safety net
-        </Link>
-      </>
-    ) : alert === 'expiring' ? (
-      <>
-        <Link to="/app/plan/top-up" className={cn(buttonClass(), 'w-full lg:w-auto')}>
-          Top up now
-        </Link>
-        <Link to="/app/plan/choose" className={cn(buttonClass({ variant: 'secondary' }), 'w-full lg:w-auto')}>
-          Switch to a plan
-        </Link>
-      </>
-    ) : alert === 'out-of-credits' ? (
-      <Link to="/app/plan/top-up" className={cn(buttonClass(), 'w-full lg:w-auto')}>
-        Top up credits
-      </Link>
-    ) : null;
-
-  const invoiceList = (
-    <Card className="flex flex-col gap-1 lg:p-5">
-      <div className="flex items-center justify-between">
-        <h2 className="type-title">Invoices</h2>
-        <Link to="/app/plan/invoices" className="type-label text-link">
-          See all
-        </Link>
-      </div>
-      {(invoices.data?.items ?? []).length === 0 ? (
-        <p className="type-body-sm border-t border-line pt-3 text-fg-secondary">No invoices yet.</p>
-      ) : (
-        invoices.data!.items.slice(0, 3).map((i) => (
-          <Fragment key={i.id}>
-            <Link to="/app/plan/invoices" className="flex items-center gap-2 border-t border-line py-3">
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="type-label">{invoiceTitle(i.type, i.issuedAt)}</span>
-                <span className="type-body-sm text-fg-secondary lg:hidden">Venddly invoice</span>
-              </span>
-              <Badge tone={i.status === 'PAID' ? 'success' : 'warning'}>{i.status === 'PAID' ? 'Paid' : 'Due'}</Badge>
-              <ChevronRightIcon className="text-fg-secondary lg:hidden" aria-hidden />
-            </Link>
-          </Fragment>
-        ))
-      )}
-    </Card>
-  );
-
-  const links = (
-    <Card className="flex flex-col p-0">
-      {[
-        ['Choose or compare plans', '/app/plan/choose'],
-        ['Top up credits', '/app/plan/top-up'],
-        ...(b.tier === 'STARTER' || b.tier === 'PRO' ? [['Manage renewal', '/app/plan/renewal']] : []),
-        ['Credit history', '/app/plan/credits'],
-      ].map(([label, to], i) => (
-        <Link key={to} to={to!} className={cn('flex items-center gap-2 px-4 py-3', i > 0 && 'border-t border-line')}>
-          <span className="type-label flex-1">{label}</span>
-          <ChevronRightIcon className="text-fg-secondary" aria-hidden />
-        </Link>
-      ))}
-    </Card>
-  );
-
-  // Pay as you go: exact credits, never a percentage (Figma 31:1358).
-  if (b.tier === 'PAYG') {
-    return (
-      <div className="flex flex-col gap-4 lg:gap-6">
-        <div className="flex flex-col gap-1">
-          <h1 className="type-display">{alert === 'out-of-credits' ? 'You are out of credits' : 'Pay as you go'}</h1>
-          <p className="type-body-sm text-fg-secondary">Buy credits and use them as needed.</p>
-        </div>
-        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-          <div className="flex flex-col gap-3">
-            {alert === 'out-of-credits' || alert === 'expiring' ? (
-              alertCard
-            ) : (
-              <div className="flex flex-col gap-1 rounded-lg bg-accent-subtle p-4">
-                <p className="type-body-sm text-fg-secondary">Credits left</p>
-                <p className="type-display">{fmt(b.creditsRemaining)}</p>
-                <p className="type-body-sm text-fg-secondary">Credits expire 90 days after top-up.</p>
-              </div>
-            )}
-            {alert !== 'out-of-credits' && (
-              <div className="flex flex-col gap-1 rounded-lg bg-warning-subtle p-4">
-                <p className="type-subtitle">Keep at least {LOW_CREDITS} credits</p>
-                <p className="type-body-sm text-fg-secondary">Below {LOW_CREDITS}, your account drops to the Free version and the AI stops.</p>
-              </div>
-            )}
-            <p className="type-caption text-fg-secondary">Credits cannot be withdrawn or transferred.</p>
-            {alertActions ?? (
-              <Link to="/app/plan/top-up" className={cn(buttonClass(), 'w-full lg:w-auto lg:self-start')}>
-                Top up credits
-              </Link>
-            )}
-          </div>
-          <div className="flex flex-col gap-4">
-            {links}
-            {invoiceList}
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const includes = [
+    { name: 'AI conversations', value: cfg.monthlyConversations ? `${fmt(cfg.monthlyConversations)} / month` : 'From your credits', desc: 'Customer chats your AI handles', Icon: MessageCircle, color: '#3b82f6' },
+    { name: 'Products', value: cfg.maxProducts ? fmt(cfg.maxProducts) : 'Unlimited', desc: 'Items the AI can sell', Icon: Package, color: '#8b5cf6' },
+    { name: 'Staff seats', value: cfg.maxStaffSeats ? fmt(cfg.maxStaffSeats) : 'Unlimited', desc: 'People who can sign in', Icon: Users, color: '#16a34a' },
+    { name: 'WhatsApp numbers', value: cfg.maxWhatsAppNumbers ? fmt(cfg.maxWhatsAppNumbers) : 'Unlimited', desc: 'Business lines connected', Icon: Smartphone, color: '#f59e0b' },
+  ];
 
   return (
-    <div className="flex flex-col gap-4 lg:gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="type-display">
-          <span className="lg:hidden">{alert === 'over-limit' ? 'Extra allowance in use' : alert === 'expiring' ? 'Credits expiring' : cfg.displayName}</span>
-          <span className="hidden lg:inline">Plan and credits</span>
-        </h1>
-        <p className="type-body-sm text-fg-secondary">
-          <span className="lg:hidden">See your renewal, credits, and plan usage.</span>
-          <span className="hidden lg:inline">See your current plan, usage, and billing history.</span>
-        </p>
-      </div>
-      {b.cancelAtPeriodEnd && (
-        <p className="type-body-sm rounded-lg bg-subtle p-4">
-          Your plan ends on {shortDate(b.currentPeriodEnd)}. After that, your account moves to the Free version.
-        </p>
-      )}
+    <div>
+      {header}
 
-      {alertCard && <div className="flex flex-col gap-3 lg:max-w-2xl">{alertCard}{alertActions}</div>}
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <div className="hidden lg:block">
-          <Stat label="Plan" value={cfg.displayName} />
-        </div>
-        <Stat label="Next charge" value={nextCharge} />
-        <Stat label="Credits" value={fmt(b.creditsRemaining)} />
-      </div>
-
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-        <div className="flex flex-col gap-4">
-          <Card className="flex flex-col gap-3 lg:p-5">
-            <h2 className="type-title">Usage this cycle</h2>
-            <div className="flex flex-col gap-2">
-              <p className="type-body-sm flex justify-between">
-                <span>AI conversations</span>
-                <span className="type-label">{usage.kind === 'percent' ? `${usage.percent}%` : ''}</span>
-              </p>
-              {usage.kind === 'percent' && <Bar percent={usage.percent} />}
-              {b.monthlyAllowanceTotal ? (
-                <p className="type-caption text-fg-secondary">
-                  {fmt(b.monthlyAllowanceUsed)} of {fmt(b.monthlyAllowanceTotal)}. Resets on {shortDate(b.currentPeriodEnd)}.
-                </p>
-              ) : null}
+      <div className="dashboard-grid animate-fade-up-1" style={{ alignItems: 'start' }}>
+        {/* Left: balance, usage, history */}
+        <div style={{ display: 'grid', gap: '1.5rem', minWidth: 0 }}>
+          {/* Balance banner */}
+          <div className="pricing-card vd-wallet-banner" style={{ padding: '2.25rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.86rem', color: 'rgba(255,255,255,0.5)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Wallet size={16} color="#818CF8" /> {payg ? 'AI credits left' : `${cfg.displayName} plan · AI conversations used`}
+              </span>
+              <span className="badge" style={{ background: 'rgba(129,140,248,0.14)', color: '#a5b4fc', border: '1px solid rgba(129,140,248,0.25)' }}>
+                {payg ? 'Pay as you go' : cfg.displayName}
+              </span>
             </div>
-            {productPercent !== null && (
-              <div className="flex flex-col gap-2 border-t border-line pt-3">
-                <p className="type-body-sm flex justify-between">
-                  <span>Products</span>
-                  <span className="type-label">{productPercent}%</span>
-                </p>
-                <Bar percent={productPercent} />
-                <p className="type-caption text-fg-secondary">
-                  {productCount} of {cfg.maxProducts} products
-                </p>
+            <p className="display" style={{ fontSize: '3rem', fontWeight: 800, margin: 0, color: '#fff', letterSpacing: '-0.02em' }}>
+              {usage.kind === 'percent' ? (
+                <>
+                  {usage.percent}% <span style={{ fontSize: '1rem', color: '#818CF8' }}>used</span>
+                </>
+              ) : (
+                <>
+                  {fmt(usage.credits)} <span style={{ fontSize: '1rem', color: '#818CF8' }}>credits</span>
+                </>
+              )}
+            </p>
+            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1.5rem', fontSize: '0.76rem', color: 'rgba(255,255,255,0.45)', flexWrap: 'wrap' }}>
+              <Clock size={12} style={{ marginTop: 2 }} />
+              <span>
+                {payg
+                  ? `Credits expire 90 days after top-up. Keep at least ${LOW_CREDITS} so the AI stays on.`
+                  : [renews, b.creditsRemaining ? `${fmt(b.creditsRemaining)} extra credits saved` : null].filter(Boolean).join(' · ') || 'Your plan is active.'}
+              </span>
+            </div>
+          </div>
+
+          {/* Alerts */}
+          {b.cancelAtPeriodEnd && (
+            <Notice tone="neutral" title="Your plan is ending">
+              Your plan ends on {shortDate(b.currentPeriodEnd)}. After that, your account moves to the Free version.
+            </Notice>
+          )}
+          {alert === 'over-limit' && (
+            <Notice tone="warning" title="Extra allowance in use">
+              You are using extra allowance from your next cycle. Extra use goes on your next bill. If it runs out, the AI turns off.{' '}
+              <Link to="/app/plan/choose" style={{ color: 'var(--brand-hover)', fontWeight: 700 }}>View plans</Link>
+            </Notice>
+          )}
+          {alert === 'expiring' && b.nextExpiryDate && (
+            <Notice tone="warning" title={`${fmt(b.creditsRemaining)} credits expire in ${daysUntil(b.nextExpiryDate)} days`}>
+              Use them or top up to keep the AI on.
+            </Notice>
+          )}
+          {alert === 'out-of-credits' && (
+            <Notice tone="danger" title="You are out of credits">
+              Your AI is off. Customers get your away message until you top up.
+            </Notice>
+          )}
+          {alert === 'low-credits' && (
+            <Notice tone="warning" title={`Below ${LOW_CREDITS} credits`}>
+              Below {LOW_CREDITS}, your account drops to the Free version and the AI stops.
+            </Notice>
+          )}
+
+          {/* Usage */}
+          {!payg && (
+            <div className="card" style={{ padding: '1.5rem' }}>
+              <h2 style={{ fontSize: '1rem', fontWeight: 800, margin: '0 0 1rem' }}>Usage this cycle</h2>
+              <div style={{ display: 'grid', gap: '1.1rem' }}>
+                <div style={{ display: 'grid', gap: '0.45rem' }}>
+                  <p style={{ margin: 0, display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', fontWeight: 700 }}>
+                    <span>AI conversations</span>
+                    <span className="mono">{usage.kind === 'percent' ? `${usage.percent}%` : ''}</span>
+                  </p>
+                  {usage.kind === 'percent' && <Bar percent={usage.percent} />}
+                  {b.monthlyAllowanceTotal ? (
+                    <p style={{ margin: 0, fontSize: '0.74rem', color: 'var(--text-3)' }}>
+                      {fmt(b.monthlyAllowanceUsed)} of {fmt(b.monthlyAllowanceTotal)}. Resets on {shortDate(b.currentPeriodEnd)}.
+                    </p>
+                  ) : null}
+                </div>
+                {productPercent !== null && (
+                  <div style={{ display: 'grid', gap: '0.45rem' }}>
+                    <p style={{ margin: 0, display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', fontWeight: 700 }}>
+                      <span>Products</span>
+                      <span className="mono">{productPercent}%</span>
+                    </p>
+                    <Bar percent={productPercent} />
+                    <p style={{ margin: 0, fontSize: '0.74rem', color: 'var(--text-3)' }}>
+                      {productCount} of {cfg.maxProducts} products
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Invoices table */}
+          <div className="card" style={{ padding: '1.5rem', overflow: 'hidden' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+              <h2 style={{ fontSize: '1rem', fontWeight: 800, margin: 0 }}>Billing history</h2>
+              <Link to="/app/plan/invoices" style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--brand-hover)', textDecoration: 'none' }}>See all</Link>
+            </div>
+            {invoices.isPending ? (
+              <div style={{ padding: '1rem 0', display: 'grid', gap: '0.6rem' }}>
+                {Array.from({ length: 3 }).map((_, i) => <div key={i} className="skeleton" style={{ height: 44, borderRadius: 8 }} />)}
+              </div>
+            ) : invoiceItems.length === 0 ? (
+              <div className="empty-state" style={{ padding: '3rem 1.5rem' }}>
+                <div className="empty-state-icon"><CreditCard size={20} color="var(--text-3)" /></div>
+                <p style={{ fontWeight: 800, fontSize: '0.9rem', color: 'var(--text-2)' }}>No invoices yet</p>
+                <p style={{ fontSize: '0.75rem', color: 'var(--text-3)' }}>Plan payments and credit top-ups will appear here.</p>
+              </div>
+            ) : (
+              <div className="table-scroll">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Description</th>
+                      <th>Amount</th>
+                      <th>Status</th>
+                      <th>Date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {invoiceItems.slice(0, 6).map((i) => (
+                      <tr key={i.id}>
+                        <td style={{ fontWeight: 700 }}>
+                          {invoiceTitle(i.type, i.issuedAt)}
+                          <span className="mono" style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-3)', fontWeight: 500 }}>{i.invoiceNumber}</span>
+                        </td>
+                        <td><span className="mono" style={{ fontWeight: 800 }}>{i.totalKobo > 0 ? formatNairaFromKobo(i.totalKobo) : '-'}</span></td>
+                        <td>
+                          <span className="badge" style={{ background: i.status === 'PAID' ? 'rgba(22,163,74,0.08)' : 'rgba(245,158,11,0.1)', color: i.status === 'PAID' ? '#16a34a' : '#d97706' }}>
+                            {i.status === 'PAID' ? 'Paid' : 'Due'}
+                          </span>
+                        </td>
+                        <td className="mono" style={{ fontSize: '0.78rem', color: 'var(--text-3)' }}>
+                          {new Date(i.issuedAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
-          </Card>
-          {links}
+          </div>
         </div>
-        {invoiceList}
+
+        {/* Right: top up and plan includes */}
+        <div style={{ display: 'grid', gap: '1.5rem' }}>
+          <div className="card" style={{ padding: '1.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
+              <Plus size={16} color="var(--brand-hover)" />
+              <h2 style={{ fontSize: '0.95rem', fontWeight: 800, margin: 0 }}>Add AI credits</h2>
+            </div>
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-2)', margin: '0 0 1rem', lineHeight: 1.6 }}>
+              {payg ? 'Buy a credit pack and use it as needed.' : 'Credits are a safety net for busy months. They are used after your plan allowance.'} Credits cannot be withdrawn or transferred.
+            </p>
+            <div style={{ display: 'grid', gap: '0.6rem' }}>
+              <Link to="/app/plan/top-up" className="btn-primary" style={{ padding: '0.75rem', textDecoration: 'none', justifyContent: 'center' }}>
+                <CreditCard size={15} />
+                Top up with Paystack
+              </Link>
+              <Link to="/app/plan/choose" className="btn-ghost" style={{ padding: '0.7rem', textDecoration: 'none', justifyContent: 'center' }}>
+                {payg ? 'Switch to a plan' : 'Choose or compare plans'}
+              </Link>
+            </div>
+            <div style={{ display: 'grid', marginTop: '1rem', borderTop: '1px solid var(--border-subtle)' }}>
+              {[
+                ...(b.tier === 'STARTER' || b.tier === 'PRO' ? [['Manage renewal', '/app/plan/renewal']] : []),
+                ['Credit history', '/app/plan/credits'],
+                ['All invoices', '/app/plan/invoices'],
+              ].map(([label, to]) => (
+                <Link key={to} to={to!} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.7rem 0', borderBottom: '1px solid var(--border-subtle)', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-2)', textDecoration: 'none' }}>
+                  {label}
+                  <ChevronRight size={14} color="var(--text-3)" />
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="card" style={{ padding: '1.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.1rem' }}>
+              <TrendingUp size={16} color="var(--brand-hover)" />
+              <h2 style={{ fontSize: '0.95rem', fontWeight: 800, margin: 0 }}>{payg ? 'Pay as you go includes' : `${cfg.displayName} includes`}</h2>
+            </div>
+            <div style={{ display: 'grid', gap: '0.875rem' }}>
+              {includes.map((r) => (
+                <div key={r.name} style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+                  <div style={{ width: 32, height: 32, borderRadius: 8, background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <r.Icon size={14} color={r.color} />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p style={{ margin: 0, fontSize: '0.82rem', fontWeight: 700, color: 'var(--text)' }}>{r.name}</p>
+                    <p style={{ margin: 0, fontSize: '0.7rem', color: 'var(--text-3)' }}>{r.desc}</p>
+                  </div>
+                  <span className="mono" style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-2)', textAlign: 'right' }}>{r.value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
