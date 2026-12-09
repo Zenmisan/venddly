@@ -21,3 +21,4 @@ Phase 1 "interpretation" (2026-12-08) was rejected by the founder and is superse
 - [x] `VITE_API_BASE_URL` (`src/api/baseUrl.ts`): API client `${base}/api/v1` (live only, mock unchanged), auth `${base}/api/auth` (VITE_NEON_AUTH_URL still wins), inbox socket `wss://`, product template link. Unset keeps relative paths for dev.
 - [x] Verify: `bunx tsc --noEmit`; `bun test src` (166 pass); `VITE_API_MODE=live VITE_API_BASE_URL=https://34.153.156.255.sslip.io bunx vite build` inlines the URL.
 - [ ] Backend CORS lacks PATCH/DELETE, cookie SameSite to confirm: api_requests #29.
+- [x] Link previews: `public/og-image.png` (1200x630, landing hero copy, site fonts) plus description, Open Graph and Twitter tags in `index.html`, as VendorMind does. Verify: build output has 11 og: tags and og-image.png.
