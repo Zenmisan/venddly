@@ -9,11 +9,17 @@ const pack = readFileSync(
   'utf8',
 ).replace(/\s+/g, ' ');
 
+// Blanks in the pack that the founder has filled in: [in the app, as in the pack].
+const FILLED_BLANKS: Array<[string, string]> = [
+  ['Our cut is 5%', 'Our cut is [X]%'], // founder, 2026-12-09
+];
+const asInPack = (text: string) => FILLED_BLANKS.reduce((t, [filled, blank]) => t.replace(filled, blank), text);
+
 describe('Part 8 consent wording', () => {
   for (const [key, c] of Object.entries(CONSENTS)) {
     test(`${key}: wording appears word for word in the legal pack`, () => {
       expect(pack).toContain(c.wording);
-      if ('note' in c) expect(pack).toContain(c.note);
+      if ('note' in c) expect(pack).toContain(asInPack(c.note));
     });
   }
 
