@@ -1,5 +1,5 @@
 import { formatNairaFromKobo, type BillingPlansResponse } from '@venddly/shared';
-import { Check } from 'lucide-react';
+import { CheckCircle, Wallet } from 'lucide-react';
 import { Link } from 'react-router';
 import { STATE_ICONS, StateScreen } from '../../components/states/StateScreen';
 import { Button, buttonClass } from '../../components/ui/Button';
@@ -36,14 +36,17 @@ export function planLines(p: Plan): string[] {
 }
 
 function PriceLabel({ p }: { p: Plan }) {
-  if (p.tier === 'ENTERPRISE') return <span className="type-title">Custom</span>;
-  if (p.tier === 'PAYG') return <span className="type-title">Pay per use</span>;
-  if (p.priceKobo == null) return <span className="type-title">Price coming soon</span>;
-  if (p.priceKobo === 0) return <span className="type-title">Free</span>;
+  const big = (t: string, accent = false) => (
+    <span style={{ fontFamily: 'var(--font-display)', fontSize: t.length > 10 ? '1.6rem' : '2.5rem', fontWeight: 900, color: accent ? '#818CF8' : 'var(--text)', lineHeight: 1.1 }}>{t}</span>
+  );
+  if (p.tier === 'ENTERPRISE') return big('Custom');
+  if (p.tier === 'PAYG') return big('Pay per use');
+  if (p.priceKobo == null) return big('Price coming soon');
+  if (p.priceKobo === 0) return big('Free');
   return (
-    <span className="flex items-baseline gap-1">
-      <span className="type-title">{formatNairaFromKobo(p.priceKobo)}</span>
-      <span className="type-body-sm text-fg-secondary">/ month</span>
+    <span style={{ display: 'flex', alignItems: 'baseline', gap: '0.3rem' }}>
+      {big(formatNairaFromKobo(p.priceKobo), p.tier === 'STARTER')}
+      <span style={{ fontSize: '0.88rem', color: 'var(--text-3)' }}>/ month</span>
     </span>
   );
 }
@@ -52,11 +55,13 @@ function PriceLabel({ p }: { p: Plan }) {
 export function PricingPage() {
   const { data, isPending, isError, refetch } = usePlans();
   return (
-    <div className="flex flex-col gap-10 py-6 lg:py-10">
-      <div className="flex max-w-2xl flex-col gap-2">
-        <p className="type-caption uppercase text-link">Pricing</p>
-        <h1 className="type-display lg:text-5xl">Pay for the AI, keep all your sales</h1>
-        <p className="type-body text-fg-secondary">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '3rem' }}>
+      <div style={{ textAlign: 'center', maxWidth: 720, margin: '0 auto' }}>
+        <div className="badge" style={{ background: 'rgba(99,102,241,0.12)', color: '#818CF8', margin: '0 auto 1rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <Wallet size={13} /> Simple pricing
+        </div>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 4vw, 3rem)', fontWeight: 800, margin: '0 0 0.75rem', letterSpacing: '-0.02em' }}>Pay for the AI, keep all your sales</h1>
+        <p style={{ color: 'var(--text-2)', fontSize: '1.1rem', lineHeight: 1.6, margin: 0 }}>
           Your plan pays for the AI conversations. Customer payments go through Paystack straight to your bank, and Venddly never holds your sales money.
         </p>
       </div>
@@ -70,25 +75,30 @@ export function PricingPage() {
         <StateScreen icon={STATE_ICONS.error} title="Prices did not load" body="Check your connection and try again." action={<Button onClick={() => void refetch()}>Try again</Button>} />
       ) : (
         <>
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '1.5rem', alignItems: 'stretch' }}>
             {data.plans
               .filter((p) => p.tier !== 'ENTERPRISE')
               .map((p) => (
-                <div key={p.tier} className={cn('flex flex-col gap-4 rounded-lg border bg-surface p-5', 'border-line')}>
-                  <div className="flex flex-col gap-1">
-                    <span className="type-subtitle">{p.displayName}</span>
-                    <PriceLabel p={p} />
-                    <span className="type-body-sm text-fg-secondary">{BLURB[p.tier]}</span>
-                  </div>
-                  <ul className="flex flex-1 flex-col gap-2">
+                <div
+                  key={p.tier}
+                  className="card"
+                  style={{
+                    padding: '2rem', display: 'flex', flexDirection: 'column',
+                    ...(p.tier === 'STARTER' ? { background: 'var(--surface-raised)', border: '2px solid #6366F1', boxShadow: '0 0 32px rgba(99,102,241,0.25)' } : { background: 'var(--surface)' }),
+                  }}
+                >
+                  <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', fontWeight: 700, margin: '0 0 0.75rem' }}>{p.displayName}</h3>
+                  <PriceLabel p={p} />
+                  <p style={{ fontSize: '0.88rem', color: 'var(--text-2)', margin: '0.5rem 0 1.5rem' }}>{BLURB[p.tier]}</p>
+                  <ul style={{ listStyle: 'none', margin: '0 0 2rem', padding: 0, display: 'flex', flexDirection: 'column', gap: '0.75rem', flex: 1 }}>
                     {planLines(p).map((l) => (
-                      <li key={l} className="type-body-sm flex gap-2">
-                        <Check className="mt-0.5 size-4 shrink-0 text-link" strokeWidth={1.5} aria-hidden />
+                      <li key={l} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem', fontSize: '0.88rem', color: 'var(--text-2)' }}>
+                        <CheckCircle size={16} color="#10B981" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden />
                         {l}
                       </li>
                     ))}
                   </ul>
-                  <Link to="/signup" className={buttonClass({ variant: 'secondary' })}>
+                  <Link to="/signup" className={p.tier === 'STARTER' ? 'btn-primary' : 'btn-secondary'} style={{ width: '100%', padding: '0.85rem', justifyContent: 'center', textDecoration: 'none' }}>
                     {p.tier === 'FREE' ? 'Start free' : 'Get started'}
                   </Link>
                 </div>
@@ -96,33 +106,33 @@ export function PricingPage() {
           </div>
 
           {data.creditPackages.length > 0 && (
-            <section className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1">
-                <h2 className="type-title">Credit top-ups</h2>
-                <p className="type-body-sm text-fg-secondary">
+            <section style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div>
+                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', fontWeight: 800, margin: '0 0 0.35rem' }}>Credit top-ups</h2>
+                <p style={{ fontSize: '0.92rem', color: 'var(--text-2)', margin: 0 }}>
                   For Pay as you go, or when a monthly plan runs out. 1 credit is 1 AI conversation. Credits last {data.creditExpiryDays} days.
                 </p>
               </div>
-              <div className="overflow-x-auto rounded-lg border border-line bg-surface">
-                <table className="w-full text-left">
-                  <thead className="type-caption text-fg-secondary">
-                    <tr className="border-b border-line">
-                      <th className="px-4 py-3 font-medium">Pack</th>
-                      <th className="px-4 py-3 font-medium">Credits</th>
-                      <th className="px-4 py-3 font-medium">Price</th>
-                      <th className="px-4 py-3 font-medium">On Starter or Pro</th>
+              <div className="card table-scroll" style={{ overflow: 'hidden' }}>
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Pack</th>
+                      <th>Credits</th>
+                      <th>Price</th>
+                      <th>On Starter or Pro</th>
                     </tr>
                   </thead>
-                  <tbody className="type-body-sm">
+                  <tbody>
                     {data.creditPackages.map((c) => (
-                      <tr key={c.id} className="border-b border-line last:border-0">
-                        <td className="px-4 py-3">{c.label}</td>
-                        <td className="px-4 py-3">
+                      <tr key={c.id}>
+                        <td style={{ fontWeight: 700 }}>{c.label}</td>
+                        <td className="mono">
                           {fmt(c.credits)}
-                          {c.bonusCredits > 0 && <span className="text-link"> + {fmt(c.bonusCredits)} bonus</span>}
+                          {c.bonusCredits > 0 && <span style={{ color: '#818CF8' }}> + {fmt(c.bonusCredits)} bonus</span>}
                         </td>
-                        <td className="px-4 py-3">{packPrice(c.priceKobo)}</td>
-                        <td className="px-4 py-3">{packPrice(c.subscriberPriceKobo)}</td>
+                        <td className="mono">{packPrice(c.priceKobo)}</td>
+                        <td className="mono">{packPrice(c.subscriberPriceKobo)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -131,12 +141,12 @@ export function PricingPage() {
             </section>
           )}
 
-          <div className="flex flex-col items-start gap-3 rounded-lg bg-accent-subtle p-5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-col gap-1">
-              <p className="type-subtitle">Enterprise</p>
-              <p className="type-body-sm text-fg-secondary">{BLURB.ENTERPRISE} Custom limits and support.</p>
+          <div className="card-raised" style={{ padding: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1.25rem', flexWrap: 'wrap', borderLeft: '3px solid #818CF8' }}>
+            <div>
+              <p style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 800 }}>Enterprise</p>
+              <p style={{ margin: '0.3rem 0 0', fontSize: '0.92rem', color: 'var(--text-2)' }}>{BLURB.ENTERPRISE} Custom limits and support.</p>
             </div>
-            <Link to="/contact" className={buttonClass({ variant: 'secondary' })}>
+            <Link to="/contact" className="btn-secondary" style={{ textDecoration: 'none' }}>
               Talk to us
             </Link>
           </div>
