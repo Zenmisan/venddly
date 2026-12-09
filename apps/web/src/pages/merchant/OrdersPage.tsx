@@ -12,7 +12,7 @@ import { useOrderList } from '../../features/orders/useOrders';
 const PAID: readonly OrderStatus[] = ['PAID', 'PROCESSING', 'OUT_FOR_DELIVERY', 'DELIVERED'];
 
 /** VendorMind's statusStyle, over Venddly's order statuses. */
-const statusStyle: Record<OrderStatus, { bg: string; color: string; Icon: typeof Clock3 }> = {
+export const statusStyle: Record<OrderStatus, { bg: string; color: string; Icon: typeof Clock3 }> = {
   PENDING_APPROVAL: { bg: 'rgba(245,158,11,0.1)', color: '#d97706', Icon: AlertTriangle },
   PENDING_PAYMENT: { bg: 'rgba(245,158,11,0.1)', color: '#d97706', Icon: Clock3 },
   PAID: { bg: 'rgba(22,163,74,0.1)', color: '#16a34a', Icon: CheckCircle },
