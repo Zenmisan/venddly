@@ -217,4 +217,20 @@ describe('Venddly Fastify API contract & security tests', () => {
     expect(cleaned).not.toContain('🌟');
     expect(cleaned).not.toContain('✨');
   });
+
+  test('CORS preflight allows PATCH and DELETE from https://venddly.web.app (#29)', async () => {
+    const res = await app.inject({
+      method: 'OPTIONS',
+      url: '/api/v1/me',
+      headers: {
+        origin: 'https://venddly.web.app',
+        'access-control-request-method': 'PATCH',
+        'access-control-request-headers': 'content-type,x-store-id',
+      },
+    });
+    expect(res.statusCode).toBe(204);
+    expect(res.headers['access-control-allow-origin']).toBe('https://venddly.web.app');
+    expect(String(res.headers['access-control-allow-methods'])).toContain('PATCH');
+    expect(String(res.headers['access-control-allow-methods'])).toContain('DELETE');
+  });
 });

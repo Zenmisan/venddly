@@ -30,7 +30,12 @@ export async function createServer() {
   });
 
   await app.register(helmet);
-  await app.register(cors, { origin: true, credentials: true });
+  await app.register(cors, {
+    origin: true,
+    credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Store-Id'],
+  });
   await app.register(compress);
   await app.register(multipart);
   await app.register(websocket);
