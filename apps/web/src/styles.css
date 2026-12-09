@@ -539,6 +539,6 @@ html { background: var(--bg); }
   .vd-guide-toc { display: none; }
 }
 @media (max-width: 639.98px) {
-  .vd-guide-step { flex-wrap: wrap; align-items: flex-start; }
-  .vd-guide-cta { margin-left: calc(0.85rem + 1rem); }
+  .vd-guide-step { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 0.4rem 0.85rem; }
+  .vd-guide-cta { grid-column: 2; justify-self: start; }
 }
