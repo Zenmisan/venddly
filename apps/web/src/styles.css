@@ -542,3 +542,17 @@ html { background: var(--bg); }
   .vd-guide-step { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 0.4rem 0.85rem; }
   .vd-guide-cta { grid-column: 2; justify-self: start; }
 }
+
+/* Sub-screen header back link, two-column detail layout, labelled fields */
+.vd-back-link { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 600; color: var(--text-3); text-decoration: none; margin-bottom: 0.6rem; }
+.vd-back-link:hover { color: var(--text); }
+.vd-detail-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.vd-field-label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--text-2); margin-bottom: 0.4rem; }
+.vd-field-error { margin: 0.35rem 0 0; font-size: 0.76rem; color: #ef4444; font-weight: 600; }
+.vd-actions { display: flex; gap: 0.625rem; flex-wrap: wrap; }
+@media (max-width: 1023.98px) {
+  .vd-detail-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 639.98px) {
+  .vd-actions > * { flex: 1 1 100%; justify-content: center; }
+}
