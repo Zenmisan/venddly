@@ -81,6 +81,8 @@ export default function DemoAgent() {
         <div
           role="dialog"
           aria-label="Venddly demo chat"
+          // Lenis (landing page smooth scroll) otherwise eats wheel and touch scrolling inside the chat.
+          data-lenis-prevent
           style={{
             width: 'min(340px, calc(100vw - 48px))', background: 'var(--surface, #161b22)', borderRadius: '16px',
             boxShadow: '0 12px 40px rgba(0,0,0,0.5)', border: '1px solid var(--border-subtle, #30363d)',
@@ -102,16 +104,16 @@ export default function DemoAgent() {
           </div>
 
           {/* Messages */}
-          <div aria-live="polite" style={{ background: 'var(--bg, #0d1117)', padding: '12px', height: '280px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div aria-live="polite" style={{ background: 'var(--bg, #0d1117)', padding: '12px', height: '280px', overflowY: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {messages.map((m, i) => (
-              <div key={i} style={{ alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start', maxWidth: '85%' }}>
+              <div key={i} style={{ alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start', maxWidth: '85%', minWidth: 0 }}>
                 <div
                   style={{
                     background: m.role === 'user' ? 'var(--brand, #6366F1)' : 'var(--surface-raised, #21262d)',
                     color: m.role === 'user' ? '#fff' : 'var(--text)',
                     padding: '9px 13px',
                     borderRadius: m.role === 'user' ? '14px 4px 14px 14px' : '4px 14px 14px 14px',
-                    fontSize: '12.5px', lineHeight: 1.5, whiteSpace: 'pre-line',
+                    fontSize: '12.5px', lineHeight: 1.5, whiteSpace: 'pre-line', overflowWrap: 'anywhere', minWidth: 0,
                     boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
                   }}
                 >
