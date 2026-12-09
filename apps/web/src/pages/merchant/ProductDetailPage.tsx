@@ -1,11 +1,12 @@
 import { formatNairaFromKobo } from '@venddly/shared';
-import { ArrowLeft } from 'lucide-react';
+import { Pencil } from 'lucide-react';
+import { DetailHeader } from '../../components/vm/DetailHeader';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ChevronRightIcon } from '../../components/icons/TabIcons';
 import { Badge } from '../../components/ui/Badge';
 import { Banner } from '../../components/ui/Banner';
-import { Button, buttonClass } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Switch } from '../../components/ui/Switch';
 import { type PolicyInput, policySummary } from '../../features/catalog/catalogModel';
@@ -100,37 +101,23 @@ export function ProductDetailPage() {
   );
 
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="flex items-center gap-3 border-b border-line bg-surface px-4 py-3 lg:hidden">
-        <Link to="/app/catalog" aria-label="Back to catalog" className="flex size-11 items-center justify-center rounded-full bg-subtle">
-          <ArrowLeft className="size-5" strokeWidth={1.5} />
-        </Link>
-        <p className="type-title">Product details</p>
-      </header>
-      <div className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-0">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <h1 className="type-display">{p.name}</h1>
-            <p className="type-body-sm text-fg-secondary">{formatNairaFromKobo(p.priceKobo)}</p>
-          </div>
-          <Link to={`/app/catalog/${p.id}/edit`} className={cn(buttonClass(), 'hidden lg:inline-flex')}>
-            Edit product
+    <div className="vd-subpage">
+      <DetailHeader
+        back="/app/catalog"
+        backLabel="Catalog"
+        title={p.name}
+        sub={formatNairaFromKobo(p.priceKobo)}
+        action={
+          <Link to={`/app/catalog/${p.id}/edit`} className="btn-primary" style={{ textDecoration: 'none' }}>
+            <Pencil size={14} /> Edit product
           </Link>
-        </div>
+        }
+      />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         {error && <Banner tone="danger" title={error} />}
         {confirmDelete && <Banner tone="warning" title="Delete this product?" body="The AI stops offering it. Past orders keep their details." />}
-
-        {/* Phone */}
-        <div className="flex flex-col gap-4 lg:hidden">
-          <Card className="flex flex-col gap-3">{inventory}</Card>
-          {variants && <Card className="flex flex-col gap-3">{variants}</Card>}
-          <Card className="flex flex-col gap-3">{availability}</Card>
-          {deleteButton}
-        </div>
-
-        {/* Desktop */}
-        <div className="hidden items-start gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_320px]">
-          <Card className="flex flex-col gap-4 p-5">
+        <div className="vd-detail-grid">
+          <Card variant="raised" className="flex flex-col gap-4 p-6">
             <h2 className="type-subtitle">Inventory</h2>
             {inventory}
             {variants && <div className="flex flex-col gap-4 border-t border-line pt-4">{variants}</div>}
@@ -142,11 +129,6 @@ export function ProductDetailPage() {
           </Card>
         </div>
       </div>
-      <footer className="sticky bottom-0 border-t border-line bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:hidden">
-        <Link to={`/app/catalog/${p.id}/edit`} className={cn(buttonClass(), 'w-full')}>
-          Edit product
-        </Link>
-      </footer>
     </div>
   );
 }

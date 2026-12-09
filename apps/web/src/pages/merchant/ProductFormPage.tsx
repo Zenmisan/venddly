@@ -1,4 +1,5 @@
-import { ArrowLeft, ImagePlus, X } from 'lucide-react';
+import { ImagePlus, X } from 'lucide-react';
+import { DetailHeader } from '../../components/vm/DetailHeader';
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Banner } from '../../components/ui/Banner';
@@ -118,63 +119,48 @@ function Form({ initial }: { initial?: ReturnType<typeof useProduct>['product'] 
   return (
     <form
       noValidate
-      className="flex flex-1 flex-col"
+      className="vd-subpage"
       onSubmit={(e) => {
         e.preventDefault();
         void save();
       }}
     >
-      <header className="flex items-center gap-3 border-b border-line bg-surface px-4 py-3 lg:hidden">
-        <Link to={back} aria-label="Back" className="flex size-11 items-center justify-center rounded-full bg-subtle">
-          <ArrowLeft className="size-5" strokeWidth={1.5} />
-        </Link>
-        <p className="type-title">{initial ? 'Edit product' : 'New product'}</p>
-      </header>
-      <div className="hidden flex-col gap-1 pb-6 lg:flex">
-        <h1 className="type-display">{initial ? `Edit ${initial.name}` : 'New product'}</h1>
-        <p className="type-body-sm text-fg-secondary">Save the details your AI uses when customers ask about this product.</p>
-      </div>
-
-      <div className="flex flex-1 flex-col gap-4 p-4 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:p-0">
+      <DetailHeader
+        back={back}
+        backLabel={initial ? initial.name : 'Catalog'}
+        title={initial ? `Edit ${initial.name}` : 'New product'}
+        sub="Save the details your AI uses when customers ask about this product."
+      />
+      <div className="vd-detail-grid">
         <div className="flex flex-col gap-4">
           {errors.price && Object.keys(errors).length === 1 && (
             <Banner tone="danger" title="Check the price" body="The other fields are kept. Enter a price to save this product." />
           )}
           {formError && <Banner tone="danger" title={formError} />}
-          <Card className="flex flex-col gap-3 lg:p-5">
-            <h2 className="type-title">Product details</h2>
+          <Card variant="raised" className="flex flex-col gap-3 p-6">
+            <h2 className="type-subtitle">Product details</h2>
             <Input label="Name" value={name} error={errors.name} onChange={(e) => setName(e.target.value)} placeholder="Ankara bag" />
-            <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2">
+            <div className="flex flex-col gap-3 sm:grid sm:grid-cols-2">
               <Input label="Price (₦)" inputMode="decimal" value={price} error={errors.price} onChange={(e) => setPrice(e.target.value)} placeholder="Enter a price" />
               <Input label="Stock" inputMode="numeric" value={stock} error={errors.stock} onChange={(e) => setStock(e.target.value)} placeholder="10" disabled={madeToOrder} />
             </div>
             <Checkbox label="Made to order (no stock count)" checked={madeToOrder} onChange={(e) => setMadeToOrder(e.target.checked)} />
           </Card>
-          <Card className="lg:hidden">{photoBlock}</Card>
-          <div className="rounded-lg bg-accent-subtle p-4 lg:hidden">{availability}</div>
         </div>
-        <div className="hidden flex-col gap-4 lg:flex">
-          <Card className="flex flex-col gap-4 p-5">
-            {availability}
-            <div className="h-px bg-line" />
-            {photoBlock}
-          </Card>
-          <div className="flex justify-end gap-2">
-            <Link to={back} className="type-button flex min-h-12 items-center px-6 text-link">
-              Cancel
-            </Link>
-            <Button type="submit" loading={saving}>
-              Save product
-            </Button>
-          </div>
-        </div>
+        <Card className="flex flex-col gap-4 p-5">
+          {availability}
+          <div className="h-px bg-line" />
+          {photoBlock}
+        </Card>
       </div>
-
-      <footer className="sticky bottom-0 border-t border-line bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:hidden">
-        <Button type="submit" className="w-full" loading={saving}>
+      <div className="vd-actions vd-screen-footer">
+        <Button type="submit" loading={saving}>
           Save product
         </Button>
-      </footer>
+        <Link to={back} className="btn-ghost" style={{ textDecoration: 'none' }}>
+          Cancel
+        </Link>
+      </div>
     </form>
   );
 }

@@ -1,7 +1,7 @@
 import type { CancellationFeeCategory } from '@venddly/shared';
-import { ArrowLeft } from 'lucide-react';
+import { DetailHeader } from '../../components/vm/DetailHeader';
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { Banner } from '../../components/ui/Banner';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -60,15 +60,9 @@ function PolicyForm({ id, name, initial }: { id: string; name: string; initial: 
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[640px] flex-1 flex-col">
-      <header className="flex items-center gap-3 border-b border-line bg-surface px-4 py-3 lg:border-0 lg:bg-transparent lg:px-0">
-        <Link to={back} aria-label="Back to product" className="flex size-11 items-center justify-center rounded-full bg-subtle">
-          <ArrowLeft className="size-5" strokeWidth={1.5} />
-        </Link>
-        <p className="type-title">{name}</p>
-      </header>
-      <div className="flex flex-1 flex-col gap-4 p-4 lg:px-0">
-        <h1 className="type-display">Cancellation policy</h1>
+    <div className="vd-subpage" style={{ maxWidth: 760 }}>
+      <DetailHeader back={back} backLabel={name} title="Cancellation policy" sub="What happens if a customer cancels this product after paying." />
+      <div className="flex flex-1 flex-col gap-4">
         {error && <Banner tone="danger" title={error} />}
         <Card className="flex flex-col gap-3">
           <h2 className="type-subtitle">Choose a policy</h2>
@@ -114,11 +108,11 @@ function PolicyForm({ id, name, initial }: { id: string; name: string; initial: 
           </p>
         </div>
       </div>
-      <footer className="sticky bottom-0 border-t border-line bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:px-0">
-        <Button className="w-full lg:w-auto lg:min-w-40" loading={actions.update.isPending} onClick={() => void save()}>
+      <div className="vd-actions vd-screen-footer">
+        <Button loading={actions.update.isPending} onClick={() => void save()}>
           Save policy
         </Button>
-      </footer>
+      </div>
     </div>
   );
 }
