@@ -92,8 +92,26 @@ export async function registerMoneyAndPublicRoutes(app: FastifyInstance) {
       });
     }
 
-    const resolved = await PaystackService.resolveBankAccount(parsed.data.accountNumber, parsed.data.bankCode);
-    return resolved;
+    if (!process.env['PAYSTACK_SECRET_KEY']?.trim()) {
+      return reply.status(503).send({
+        error: {
+          code: 'PAYSTACK_NOT_CONFIGURED',
+          message: 'Bank verification is not enabled yet. You can skip Payout Setup for now and finish it in Settings later.',
+        },
+      });
+    }
+
+    try {
+      const resolved = await PaystackService.resolveBankAccount(parsed.data.accountNumber, parsed.data.bankCode);
+      return resolved;
+    } catch (err) {
+      return reply.status(400).send({
+        error: {
+          code: 'BANK_RESOLVE_FAILED',
+          message: err instanceof Error ? err.message : 'We could not verify this bank account. Check the number and bank.',
+        },
+      });
+    }
   });
 
   app.get<{ Params: { storeId: string } }>(

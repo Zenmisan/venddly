@@ -29,7 +29,11 @@ export function LinkWhatsAppStep({ ctx }: { ctx: StepContext }) {
   const timer = useCountdown(CODE_SECONDS);
   const view = pairing.view;
   const connected = view?.phase === 'connected' || draft.whatsappLinked;
+  // The number the current code was issued for. Editing the number makes that code useless at once.
+  const [codePhone, setCodePhone] = useState<string | null>(null);
+  const numberChanged = view?.phase === 'code' && codePhone !== null && normalizeNigerianPhone(phone) !== codePhone;
   const codeExpired = view?.phase === 'code' && timer.left === 0;
+  const needsNewCode = codeExpired || numberChanged;
 
   const requestCode = () => {
     const normalized = normalizeNigerianPhone(phone);
@@ -39,6 +43,7 @@ export function LinkWhatsAppStep({ ctx }: { ctx: StepContext }) {
     }
     setPhoneError(undefined);
     update({ phone: phone.trim() });
+    setCodePhone(normalized);
     timer.restart();
     void pairing.start('PAIRING_CODE', normalized);
   };
@@ -57,12 +62,12 @@ export function LinkWhatsAppStep({ ctx }: { ctx: StepContext }) {
     if (connected) return navigate(ctx.nextPath);
     // Sample-data mode has no phone to accept the code, so the button stands in for it.
     if (!pairing.isLive && (view?.phase === 'code' || view?.phase === 'qr')) return pairing.confirmMock();
-    if (!view || codeExpired || view.phase === 'failed') return requestCode();
+    if (!view || needsNewCode || view.phase === 'failed') return requestCode();
   };
 
   const primaryLabel = connected
     ? 'Continue'
-    : !view || codeExpired || view.phase === 'failed'
+    : !view || needsNewCode || view.phase === 'failed'
       ? view
         ? 'Get a new code'
         : 'Get pairing code'
@@ -81,7 +86,7 @@ export function LinkWhatsAppStep({ ctx }: { ctx: StepContext }) {
       }
       primary={{
         label: primaryLabel,
-        disabled: pairing.isLive && !connected && view !== null && view.phase !== 'failed' && !codeExpired,
+        disabled: pairing.isLive && !connected && view !== null && view.phase !== 'failed' && !needsNewCode,
       }}
       onSubmit={submit}
       secondary={
@@ -112,7 +117,7 @@ export function LinkWhatsAppStep({ ctx }: { ctx: StepContext }) {
               value={phone}
               error={phoneError}
               onChange={(e) => setPhone(e.target.value)}
-              hint={view?.phase === 'code' ? 'Changed the number? Tap Get a new code below.' : undefined}
+              hint={numberChanged ? 'New number. Tap Get a new code to link this one.' : undefined}
             />
           )}
 
@@ -127,15 +132,15 @@ export function LinkWhatsAppStep({ ctx }: { ctx: StepContext }) {
             <div className="flex w-full flex-col items-center gap-2 rounded-lg border border-line bg-accent-subtle p-4" aria-live="polite">
               <p className="type-caption text-fg-secondary">Your pairing code</p>
               <p
-                className={codeExpired ? 'type-display text-fg-secondary line-through' : 'type-display tracking-widest'}
+                className={needsNewCode ? 'type-display text-fg-secondary line-through' : 'type-display tracking-widest'}
                 style={{ fontVariantNumeric: 'tabular-nums' }}
               >
                 {view.code}
               </p>
-              <p className={codeExpired ? 'type-label text-danger' : 'type-label'}>
-                {codeExpired ? 'This code has expired' : `Expires in ${formatMinSec(timer.left)}`}
+              <p className={needsNewCode ? 'type-label text-danger' : 'type-label'}>
+                {numberChanged ? 'This code was for the old number' : codeExpired ? 'This code has expired' : `Expires in ${formatMinSec(timer.left)}`}
               </p>
-              {codeExpired && (
+              {needsNewCode && (
                 <Button type="button" variant="secondary" size="sm" onClick={requestCode}>
                   Get a new code
                 </Button>

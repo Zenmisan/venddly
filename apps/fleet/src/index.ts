@@ -20,7 +20,12 @@ export async function bootFleet() {
   controlSub.on('message', async (_channel, raw) => {
     try {
       const cmd = JSON.parse(raw) as { action: string; storeId: string; phoneNumber?: string };
-      if (cmd.action === 'start') await baileysTransport.startForStore(cmd.storeId);
+      if (cmd.action === 'start') {
+        await baileysTransport.stopForStore(cmd.storeId);
+        await prisma.whatsAppAuthKey.deleteMany({ where: { storeId: cmd.storeId } });
+        await redis.del(`wa_auth:${cmd.storeId}`);
+        await baileysTransport.startForStore(cmd.storeId);
+      }
       if (cmd.action === 'stop') await baileysTransport.stopForStore(cmd.storeId);
       if (cmd.action === 'pair_code' && cmd.phoneNumber) {
         await baileysTransport.requestPairingCode(cmd.storeId, cmd.phoneNumber);

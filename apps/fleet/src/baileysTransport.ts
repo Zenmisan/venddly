@@ -167,6 +167,15 @@ export class BaileysTransport implements MessagingTransport {
           this.disconnectedAt.set(storeId, Date.now());
           const statusCode = (lastDisconnect?.error as Boom)?.output?.statusCode;
           const loggedOut = statusCode === DisconnectReason.loggedOut || statusCode === 401;
+          const restartRequired = statusCode === DisconnectReason.restartRequired || statusCode === 515;
+
+          if (restartRequired) {
+            // Normal WhatsApp post-pairing handshake restart: keep PAIRING status and reconnect fast
+            setTimeout(() => {
+              this.startForStore(storeId).catch(console.error);
+            }, 400);
+            return;
+          }
 
           await prisma.whatsAppConnection.updateMany({
             where: { storeId },
@@ -338,11 +347,15 @@ export class BaileysTransport implements MessagingTransport {
   }
 
   async requestPairingCode(storeId: string, phoneNumber: string): Promise<string> {
-    if (!this.sockets.has(storeId)) {
-      await this.startForStore(storeId);
-      // Give the newly opened Baileys WebSocket a moment to complete its initial handshake before requesting a pairing code
-      await new Promise((r) => setTimeout(r, 1500));
-    }
+    // Always start from a clean socket & fresh unpaired creds so changing phone numbers never reuses stale auth
+    await this.stopForStore(storeId);
+    await prisma.whatsAppAuthKey.deleteMany({ where: { storeId } });
+    await redis.del(`wa_auth:${storeId}`);
+
+    await this.startForStore(storeId);
+    // Give the newly opened Baileys WebSocket a moment to complete its initial handshake before requesting a pairing code
+    await new Promise((r) => setTimeout(r, 1500));
+
     const sock = this.sockets.get(storeId);
     if (!sock) throw new Error('WhatsApp socket failed to initialize');
     const cleanPhone = normalizePhoneNumber(phoneNumber);
