@@ -34,6 +34,13 @@ export async function registerCoreRoutes(app: FastifyInstance) {
       if (request.headers.cookie) forwardHeaders['cookie'] = request.headers.cookie;
       if (request.headers.authorization) forwardHeaders['authorization'] = request.headers.authorization;
       if (request.headers['content-type']) forwardHeaders['content-type'] = String(request.headers['content-type']);
+      if (request.headers.origin) forwardHeaders['origin'] = String(request.headers.origin);
+      if (request.headers.referer) forwardHeaders['referer'] = String(request.headers.referer);
+      if (request.headers['user-agent']) forwardHeaders['user-agent'] = String(request.headers['user-agent']);
+      const forwardedFor = request.headers['x-forwarded-for']
+        ? String(request.headers['x-forwarded-for'])
+        : request.ip;
+      if (forwardedFor) forwardHeaders['x-forwarded-for'] = forwardedFor;
 
       const upstream = await fetch(targetUrl, {
         method: request.method,
