@@ -22,3 +22,4 @@ Phase 1 "interpretation" (2026-12-08) was rejected by the founder and is superse
 - [x] Verify: `bunx tsc --noEmit`; `bun test src` (166 pass); `VITE_API_MODE=live VITE_API_BASE_URL=https://34.153.156.255.sslip.io bunx vite build` inlines the URL.
 - [ ] Backend CORS lacks PATCH/DELETE, cookie SameSite to confirm: api_requests #29.
 - [x] Link previews: `public/og-image.png` (1200x630, landing hero copy, site fonts) plus description, Open Graph and Twitter tags in `index.html`, as VendorMind does. Verify: build output has 11 og: tags and og-image.png.
+- [x] Onboarding fixes (2026-12-13): Link WhatsApp shows "Get a new code" as soon as the number is edited; Test your AI calls POST /stores/:storeId/ai/sandbox in live mode (mock reply only in mock mode); auth errors split "no answer" from unknown server codes and log to console. Verify: tsc clean, 168 tests pass.
