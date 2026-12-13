@@ -18,6 +18,14 @@ describe('authErrorMessage: plain words, never raw codes', () => {
   test('anything else gets the generic message, not the server text', () => {
     const msg = authErrorMessage({ code: 'SOMETHING_ODD', status: 500, message: 'prisma exploded at line 4' });
     expect(msg).not.toContain('prisma');
-    expect(msg).toBe('We could not reach the sign-in service. Check your connection and try again.');
+    expect(msg).toBe('Sign-in did not work this time. Try again in a minute. (Ref: SOMETHING_ODD)');
+  });
+
+  test('an answer with no usable code shows the HTTP status as the reference', () => {
+    expect(authErrorMessage({ status: 502, code: 'bad code with spaces' })).toBe('Sign-in did not work this time. Try again in a minute. (Ref: HTTP 502)');
+  });
+
+  test('no answer at all is a connection problem', () => {
+    expect(authErrorMessage({})).toBe('We could not reach the sign-in service. Check your connection and try again.');
   });
 });

@@ -23,7 +23,8 @@ async function run(call: () => Promise<{ error?: AuthErrorLike | null } | undefi
   try {
     const res = await call();
     return res?.error ? { ok: false, message: authErrorMessage(res.error) } : { ok: true };
-  } catch {
+  } catch (e) {
+    console.warn('[venddly auth] request failed before an answer came back', e);
     return { ok: false, message: authErrorMessage({}) };
   }
 }

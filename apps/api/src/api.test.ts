@@ -225,7 +225,7 @@ describe('Venddly Fastify API contract & security tests', () => {
       headers: {
         origin: 'https://venddly.web.app',
         'access-control-request-method': 'PATCH',
-        'access-control-request-headers': 'content-type,x-store-id',
+        'access-control-request-headers': 'content-type,x-store-id,x-neon-client-info',
       },
     });
     expect(res.statusCode).toBe(204);

@@ -34,7 +34,7 @@ export async function createServer() {
     origin: true,
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Store-Id'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Store-Id', 'X-Neon-Client-Info'],
   });
   await app.register(compress);
   await app.register(multipart);
