@@ -25,7 +25,8 @@ To answer your questions, take your order, deliver it and handle payment and ref
 ## Your rights
 
 - You can ask the store to show you your data, correct it, delete it, or stop using it for a purpose you object to.
-- Send STOP to pause the AI's automated replies. STOP does not delete your data. To have your data deleted, ask the store or write to us.
+- Send HUMAN to ask for a person on the store's team.
+- Send STOP to pause the AI's automated replies, and START to turn them back on. STOP does not delete your data. To have your data deleted, ask the store or write to us.
 - For the store's own privacy information, ask the store.
 
 ## Contact and complaints
