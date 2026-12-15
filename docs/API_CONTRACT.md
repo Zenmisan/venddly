@@ -49,7 +49,7 @@
 | Method & Path | Role | Request Schema | Response |
 |---|---|---|---|
 | `POST /api/v1/stores` | Auth | `storeProfileSchema` | `{ store }` (creates Store + `OWNER` StoreMember + `FREE` / 14-day trial Subscription) |
-| `GET /api/v1/stores/:storeId/status-strip` | Any member | None | `StatusStripResponse`: `{ whatsappStatus: "DISCONNECTED" \| "PAIRING" \| "CONNECTED" \| "LOGGED_OUT", aiLive, aiOffReason: "CREDITS" \| "NOT_LIVE" \| "MERCHANT_PAUSED" \| null, planTier, usagePercent: number \| null, creditsRemaining: number, inHeadroom: boolean, pendingHandoffs: number, payoutVerified: boolean }` |
+| `GET /api/v1/stores/:storeId/status-strip` | Any member | None | `StatusStripResponse`: `{ whatsappStatus: "DISCONNECTED" \| "PAIRING" \| "CONNECTED" \| "LOGGED_OUT", aiLive, aiOffReason: "CREDITS" \| "NOT_LIVE" \| "MERCHANT_PAUSED" \| null, planTier, planStatus: "TRIALING" \| "ACTIVE" \| "PAST_DUE" \| "CANCELED", trialEndsAt: string \| null, usagePercent: number \| null, creditsRemaining: number, inHeadroom: boolean, pendingHandoffs: number, payoutVerified: boolean }` |
 | `GET /api/v1/stores/:storeId/home` | Any member | None | `HomeResponse`: `{ todaySalesKobo, todayOrdersCount, todaySalesChangePct, salesLast7Days, funnel7d, needsYou, setupChecklist, recentChats, latestBriefing }` |
 | `POST /api/v1/stores/:storeId/advisor/ask` | `OWNER` | `{ question: string, history?: Array<{ role, content }> }` | `{ answer: string }` *(consumes 1 AI credit/allowance unit; `402 OUT_OF_CREDITS` when exhausted)* |
 | `GET /api/v1/stores/:storeId/insights` | `OWNER` | `?period=7d\|30d` | `InsightsResponse`: `{ period, metrics, signals, recommendations, topProducts, bestDay, narrative }` |

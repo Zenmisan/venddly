@@ -1,5 +1,5 @@
 import { Worker } from 'bullmq';
-import { prisma } from '@venddly/db';
+import { expireTrialIfNeeded, prisma } from '@venddly/db';
 import { resolveUsageAllocation } from '@venddly/shared';
 import { evaluateConversationState, VenddlySalesAgent } from '@venddly/ai-engine';
 import { INBOUND_QUEUE, outboundQueue, type InboundMessageJob } from './queues';
@@ -72,8 +72,8 @@ export function startInboundWorker() {
       });
 
       // 4. Evaluate billing allocation (plan -> credits -> headroom -> AI off)
-      const sub = store.subscription;
       const now = new Date();
+      const { subscription: sub } = await expireTrialIfNeeded(store.subscription, now);
       const creditAgg = await prisma.creditLedgerEntry.aggregate({
         where: {
           storeId,

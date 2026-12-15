@@ -1,6 +1,6 @@
 # Terms of Service
 
-These Terms are a contract between [COMPANY NAME], a company registered in Nigeria (RC [NUMBER]) with its office at [ADDRESS] ("Venddly", "we", "us"), and the business or person who opens a Venddly account ("you", the "Merchant"). By ticking the box when you sign up, or by using Venddly, you agree to these Terms and to the other documents they refer to.
+These Terms are a contract between Venddly Technologies, a business based in Nigeria with its office at 2B Community Road, Akoka, Lagos ("Venddly", "we", "us"), and the business or person who opens a Venddly account ("you", the "Merchant"). By ticking the box when you sign up, or by using Venddly, you agree to these Terms and to the other documents they refer to.
 
 ## 1. What Venddly is
 
@@ -63,7 +63,7 @@ We aim to keep Venddly running but we do not promise it will be error-free or al
 
 ## 12. Liability
 
-To the extent the law allows: (a) we are not liable for lost sales, lost profit or indirect losses, or for what customers or Meta or Paystack do; (b) our total liability to you for any claim is limited to the fees you paid to us in the [3] months before the claim. Nothing in these Terms limits liability that cannot be limited by law.
+To the extent the law allows: (a) we are not liable for lost sales, lost profit or indirect losses, or for what customers or Meta or Paystack do; (b) our total liability to you for any claim is limited to the fees you paid to us in the 3 months before the claim. Nothing in these Terms limits liability that cannot be limited by law.
 
 ## 13. You protect us
 
@@ -71,11 +71,11 @@ You will cover our reasonable losses if a customer, regulator or other third par
 
 ## 14. Disputes and governing law
 
-These Terms are governed by the laws of the Federal Republic of Nigeria. We will try to settle a dispute by talking first. If that fails, [either side may refer it to mediation or arbitration in Lagos / the courts of Lagos State have exclusive jurisdiction].
+These Terms are governed by the laws of the Federal Republic of Nigeria. We will try to settle a dispute by talking first. If that fails, the courts of Lagos State have exclusive jurisdiction.
 
 ## 15. Changes to these Terms
 
-We may change these Terms. We will give at least [14] days' notice of material changes in the app or by email. If you keep using Venddly after that, you accept the change. If you do not agree, you can cancel before it starts.
+We may change these Terms. We will give at least 14 days' notice of material changes in the app or by email. If you keep using Venddly after that, you accept the change. If you do not agree, you can cancel before it starts.
 
 ## 16. General
 
@@ -83,4 +83,4 @@ These Terms and the documents they refer to are the whole agreement. If a part i
 
 ## 17. Contact
 
-[COMPANY NAME], [ADDRESS], [SUPPORT EMAIL], [PHONE].
+Venddly Technologies, 2B Community Road, Akoka, Lagos, Nigeria. Email zenmisan@gmail.com. Phone +234 701 628 2012.

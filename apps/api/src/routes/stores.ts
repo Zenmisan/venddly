@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { prisma } from '@venddly/db';
+import { expireTrialIfNeeded, prisma } from '@venddly/db';
 import {
   aiGuardrailsSchema,
   businessHoursSchema,
@@ -27,6 +27,7 @@ import {
   type SetupChecklistItem,
   type StatusStripResponse,
   type StoreSettingsResponse,
+  type SubscriptionStatus,
   type WhatsAppStatus,
   type WhatsAppStatusResponse,
 } from '@venddly/shared';
@@ -90,7 +91,7 @@ export async function registerStoreRoutes(app: FastifyInstance) {
 
     const { storeId } = request.params;
     const now = new Date();
-    const [store, wa, sub, credits, handoffs] = await Promise.all([
+    const [store, wa, rawSub, credits, handoffs] = await Promise.all([
       prisma.store.findUniqueOrThrow({ where: { id: storeId } }),
       prisma.whatsAppConnection.findFirst({ where: { storeId } }),
       prisma.subscription.findUnique({ where: { storeId } }),
@@ -101,6 +102,7 @@ export async function registerStoreRoutes(app: FastifyInstance) {
       prisma.conversation.count({ where: { storeId, state: 'HANDOFF' } }),
     ]);
 
+    const { subscription: sub } = await expireTrialIfNeeded(rawSub, now);
     const creditsRemaining = credits._sum.remainingCredits ?? 0;
     const alloc = resolveUsageAllocation({
       tier: sub?.tier ?? 'FREE',
@@ -118,17 +120,20 @@ export async function registerStoreRoutes(app: FastifyInstance) {
       aiOffReason = 'CREDITS';
     }
 
-    return {
-      whatsappStatus: wa?.status ?? 'DISCONNECTED',
+    const response: StatusStripResponse = {
+      whatsappStatus: (wa?.status ?? 'DISCONNECTED') as WhatsAppStatus,
       aiLive: aiOffReason === null,
       aiOffReason,
       planTier: sub?.tier ?? 'FREE',
+      planStatus: (sub?.status ?? 'ACTIVE') as SubscriptionStatus,
+      trialEndsAt: sub?.trialEndsAt ? sub.trialEndsAt.toISOString() : null,
       usagePercent: alloc.usagePercent,
       creditsRemaining,
       inHeadroom: alloc.inHeadroom,
       pendingHandoffs: handoffs,
       payoutVerified: store.payoutVerified,
     };
+    return response;
   });
 
   app.get<{ Params: { storeId: string } }>('/api/v1/stores/:storeId/home', async (request, reply): Promise<HomeResponse | void> => {

@@ -20,8 +20,8 @@ Ask to see, correct or delete your data; stop the AI replying by sending STOP; c
 
 ## Contact
 
-[STORE CONTACT] and [DPO EMAIL].
+The store you are chatting with on WhatsApp, or zenmisan@gmail.com.
 
 ## Refunds and complaints
 
-Refunds and complaints go to the store first. If the store does not respond, contact [SUPPORT EMAIL] and we will pass it on.
+Refunds and complaints go to the store first. If the store does not respond, contact zenmisan@gmail.com and we will pass it on.

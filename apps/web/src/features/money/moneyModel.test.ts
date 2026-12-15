@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { billingAlert, maskAccount, planUsage, stageProgress } from './moneyModel';
+import { billingAlert, maskAccount, planChipLabel, planUsage, stageProgress } from './moneyModel';
 
 const now = Date.parse('2026-12-08T12:00:00Z');
 const billing = {
@@ -57,4 +57,18 @@ test('maskAccount keeps the last 4 digits', () => {
   expect(maskAccount('0123456789')).toBe('Account ending 6789');
   expect(maskAccount('******6789')).toBe('Account ending 6789');
   expect(maskAccount(null)).toBe('');
+});
+
+describe('planChipLabel', () => {
+  const now = Date.parse('2026-12-14T09:00:00Z');
+  test('paid plans show just the name', () => {
+    expect(planChipLabel({ planTier: 'PRO', planStatus: 'ACTIVE' }, now)).toBe('Pro');
+    expect(planChipLabel({ planTier: 'STARTER' }, now)).toBe('Starter');
+  });
+  test('a trial says trial and days left', () => {
+    expect(planChipLabel({ planTier: 'PRO', planStatus: 'TRIALING', trialEndsAt: '2026-12-23T09:00:00Z' }, now)).toBe('Pro trial · 9 days left');
+    expect(planChipLabel({ planTier: 'PRO', planStatus: 'TRIALING', trialEndsAt: '2026-12-15T08:00:00Z' }, now)).toBe('Pro trial · 1 day left');
+    expect(planChipLabel({ planTier: 'PRO', planStatus: 'TRIALING', trialEndsAt: '2026-12-14T08:00:00Z' }, now)).toBe('Pro trial ends today');
+    expect(planChipLabel({ planTier: 'PRO', planStatus: 'TRIALING', trialEndsAt: null }, now)).toBe('Pro trial');
+  });
 });

@@ -9,6 +9,7 @@ import { MIcon } from '../components/icons/material';
 import { OfflineBanner } from '../components/states/StateScreen';
 import { NotificationBell } from '../features/notifications/NotificationBell';
 import { copy } from '../copy/en';
+import { planChipLabel } from '../features/money/moneyModel';
 import { deriveStatusStrip } from '../features/status/deriveStatusStrip';
 import { GlobalBanner, StatusStrip } from '../features/status/StatusStrip';
 import { cn } from '../lib/cn';
@@ -120,7 +121,7 @@ function DesktopTopBar() {
             <span className="badge" style={badgeTone.paused}>{view.ai.label}</span>
           )}
           <span className="badge mono" style={{ background: 'var(--surface-raised)', color: 'var(--text-2)' }}>{view.usage.label}</span>
-          <span className="badge" style={{ background: 'rgba(99,102,241,0.12)', color: '#818CF8' }}>{copy.plans[strip!.planTier]}</span>
+          <span className="badge" style={{ background: 'rgba(99,102,241,0.12)', color: '#818CF8' }}>{planChipLabel(strip!)}</span>
         </>
       )}
       <NotificationBell />
@@ -171,7 +172,7 @@ export function MerchantLayout() {
               <img src={markUrl} alt="" style={{ width: 30, height: 20, objectFit: 'contain' }} />
               <span className="sidebar-logo-text">Venddly</span>
             </span>
-            {strip && <span className="badge" style={{ background: 'rgba(99,102,241,0.12)', color: '#818CF8' }}>{copy.plans[strip.planTier]}</span>}
+            {strip && <span className="badge" style={{ background: 'rgba(99,102,241,0.12)', color: '#818CF8' }}>{planChipLabel(strip)}</span>}
             <NotificationBell />
           </div>
           <StatusStrip />

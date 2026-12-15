@@ -71,7 +71,7 @@ const HELP: FaqGroup[] = [
     Icon: Wallet,
     items: [
       { q: 'What does my plan pay for?', a: 'Your plan pays for AI conversations. Each plan includes a number of conversations a month. Pay as you go uses credits instead, where 1 credit is 1 AI conversation.' },
-      { q: 'What happens when I run out?', a: 'On a monthly plan, a small extra allowance keeps the AI going and is added to your next bill. On Pay as you go, keep at least 200 credits; below that the AI turns off and customers get your away message until you top up.' },
+      { q: 'What happens when I run out?', a: 'On a monthly plan, a small extra allowance keeps the AI going and is added to your next bill. On Pay as you go, the AI keeps working until your last credit is used. Then it turns off and customers get your away message until you top up. We warn you when you have fewer than 200 left.' },
       { q: 'Do credits expire?', a: 'Yes. Credits expire a set number of days after you buy them. The expiry is shown before you pay and on the Plan and credits page.' },
       { q: 'How do I pay for my plan or credits?', a: 'With Paystack, from Plan and credits. Invoices are listed on the same page.' },
     ],

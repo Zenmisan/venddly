@@ -5,6 +5,7 @@ import {
   evaluateStoreStageCaps,
   formatNairaFromKobo,
   getNextEligibleStage,
+  isTrialExpired,
   isValidMerchantOrderTransition,
   isWhatsAppLid,
   normalizePhoneNumber,
@@ -211,5 +212,20 @@ describe('canSwitchToFreeOrPayg (active paid plan guard)', () => {
     expect(canSwitchToFreeOrPayg({ tier: 'FREE', status: 'ACTIVE', currentPeriodEnd: future }, now)).toBe(true);
     expect(canSwitchToFreeOrPayg({ tier: 'PAYG', status: 'ACTIVE', currentPeriodEnd: future }, now)).toBe(true);
     expect(canSwitchToFreeOrPayg(null, now)).toBe(true);
+  });
+});
+
+describe('isTrialExpired', () => {
+  const now = new Date('2026-12-14T12:00:00Z');
+  const future = new Date('2026-12-20T12:00:00Z');
+  const past = new Date('2026-12-14T11:59:59Z');
+
+  test('returns true only when TRIALING and trialEndsAt <= now', () => {
+    expect(isTrialExpired({ status: 'TRIALING', trialEndsAt: past }, now)).toBe(true);
+    expect(isTrialExpired({ status: 'TRIALING', trialEndsAt: now }, now)).toBe(true);
+    expect(isTrialExpired({ status: 'TRIALING', trialEndsAt: future }, now)).toBe(false);
+    expect(isTrialExpired({ status: 'ACTIVE', trialEndsAt: past }, now)).toBe(false);
+    expect(isTrialExpired({ status: 'TRIALING', trialEndsAt: null }, now)).toBe(false);
+    expect(isTrialExpired(null, now)).toBe(false);
   });
 });

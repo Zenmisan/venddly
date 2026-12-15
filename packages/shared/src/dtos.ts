@@ -9,6 +9,7 @@ import type {
   RiskStageConfig,
   StoreRiskStage,
   StoreRole,
+  SubscriptionStatus,
   WhatsAppStatus,
 } from './constants';
 import type {
@@ -62,6 +63,8 @@ export interface StatusStripResponse {
   aiLive: boolean;
   aiOffReason: AiOffReason | null;
   planTier: PlanTier;
+  planStatus?: SubscriptionStatus;
+  trialEndsAt?: string | null;
   usagePercent: number | null;
   creditsRemaining: number;
   inHeadroom: boolean;

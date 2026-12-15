@@ -32,6 +32,8 @@ const statusStrip: StatusStripResponse = {
   aiLive: true,
   aiOffReason: null,
   planTier: 'STARTER',
+  planStatus: 'ACTIVE',
+  trialEndsAt: null,
   usagePercent: 62,
   creditsRemaining: 0,
   inHeadroom: false,

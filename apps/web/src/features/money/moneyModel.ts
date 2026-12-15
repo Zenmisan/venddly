@@ -1,4 +1,5 @@
-import { RISK_STAGE_CONFIGS, type PlanTier, type StoreRiskStage } from '@venddly/shared';
+import { RISK_STAGE_CONFIGS, type PlanTier, type StoreRiskStage, type SubscriptionStatus } from '@venddly/shared';
+import { copy } from '../../copy/en';
 
 /** The billing half of GET /money/overview (Loop A: plans and credits). */
 export interface BillingSummary {
@@ -52,3 +53,16 @@ export function maskAccount(n: string | null | undefined): string {
 
 export const shortDate = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' }) : '';
+
+/** Plan chip text. A trial says so, with days left, so it never looks like a paid plan. */
+export function planChipLabel(
+  p: { planTier: PlanTier; planStatus?: SubscriptionStatus; trialEndsAt?: string | null },
+  now = Date.now(),
+): string {
+  const name = copy.plans[p.planTier];
+  if (p.planStatus !== 'TRIALING') return name;
+  if (!p.trialEndsAt) return `${name} trial`;
+  const left = daysUntil(p.trialEndsAt, now);
+  if (left === 0) return `${name} trial ends today`;
+  return `${name} trial · ${left} ${left === 1 ? 'day' : 'days'} left`;
+}

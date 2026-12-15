@@ -1,4 +1,4 @@
-import { prisma } from '@venddly/db';
+import { expireTrialIfNeeded, prisma } from '@venddly/db';
 import {
   formatNairaFromKobo,
   resolveUsageAllocation,
@@ -38,13 +38,14 @@ export async function consumeMerchantAiUnit(
   storeId: string,
 ): Promise<{ allowed: true } | { allowed: false; message: string }> {
   const now = new Date();
-  const [sub, creditAgg] = await Promise.all([
+  const [rawSub, creditAgg] = await Promise.all([
     prisma.subscription.findUnique({ where: { storeId } }),
     prisma.creditLedgerEntry.aggregate({
       where: { storeId, remainingCredits: { gt: 0 }, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
       _sum: { remainingCredits: true },
     }),
   ]);
+  const { subscription: sub } = await expireTrialIfNeeded(rawSub, now);
 
   const availableCredits = creditAgg._sum.remainingCredits ?? 0;
   const alloc = resolveUsageAllocation({

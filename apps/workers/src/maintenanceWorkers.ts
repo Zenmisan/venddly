@@ -1,5 +1,5 @@
 import { Worker } from 'bullmq';
-import { prisma } from '@venddly/db';
+import { expireTrialIfNeeded, prisma } from '@venddly/db';
 import { generateDailyBriefing, indexProductEmbedding } from '@venddly/ai-engine';
 import {
   EMBED_PRODUCT_QUEUE,
@@ -157,7 +157,75 @@ export function startMaintenanceSweeps() {
         });
       }
 
-      // 3. Daily morning AI briefing for live stores (Africa/Lagos >= 06:00, idempotent per day)
+      // 3. 14-day Pro trial reminders (3d and 1d before end) & auto-downgrade to Free on expiry (#32)
+      const trialReminderWindows = [
+        { days: 3, label: '3 days' },
+        { days: 1, label: '1 day' },
+      ];
+      for (const w of trialReminderWindows) {
+        const cutoff = new Date(now.getTime() + w.days * 24 * 60 * 60 * 1000);
+        const minWindow =
+          w.days === 3 ? new Date(now.getTime() + 24 * 60 * 60 * 1000) : now;
+        const expiringTrials = await prisma.subscription.findMany({
+          where: {
+            status: 'TRIALING',
+            trialEndsAt: { gt: minWindow, lte: cutoff },
+          },
+          take: 50,
+        });
+
+        for (const sub of expiringTrials) {
+          const dedupeKey = `trial_reminder_sent:${sub.id}:${w.days}d`;
+          const claimed = await redis.set(dedupeKey, '1', 'EX', 4 * 24 * 60 * 60, 'NX');
+          if (!claimed) continue;
+
+          await prisma.notification.create({
+            data: {
+              storeId: sub.storeId,
+              type: 'TRIAL_EXPIRING',
+              title: `Your Pro trial ends in ${w.label}`,
+              body: 'Choose a plan before your trial ends to keep Pro features, or you will move to Free automatically.',
+              dataJson: { subscriptionId: sub.id, daysLeft: w.days, trialEndsAt: sub.trialEndsAt?.toISOString() ?? null },
+            },
+          });
+          await sendStoreAlertEmail({
+            storeId: sub.storeId,
+            subject: `Your Venddly Pro trial ends in ${w.label}`,
+            headline: `Your Pro trial ends in ${w.label}`,
+            body: `Your 14-day Pro trial ends on ${sub.trialEndsAt?.toDateString() ?? 'soon'}. Choose a plan to keep Pro features, or your store will drop to Free automatically with no charge.`,
+            ctaLabel: 'Choose a Plan',
+            ctaPath: '/app/plan',
+          });
+        }
+      }
+
+      const expiredTrials = await prisma.subscription.findMany({
+        where: {
+          status: 'TRIALING',
+          trialEndsAt: { lte: now },
+        },
+        take: 100,
+      });
+
+      for (const sub of expiredTrials) {
+        const { justExpired } = await expireTrialIfNeeded(sub, now);
+        if (!justExpired) continue;
+
+        await sendStoreAlertEmail({
+          storeId: sub.storeId,
+          subject: 'Your Venddly Pro trial has ended',
+          headline: 'Your Pro trial has ended',
+          body: 'Your Pro trial has ended. You are on Free now. Choose a plan to keep Pro features.',
+          ctaLabel: 'Choose a Plan',
+          ctaPath: '/app/plan',
+        });
+        await publishStoreEvent(sub.storeId, 'billing.alert', {
+          type: 'TRIAL_ENDED',
+          tier: 'FREE',
+        });
+      }
+
+      // 4. Daily morning AI briefing for live stores (Africa/Lagos >= 06:00, idempotent per day)
       const lagosHour = Number(
         new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', hour12: false }).format(now),
       );

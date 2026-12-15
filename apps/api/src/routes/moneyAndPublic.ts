@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import { prisma } from '@venddly/db';
+import { expireTrialIfNeeded, prisma } from '@venddly/db';
 import {
   canSwitchToFreeOrPayg,
   CREDIT_DEFAULTS,
@@ -124,7 +124,7 @@ export async function registerMoneyAndPublicRoutes(app: FastifyInstance) {
       const now = new Date();
       const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
-      const [store, sub, weekOrders, creditAgg, nextExpiring] = await Promise.all([
+      const [store, rawSub, weekOrders, creditAgg, nextExpiring] = await Promise.all([
         prisma.store.findUniqueOrThrow({ where: { id: storeId } }),
         prisma.subscription.findUnique({ where: { storeId } }),
         prisma.order.aggregate({
@@ -140,6 +140,8 @@ export async function registerMoneyAndPublicRoutes(app: FastifyInstance) {
           orderBy: { expiresAt: 'asc' },
         }),
       ]);
+
+      const { subscription: sub } = await expireTrialIfNeeded(rawSub, now);
 
       const tier = sub?.tier ?? 'FREE';
       const creditsRemaining = creditAgg._sum.remainingCredits ?? 0;

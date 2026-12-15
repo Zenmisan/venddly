@@ -4,7 +4,7 @@ Written for the Nigeria Data Protection Act 2023 (NDPA).
 
 ## 1. Who we are
 
-[COMPANY NAME] ("Venddly") runs Venddly. For the data of merchants who sign up, we are the data controller. For the data of a merchant's customers and contacts that passes through the service, the merchant is the controller and we are their processor (see the Data Processing Terms). Contact our data protection officer at [DPO EMAIL].
+Venddly Technologies ("Venddly") runs Venddly. For the data of merchants who sign up, we are the data controller. For the data of a merchant's customers and contacts that passes through the service, the merchant is the controller and we are their processor (see the Data Processing Terms). Contact our data protection officer at zenmisan@gmail.com.
 
 ## 2. What we collect
 
@@ -25,7 +25,7 @@ Written for the Nigeria Data Protection Act 2023 (NDPA).
 
 ## 4. The AI
 
-The AI reads customer messages and the information you gave it to write replies. It is run through AI model providers that act as our service providers. [We do not use your customers' private chat content to train general AI models.]
+The AI reads customer messages and the information you gave it to write replies. It is run through AI model providers that act as our service providers. We do not use your customers' private chat content to train general AI models.
 
 ## 5. Who we share data with
 
@@ -37,14 +37,14 @@ Some providers store data outside Nigeria. We use only providers that give prote
 
 ## 7. How long we keep it
 
-- Account and billing records: while your account is open and for [6] years after, as the law requires.
-- Chats and orders: while your account is open and for [12] months after, unless the merchant asks us to delete sooner or the law requires longer.
+- Account and billing records: while your account is open and for 6 years after, as the law requires.
+- Chats and orders: while your account is open and for 12 months after, unless the merchant asks us to delete sooner or the law requires longer.
 - Personal and ignored chat content is not stored.
-- Security logs: [12] months.
+- Security logs: 12 months.
 
 ## 8. Your rights
 
-You can ask to see your data, correct it, delete it, limit or object to its use, move it to another service, and withdraw consent. Customers of a merchant can also ask us or the merchant. Write to [DPO EMAIL]. We reply within [30] days. You can also complain to the Nigeria Data Protection Commission.
+You can ask to see your data, correct it, delete it, limit or object to its use, move it to another service, and withdraw consent. Customers of a merchant can also ask us or the merchant. Write to zenmisan@gmail.com. We reply within 30 days. You can also complain to the Nigeria Data Protection Commission.
 
 ## 9. Security
 
@@ -56,7 +56,7 @@ Venddly is for adults and businesses. We do not knowingly collect data from chil
 
 ## 11. Cookies
 
-The web app uses cookies for login and basic analytics. You can control them in your browser. [Add cookie banner details.]
+The web app uses cookies only to keep you signed in. We do not use analytics or advertising cookies. You can control cookies in your browser.
 
 ## 12. Changes
 

@@ -12,8 +12,7 @@ Part of the Venddly Terms of Service. This policy sets out what you may not do o
 - gambling, lotteries or betting without the right licence;
 - pyramid, Ponzi or get-rich-quick schemes, or unregistered investment products;
 - fake documents, fake reviews, or services that help others cheat or commit fraud;
-- anything that spreads hate or encourages violence against any group of people;
-- [add other items after lawyer review].
+- anything that spreads hate or encourages violence against any group of people.
 
 ## 2. You may not use Venddly to
 
@@ -39,7 +38,7 @@ You must not link a number that is not yours, and you must not use Venddly to re
 
 ## 5. Reporting
 
-Tell us about misuse at [ABUSE EMAIL]. We may investigate, share information with authorities and payment partners where the law allows, and take action without notice if there is a serious risk.
+Tell us about misuse at zenmisan@gmail.com. We may investigate, share information with authorities and payment partners where the law allows, and take action without notice if there is a serious risk.
 
 ## 6. Action we may take
 

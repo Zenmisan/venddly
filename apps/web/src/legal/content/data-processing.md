@@ -11,7 +11,7 @@ The merchant is the controller; Venddly is the processor.
 3. **Your duties.** You make sure you have a lawful basis to use your customers' data, tell them it is handled by an AI assistant and by Venddly, and answer their rights requests. We help you do this.
 4. **Our duties.** We keep the data confidential; keep it secure; use only the sub-processors listed below (hosting, AI model, messaging, payments, email) and bind them in writing; help you answer rights requests and breach notices; and tell you without undue delay if we learn of a breach affecting your data.
 5. **Transfers.** Data may be handled outside Nigeria by our sub-processors under contracts that give equal protection.
-6. **Return and deletion.** When your account ends, we delete or return your customers' data after [30] days, unless the law requires us to keep it.
+6. **Return and deletion.** When your account ends, we delete or return your customers' data after 30 days, unless the law requires us to keep it.
 7. **Audits.** On reasonable notice and at your cost, you may ask for information to show we meet these duties.
 
 ## B. WhatsApp contact sync
@@ -26,9 +26,10 @@ The merchant is the controller; Venddly is the processor.
 
 ## C. Sub-processors
 
-- Hosting and database: [PROVIDER], [COUNTRY]
-- AI model provider: [PROVIDER], [COUNTRY]
-- Payments: Paystack
+- Hosting: Google Cloud (app server), United Kingdom; Firebase Hosting (website), Google, United States
+- Database and sign-in: Neon, United Kingdom
+- AI model providers: Groq, Anthropic, Google (Gemini) and OpenAI, United States
+- File storage (product photos, uploads): Cloudflare R2
+- Payments: Paystack, Nigeria
 - Messaging link: WhatsApp / Meta
-- Email and SMS: [PROVIDER]
-- Error logging: [PROVIDER]
+- Email: Google (Gmail)

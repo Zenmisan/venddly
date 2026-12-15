@@ -11,9 +11,9 @@ import terms from './content/terms.md?raw';
  * Internal LAWYER / BUSINESS / VERIFY notes are left out; [BRACKETS] are blanks still to fill.
  * While LEGAL_STATUS is 'draft' every page shows a Draft banner. Switch only after lawyer review.
  */
-export const LEGAL_STATUS: 'draft' | 'final' = 'draft';
+export const LEGAL_STATUS: 'draft' | 'final' = 'final';
 export const LEGAL_VERSION = '1.0';
-export const LEGAL_LAST_UPDATED: string | null = null;
+export const LEGAL_LAST_UPDATED: string | null = '15 December 2026';
 
 export interface LegalDoc {
   slug: string;

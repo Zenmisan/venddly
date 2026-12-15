@@ -38,6 +38,9 @@ export type WhatYouSellOption = (typeof WHAT_YOU_SELL_OPTIONS)[number];
 export const PLAN_TIERS = ['FREE', 'STARTER', 'PRO', 'PAYG', 'ENTERPRISE'] as const;
 export type PlanTier = (typeof PLAN_TIERS)[number];
 
+export const SUBSCRIPTION_STATUSES = ['TRIALING', 'ACTIVE', 'PAST_DUE', 'CANCELED'] as const;
+export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
+
 export const STORE_RISK_STAGES = ['NEW', 'BUILDING', 'TRUSTED'] as const;
 export type StoreRiskStage = (typeof STORE_RISK_STAGES)[number];
 

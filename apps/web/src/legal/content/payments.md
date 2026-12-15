@@ -12,7 +12,7 @@ Part of the Venddly Terms of Service.
 
 - Our cut is 5% of each sale. It is shown to you in the app before you go live and on every order.
 - Paystack charges a processing fee on each payment. The fee is paid by Venddly out of our cut. It is not taken from your share and not added to the customer's price.
-- We may change our cut or fees on [30] days' notice. A change never applies to payments already made.
+- We may change our cut or fees on 30 days' notice. A change never applies to payments already made.
 - Taxes: you are responsible for your own taxes on your sales. We add any tax the law requires on our own fees.
 
 ## 3. Your bank account
@@ -29,15 +29,15 @@ Part of the Venddly Terms of Service.
 
 ## 5. Orders, delivery and your customers
 
-You are responsible for delivering what the customer paid for, in the time and way you promised. A payment confirmation is not proof of delivery. Keep proof of delivery (photos, rider details, receipts) for at least [12] months.
+You are responsible for delivering what the customer paid for, in the time and way you promised. A payment confirmation is not proof of delivery. Keep proof of delivery (photos, rider details, receipts) for at least 12 months.
 
 ## 6. Refunds
 
 - Refunds to your customers are your responsibility. You set your own refund policy for your goods. Show it to customers.
 - You can start a refund in the app. Refunds go back to the customer through Paystack to the same payment method where possible.
 - If the refund is made before your share is paid out, the refund is taken out of the payment before it reaches you.
-- If your share has already been paid out, you must cover the refund. You agree that Venddly may recover the amount by (a) deducting it from your future payouts, (b) holding back part of future payouts, and (c) asking you to pay it within [7] days.
-- Venddly may refund a customer directly where the customer is clearly owed money (for example the item never arrived and you have not replied within [7] days) and then recover it from you under this section.
+- If your share has already been paid out, you must cover the refund. You agree that Venddly may recover the amount by (a) deducting it from your future payouts, (b) holding back part of future payouts, and (c) asking you to pay it within 7 days.
+- Venddly may refund a customer directly where the customer is clearly owed money (for example the item never arrived and you have not replied within 7 days) and then recover it from you under this section.
 - Payment processing fees on a refunded payment may not be returned. Those fees are yours to bear unless we say otherwise.
 
 ## 7. Chargebacks and disputes
@@ -55,19 +55,19 @@ If you owe us money (for refunds, chargebacks, fees or other amounts under these
 - we may raise our cut on your future payments, or ask our payment partner to delay your settlement, until it is paid;
 - we may charge it to the card you gave us for your plan, where you agreed to this;
 - we may suspend payouts, the AI and your account until it is paid;
-- if you do not pay after [14] days' written notice, we may pass the debt to a collection agent or take legal action, and you will pay our reasonable recovery costs, including legal fees.
+- if you do not pay after 14 days' written notice, we may pass the debt to a collection agent or take legal action, and you will pay our reasonable recovery costs, including legal fees.
 
 ## 9. Reserve for new or risky merchants
 
-For [the first [30] days] or if our risk checks flag your account, your payouts may be paid on a slower schedule (for example weekly) instead of the next business day, until you have completed [5] orders without a refund or dispute and [14] days have passed since your first sale (Stage 1: New). This is done through our payment partner's settlement schedule, so Venddly does not hold your funds. We will tell you in the app.
+Until you reach Stage 2, or if our risk checks flag your account, your payouts may be paid on a slower schedule (for example weekly) instead of the next business day, until you have completed 5 orders without a refund or dispute and 14 days have passed since your first sale (Stage 1: New). This is done through our payment partner's settlement schedule, so Venddly does not hold your funds. We will tell you in the app.
 
 ## 9a. Limits for new stores
 
 We apply three stages.
 
-- **Stage 1 (New, from your first sale):** payouts are weekly, open orders are limited to ₦[100,000] in total and a single item to ₦[50,000].
-- **Stage 2 (Building, after [5] orders without a refund or dispute and [14] days):** payouts are next business day, open orders are limited to ₦[500,000] and a single item to ₦[200,000].
-- **Stage 3 (Trusted, after [25] such orders and [60] days):** payouts are next business day and no limits.
+- **Stage 1 (New, from your first sale):** payouts are weekly, open orders are limited to ₦100,000 in total and a single item to ₦50,000.
+- **Stage 2 (Building, after 5 orders without a refund or dispute and 14 days):** payouts are next business day, open orders are limited to ₦500,000 and a single item to ₦200,000.
+- **Stage 3 (Trusted, after 25 such orders and 60 days):** payouts are next business day and no limits.
 
 A dispute or chargeback may move you back one stage. We will tell you in the app and the limit rises as your record grows.
 
@@ -81,7 +81,7 @@ We keep records of payments and payouts for the period the law requires. You can
 
 ## 12. Complaints
 
-Tell us at [SUPPORT EMAIL]. We will reply within [5] working days. If a customer complains to us about you, we may share the complaint with you and with our payment partner.
+Tell us at zenmisan@gmail.com. We will reply within 5 working days. If a customer complains to us about you, we may share the complaint with you and with our payment partner.
 
 ## 13. Bank transfer payments (dedicated account number)
 
@@ -92,7 +92,7 @@ If we offer it, your customers can pay by bank transfer to an account number iss
 Some goods and services need time, effort or purchases before they are delivered (for example made-to-order items, bookings, sourcing items for a customer, or repairs after parts are ordered). For these, you may set a cancellation fee or a deposit for each product or service in the app. The rules are:
 
 - The fee or deposit, and when it applies, must be shown to the customer before they pay, and the customer must agree to it in the chat.
-- The fee must be a fair amount linked to the real time, effort or cost, and may not be more than [X]% of the price or the real cost, whichever is lower.
+- The fee must be a fair amount linked to the real time, effort or cost, and may not be more than 20% of the price or the real cost, whichever is lower.
 - You are the seller. Any fee you charge is between you and your customer. Venddly only provides the tool and takes its normal cut.
 - If a customer disputes a fee and the shown terms were not clear, the fee may be refunded and recovered from you under section 8.
 - Venddly may switch off cancellation fees for a merchant if there are repeated complaints.

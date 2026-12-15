@@ -178,6 +178,17 @@ export function canSwitchToFreeOrPayg(
   return new Date(sub.currentPeriodEnd).getTime() <= now.getTime();
 }
 
+/**
+ * Returns true if a TRIALING subscription has reached or passed its trialEndsAt timestamp.
+ */
+export function isTrialExpired(
+  sub: { status: string; trialEndsAt: Date | string | null } | null | undefined,
+  now: Date = new Date(),
+): boolean {
+  if (!sub || sub.status !== 'TRIALING' || !sub.trialEndsAt) return false;
+  return new Date(sub.trialEndsAt).getTime() <= now.getTime();
+}
+
 export type UsageDeductionSource = 'PLAN_ALLOWANCE' | 'CREDITS' | 'HEADROOM' | 'BLOCKED_AI_OFF';
 
 export interface UsageAllocationInput {

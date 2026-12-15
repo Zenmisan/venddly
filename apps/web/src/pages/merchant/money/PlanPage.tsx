@@ -3,7 +3,7 @@ import { AlertTriangle, ChevronRight, Clock, CreditCard, MessageCircle, Package,
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useProducts } from '../../../features/catalog/useCatalog';
-import { LOW_CREDITS, billingAlert, daysUntil, planUsage, shortDate } from '../../../features/money/moneyModel';
+import { LOW_CREDITS, billingAlert, daysUntil, planUsage, shortDate, planChipLabel } from '../../../features/money/moneyModel';
 import { useInvoices, useMoneyOverview } from '../../../features/money/useMoney';
 
 const fmt = (n: number) => n.toLocaleString('en-NG');
@@ -87,7 +87,10 @@ export function PlanPage() {
   const payg = b.tier === 'PAYG';
   const productCount = products.data?.items.length ?? 0;
   const productPercent = cfg.maxProducts ? Math.round((productCount / cfg.maxProducts) * 100) : null;
-  const renews = b.cancelAtPeriodEnd || !b.autoRenew ? 'Auto-renew is off' : b.currentPeriodEnd ? `Renews ${shortDate(b.currentPeriodEnd)}` : null;
+  const trial = b.status === 'TRIALING';
+  const renews = trial
+    ? b.currentPeriodEnd ? `Trial ends ${shortDate(b.currentPeriodEnd)}, then Free` : 'Free trial'
+    : b.cancelAtPeriodEnd || !b.autoRenew ? 'Auto-renew is off' : b.currentPeriodEnd ? `Renews ${shortDate(b.currentPeriodEnd)}` : null;
   const invoiceItems = invoices.data?.items ?? [];
 
   const includes = [
@@ -111,7 +114,7 @@ export function PlanPage() {
                 <Wallet size={16} color="#818CF8" /> {payg ? 'AI credits left' : `${cfg.displayName} plan · AI conversations used`}
               </span>
               <span className="badge" style={{ background: 'rgba(129,140,248,0.14)', color: '#a5b4fc', border: '1px solid rgba(129,140,248,0.25)' }}>
-                {payg ? 'Pay as you go' : cfg.displayName}
+                {payg ? 'Pay as you go' : planChipLabel({ planTier: b.tier, planStatus: trial ? 'TRIALING' : undefined, trialEndsAt: b.currentPeriodEnd })}
               </span>
             </div>
             <p className="display" style={{ fontSize: '3rem', fontWeight: 800, margin: 0, color: '#fff', letterSpacing: '-0.02em' }}>
@@ -129,13 +132,19 @@ export function PlanPage() {
               <Clock size={12} style={{ marginTop: 2 }} />
               <span>
                 {payg
-                  ? `Credits expire 90 days after top-up. Keep at least ${LOW_CREDITS} so the AI stays on.`
+                  ? 'Credits expire 90 days after top-up. The AI keeps working until your last credit is used.'
                   : [renews, b.creditsRemaining ? `${fmt(b.creditsRemaining)} extra credits saved` : null].filter(Boolean).join(' · ') || 'Your plan is active.'}
               </span>
             </div>
           </div>
 
           {/* Alerts */}
+          {trial && (
+            <Notice tone="neutral" title={`You are on a free ${cfg.displayName} trial`}>
+              No card needed and nothing is charged.{b.currentPeriodEnd ? ` On ${shortDate(b.currentPeriodEnd)} your store moves to Free.` : ''} Pick a plan before then to keep {cfg.displayName} features.{' '}
+              <Link to="/app/plan/choose" style={{ color: 'var(--brand-hover)', fontWeight: 700 }}>View plans</Link>
+            </Notice>
+          )}
           {b.cancelAtPeriodEnd && (
             <Notice tone="neutral" title="Your plan is ending">
               Your plan ends on {shortDate(b.currentPeriodEnd)}. After that, your account moves to the Free version.
@@ -158,8 +167,8 @@ export function PlanPage() {
             </Notice>
           )}
           {alert === 'low-credits' && (
-            <Notice tone="warning" title={`Below ${LOW_CREDITS} credits`}>
-              Below {LOW_CREDITS}, your account drops to the Free version and the AI stops.
+            <Notice tone="warning" title="Credits running low">
+              You have fewer than {LOW_CREDITS} credits left. Top up soon. When they run out, your account drops to the Free version and the AI stops.
             </Notice>
           )}
 

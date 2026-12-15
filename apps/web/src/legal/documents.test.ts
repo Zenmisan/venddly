@@ -47,6 +47,6 @@ describe('parser', () => {
   });
 
   test('blanks are listed for the draft banner', () => {
-    expect(blanksIn(read('terms.md'))).toContain('[COMPANY NAME]');
+    expect(blanksIn('Contact [COMPANY NAME] at [SUPPORT EMAIL].')).toEqual(['[COMPANY NAME]', '[SUPPORT EMAIL]']);
   });
 });
