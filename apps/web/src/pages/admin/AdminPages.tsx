@@ -46,7 +46,7 @@ export function AdminLayout() {
 
 const FILTERS: Array<{ value: AdminProofFilter; label: string }> = [
   { value: 'PENDING', label: 'To review' },
-  { value: 'APPROVED', label: 'Accepted' },
+  { value: 'APPROVED', label: 'Verified for listing' },
   { value: 'REJECTED', label: 'Rejected' },
   { value: 'EXPIRED', label: 'Expired' },
   { value: 'ALL', label: 'All' },
@@ -63,7 +63,7 @@ export function AdminProofsPage() {
       <div>
         <h1 className="type-title">Proof review</h1>
         <p className="type-body-sm text-fg-secondary">
-          Check each document with care: it should match the product and store, be current, and pass the issuing authority's checker where one exists (for example NAFDAC or the NCC device checker). Accepting is an administrative document check, not a regulatory approval. Never describe a product as approved or certified by Venddly.
+          Check each document with care: it should match the product and store, be current, and pass the issuing authority's checker where one exists (for example NAFDAC, or for phones the NCC licence, model type approval and a device check for each IMEI). Verifying for listing is an administrative document check, not a regulatory approval. Never describe a product as approved or certified by Venddly.
         </p>
       </div>
       <FilterPills label="Filter proofs" options={FILTERS} value={status} onChange={setStatus} />
@@ -140,7 +140,7 @@ function ProofCard({ proof }: { proof: AdminProof }) {
           {review.isError && <Banner tone="danger" title="That did not save. Try again." />}
           <div className="flex flex-wrap gap-2">
             <Button loading={review.isPending && review.variables === 'APPROVED'} disabled={review.isPending} onClick={() => review.mutate('APPROVED')}>
-              Accept document
+              Verify for listing
             </Button>
             <Button variant="danger" loading={review.isPending && review.variables === 'REJECTED'} disabled={review.isPending} onClick={reject}>
               Do not accept

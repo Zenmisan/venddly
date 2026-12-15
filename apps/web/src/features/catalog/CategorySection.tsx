@@ -150,7 +150,7 @@ function ProofRow({ req, proofs, productId, drafts, onDraft }: Props & { req: Ca
         {status && <Badge tone={status.tone}>{status.label}</Badge>}
       </div>
       <p className="type-body-sm text-fg-secondary">
-        {req.scope === 'STORE' ? 'One proof covers every product in this category in your store.' : 'Needed for this product.'} Your AI offers it only once we have checked and accepted the document. This is a document check, not a regulator's approval.
+        {req.scope === 'STORE' ? 'One proof covers every product in this category in your store.' : 'Needed for this product.'} Your AI offers it only once the document is verified for listing. This is Venddly's document check, not a regulator's approval.
       </p>
       {current?.status === 'REJECTED' && current.reviewerNote && <p className="type-body-sm text-[var(--text-danger)]">Note from our review: {current.reviewerNote}</p>}
       {needsNewProof(current) && (

@@ -35,6 +35,7 @@ The lawyer confirmed or changed these rows. The AUP now groups categories as ban
 - Small producers: no general NAFDAC exemption. Micro-scale registration is still registration. Fresh meals for immediate eating fall under NAFDAC Food Hygiene Regulations 2025.
 - Phones: declaration plus IMEI is not enough. Needs proof of NCC type approval and device check.
 - Naira notes: banned by law, CBN Act 2007 s21(4). Uniforms and insignia: banned (Criminal Code ss109 to 111, Police Act 2020 s101). SIM cards: banned as platform policy.
+- Lawyer round 3 (partial): proof types split into NCC_SI_LICENCE (store), NCC_TYPE_APPROVAL (model), NCC_DEVICE_VERIFICATION (device); status APPROVED renamed VERIFIED_FOR_LISTING. Category classifications still need corrections (details to come).
 - Our document checks must use reasonable care, use the issuing authority's checkers where available, and be recorded.
 
 ## 2. Findings that changed our first Acceptable Use Policy
@@ -90,7 +91,7 @@ Fields listed are the ones the product form should ask for in that category, on 
 
 | Category | Level | Proof or check | Extra listing fields | Banned variants | Confidence |
 | --- | --- | --- | --- | --- | --- |
-| Phones, tablets and SIM devices | DECLARATION | "This model is NCC type approved"; IMEI required per item | IMEI, storage, RAM, condition (new, UK used, Nigerian used), warranty | devices that fail the NCC check; phones reported stolen | Confirmed (NCC) |
+| Phones, tablets and SIM devices | PROOF (store, model and device) | NCC Sales and Installation licence (store); NCC type approval (device model); NCC device verification for each IMEI (individual device) | IMEI, storage, RAM, condition (new, UK used, Nigerian used), warranty | devices that fail the NCC check; phones reported stolen | Confirmed (NCC) |
 | SIM cards and phone numbers | BANNED | | | | Reported (SIMs may only be sold and registered by licensed operators and agents with NIN) |
 | Electronics and appliances | STANDARD | | condition, warranty, wattage or voltage, brand, model | counterfeit or unsafe items | Imports need SONCAP (importer's duty): Reported |
 | Chargers, cables, solar panels, batteries, inverters | DECLARATION | "Meets Nigerian standards (SON)" | wattage, capacity, warranty | | SON lists these as life-endangering products: Reported |
@@ -140,7 +141,9 @@ Firearms, ammunition and explosives (Firearms Act: dealing needs police registra
 | --- | --- | --- | --- | --- |
 | `NAFDAC_REG` | NAFDAC | product | yes (registration is time-limited) | NAFDAC numbers look like `A1-1234` or `01-1234`; validate loosely, check by hand |
 | `PCN_LICENCE` | Pharmacy Council of Nigeria | store | yes (annual) | free text |
-| `NCC_TYPE_APPROVAL` | NCC | product model | no | declaration + IMEI per item |
+| `NCC_SI_LICENCE` | NCC (Sales and Installation licence) | store | yes | free text |
+| `NCC_TYPE_APPROVAL` | NCC | device model (product) | no | type-approval number or certificate |
+| `NCC_DEVICE_VERIFICATION` | NCC device checker (*315# or online portal) | individual device (one per IMEI) | no | 15-digit IMEI plus checker result |
 | `LASRERA_REG` | Lagos State Real Estate Regulatory Authority | store | yes | free text |
 | `VET_CERT` | licensed veterinarian | product (animal) | yes | upload only |
 | `VEHICLE_PAPERS` | Customs / state licensing office | product | no | upload only |
@@ -151,11 +154,11 @@ Firearms, ammunition and explosives (Firearms Act: dealing needs police registra
 | `ISSUER_AUTHORISATION` | gift card issuer | store | yes | upload only |
 | `OTHER` | any | either | optional | upload only |
 
-Each proof record: type, number (if any), file, issued date, expiry date, status (`PENDING`, `APPROVED`, `REJECTED`, `EXPIRED`), reviewer note.
+Each proof record: type, number (if any), file, issued date, expiry date, status (`PENDING`, `VERIFIED_FOR_LISTING`, `REJECTED`, `EXPIRED`), reviewer note, reviewer and review date. `VERIFIED_FOR_LISTING` means Venddly checked the document for listing purposes only. It is never shown or described as a regulatory approval.
 
 ## 5. What the AI must do
 
-- Never offer, quote or take an order for a product in a `PROOF` category unless its proof (or the store's) is `APPROVED` and not expired.
+- Never offer, quote or take an order for a product in a `PROOF` category unless its proof (or the store's) is `VERIFIED_FOR_LISTING` and not expired. For phones, every IMEI offered needs its own device verification.
 - For `AGE` categories, ask the buyer to confirm they are 18 or over before the order, and log the answer. If they say no, stop and do not sell.
 - For `BANNED` categories, refuse politely and do not suggest alternatives in that category.
 - Never repeat health or cure claims for herbal products, supplements or cosmetics, even if the merchant wrote them.

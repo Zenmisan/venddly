@@ -29,7 +29,7 @@ Rules come from three places, and we say which applies so you know why. Some thi
 
 - packaged or branded food and drinks, cosmetics, supplements, medical devices, agrochemicals and other products that need NAFDAC registration or approval, with a valid NAFDAC number. Being small or home-based does not by itself exempt a product from NAFDAC rules. Products made under a NAFDAC micro or small scale scheme need that registration;
 - freshly cooked meals made to order for eating soon, where you confirm you follow food hygiene rules, including NAFDAC's Food Hygiene Regulations 2025 and your state's rules;
-- mobile phones, tablets and other SIM-enabled devices, with proof that the model has NCC type approval and that each device passes the NCC device check;
+- mobile phones, tablets and other SIM-enabled devices, with your NCC Sales and Installation licence, the model's NCC type approval, and an NCC device check for each device (IMEI) you offer;
 - condoms, contraception and intimate hygiene products, to adults only, with a NAFDAC number;
 - live animals, with proof of lawful sourcing and any permit or veterinary certificate the law requires, kept and transported humanely;
 - hazardous chemicals or dangerous materials, with the approvals the law requires;

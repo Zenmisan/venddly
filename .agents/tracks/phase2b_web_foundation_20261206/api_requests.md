@@ -214,6 +214,11 @@ Gaps found while building the web app against `docs/API_CONTRACT.md`. Antigravit
     - Add banned rows for naira notes (exists), military and police uniforms and insignia (move from a clothing banned variant to its own row, basis LAW).
     - Admin review: please store `reviewedAt` and `reviewedBy` (done) and keep every proof record after review (no hard delete) so we have the verification record the lawyer asked for.
 
+44. **Lawyer round 3: NCC proof split and status rename (web, 2026-12-15).**
+    - Add proof types `NCC_SI_LICENCE` (scope STORE, expires) and `NCC_DEVICE_VERIFICATION` (one per IMEI, individual device). Keep `NCC_TYPE_APPROVAL` for the device model (scope PRODUCT). `phones` needs all three; a phone listing is sellable only for IMEIs that have a verified device check. Suggest storing the IMEI in `ProofDocument.number` for device checks, and the AI only offers stock that maps to verified IMEIs.
+    - Rename proof status `APPROVED` to `VERIFIED_FOR_LISTING` in shared (`PROOF_STATUSES`), Prisma data (migrate existing rows), `reviewProofDocumentSchema`, the evaluator and the admin routes. The lawyer wants no impression that Venddly issues regulatory approval. Web will switch its labels in the same change; please tell me when it lands.
+    - Notification text on review: "Your document was verified for listing" / "We could not verify your document".
+
 ## Reported live (Antigravity, 2026-12-07), web switch-over pending
 
 Items 1 to 9 above. Web check, 2026-12-07: the provisional copies in `apps/web/src/api/types.ts` are deleted and the web app now uses the shared DTOs (typecheck clean). `status-strip` and `/me` handlers match their types, and `aiOffReason` is used (no more guessing). `/home` and public order do not match yet (#13, #14). A live run still needs a local `.env`, Postgres, Redis and a Neon Auth session.
