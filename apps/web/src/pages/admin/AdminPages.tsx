@@ -45,7 +45,7 @@ export function AdminLayout() {
 }
 
 const FILTERS: Array<{ value: AdminProofFilter; label: string }> = [
-  { value: 'PENDING', label: 'To review' },
+  { value: 'AWAITING_REVIEW', label: 'To review' },
   { value: 'VERIFIED_FOR_LISTING', label: 'Verified for listing' },
   { value: 'REJECTED', label: 'Rejected' },
   { value: 'EXPIRED', label: 'Expired' },
@@ -55,7 +55,7 @@ const FILTERS: Array<{ value: AdminProofFilter; label: string }> = [
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not given');
 
 export function AdminProofsPage() {
-  const [status, setStatus] = useState<AdminProofFilter>('PENDING');
+  const [status, setStatus] = useState<AdminProofFilter>('AWAITING_REVIEW');
   const q = useQuery({ queryKey: adminKeys.proofs(status), queryFn: () => listAdminProofs(api, status), retry: false });
   const denied = q.error instanceof ApiError && (q.error.status === 401 || q.error.status === 403);
   return (
@@ -75,7 +75,7 @@ export function AdminProofsPage() {
         <div aria-busy className="skeleton h-40 rounded-md" />
       ) : q.data.items.length === 0 ? (
         <Card className="p-6">
-          <p className="type-body-sm text-fg-secondary">{status === 'PENDING' ? 'Nothing to review. New uploads appear here.' : 'No proofs with this status.'}</p>
+          <p className="type-body-sm text-fg-secondary">{status === 'AWAITING_REVIEW' ? 'Nothing to review. New uploads appear here.' : 'No proofs with this status.'}</p>
         </Card>
       ) : (
         <ul className="flex flex-col gap-3">
@@ -130,11 +130,11 @@ function ProofCard({ proof }: { proof: AdminProof }) {
           </div>
         ))}
       </dl>
-      {expired && proof.status === 'PENDING' && <Banner tone="warning" title="The expiry date given has already passed." />}
+      {expired && proof.status === 'AWAITING_REVIEW' && <Banner tone="warning" title="The expiry date given has already passed." />}
       <a href={proof.fileUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary btn-sm self-start no-underline">
         <ExternalLink className="size-4" strokeWidth={1.5} aria-hidden /> Open document
       </a>
-      {proof.status === 'PENDING' && (
+      {proof.status === 'AWAITING_REVIEW' && (
         <div className="flex flex-col gap-2">
           <Input label="Note to the merchant (needed if you do not accept)" value={note} error={noteError} onChange={(e) => setNote(e.target.value)} />
           {review.isError && <Banner tone="danger" title="That did not save. Try again." />}

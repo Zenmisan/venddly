@@ -39,7 +39,7 @@ const products: ProductWithVariants[] = [
 
 /** Sample proofs: one pending NAFDAC proof for the shea butter. */
 const proofs: ProofDocumentDto[] = [
-  { id: 'pr1', storeId: STORE, productId: 'p4', type: 'NAFDAC_REG', number: 'A1-0000', fileUrl: 'https://files.venddly.app/sample-proof.pdf', issuedAt: null, expiresAt: '2028-01-01T00:00:00.000Z', status: 'PENDING', reviewerNote: null, createdAt: new Date().toISOString() },
+  { id: 'pr1', storeId: STORE, productId: 'p4', type: 'NAFDAC_REG', number: 'A1-0000', fileUrl: 'https://files.venddly.app/sample-proof.pdf', issuedAt: null, expiresAt: '2028-01-01T00:00:00.000Z', status: 'AWAITING_REVIEW', reviewerNote: null, createdAt: new Date().toISOString() },
 ];
 
 /** Adds sellable and blockedReason the way the API does. */
@@ -52,7 +52,9 @@ const banned = (b: Body) => {
   const rule = b.categoryId ? getCategoryRule(b.categoryId) : undefined;
   return b.categoryId && (!rule || rule.level === 'BANNED')
     ? { __status: 400, error: { code: 'BANNED_CATEGORY', message: 'This product category is not allowed on Venddly.' } }
-    : null;
+    : rule?.legalStatus === 'PENDING_LEGAL'
+      ? { __status: 400, error: { code: 'CATEGORY_NOT_OPEN', message: 'This category is not open yet.' } }
+      : null;
 };
 const declared = (b: Body) => (b.acceptDeclaration ? { declarationAcceptedAt: new Date().toISOString() } : {});
 
@@ -126,7 +128,7 @@ export const proofRoutes: Array<[string, RegExp, Handler]> = [
     new RegExp(`${PR}$`),
     (_m, init) => {
       const b = JSON.parse(String(init.body)) as Pick<ProofDocumentDto, 'productId' | 'type' | 'number' | 'fileUrl' | 'expiresAt'>;
-      const proof: ProofDocumentDto = { id: `pr${n++}`, storeId: STORE, issuedAt: null, status: 'PENDING', reviewerNote: null, createdAt: new Date().toISOString(), ...b, productId: b.productId ?? null, number: b.number ?? null, expiresAt: b.expiresAt ?? null };
+      const proof: ProofDocumentDto = { id: `pr${n++}`, storeId: STORE, issuedAt: null, status: 'AWAITING_REVIEW', reviewerNote: null, createdAt: new Date().toISOString(), ...b, productId: b.productId ?? null, number: b.number ?? null, expiresAt: b.expiresAt ?? null };
       proofs.unshift(proof);
       return { __status: 201, proof };
     },
@@ -136,7 +138,7 @@ export const proofRoutes: Array<[string, RegExp, Handler]> = [
     new RegExp(`${PR}\\/([^/]+)$`),
     (m) => {
       const i = proofs.findIndex((p) => p.id === m[1]);
-      if (i >= 0 && proofs[i]!.status !== 'PENDING') return { __status: 409, error: { code: 'PROOF_NOT_PENDING', message: 'Only pending proof documents can be deleted.' } };
+      if (i >= 0 && proofs[i]!.status !== 'AWAITING_REVIEW') return { __status: 409, error: { code: 'PROOF_NOT_PENDING', message: 'Only pending proof documents can be deleted.' } };
       if (i >= 0) proofs.splice(i, 1);
       return { ok: true };
     },
@@ -145,7 +147,7 @@ export const proofRoutes: Array<[string, RegExp, Handler]> = [
     'GET',
     /^\/api\/v1\/admin\/proofs$/,
     (_m, _i, url) => {
-      const status = url.searchParams.get('status') ?? 'PENDING';
+      const status = url.searchParams.get('status') ?? 'AWAITING_REVIEW';
       return {
         items: proofs
           .filter((p) => status === 'ALL' || p.status === status)

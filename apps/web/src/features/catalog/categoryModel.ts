@@ -2,6 +2,7 @@ import {
   CATEGORY_RULES,
   type CategoryField,
   type CategoryGroup,
+  type CategoryProofRequirement,
   type CategoryRule,
   type ProductBlockedReason,
   type ProofDocumentDto,
@@ -24,16 +25,27 @@ export const GROUP_LABELS: Record<Exclude<CategoryGroup, 'BANNED'>, string> = {
 export function pickerGroups(): Array<{ group: string; rules: CategoryRule[] }> {
   return (Object.keys(GROUP_LABELS) as Array<keyof typeof GROUP_LABELS>).map((g) => ({
     group: GROUP_LABELS[g],
-    rules: CATEGORY_RULES.filter((r) => r.group === g),
+    rules: CATEGORY_RULES.filter((r) => r.group === g && r.level !== 'BANNED'),
   }));
 }
+
+/** Merchants can choose a category only if it is open (cleared by the lawyer) and not banned. */
+export const pickable = (r: CategoryRule) => r.level !== 'BANNED' && r.legalStatus !== 'PENDING_LEGAL';
 
 export const bannedCategories = (): CategoryRule[] => CATEGORY_RULES.filter((r) => r.level === 'BANNED');
 
 export const PROOF_LABELS: Record<ProofType, string> = {
   NAFDAC_REG: 'NAFDAC registration',
   PCN_LICENCE: 'Pharmacy Council of Nigeria licence for online sale',
-  NCC_SI_LICENCE: 'NCC Sales and Installation licence',
+  NCC_SI_CLASS_LICENCE: 'NCC Sales and Installation licence (Class: small retailers and micro-importers)',
+  NCC_SI_MAJOR_LICENCE: 'NCC Sales and Installation licence (Major: manufacturers, importers and major dealers)',
+  NAFDAC_FACILITY: 'NAFDAC facility recognition (micro or small scale)',
+  EHA_PERMIT: 'Environmental Health Authority premises approval or food-outlet permit',
+  TRADER_REG: 'Market or trader registration (state or local government)',
+  EHA_VEHICLE_APPROVAL: 'Environmental Health approval for your food delivery vehicle',
+  DVS_REG: 'State Director of Veterinary Services registration',
+  FARM_REG: 'Farm or hatchery registration',
+  VET_MOVEMENT_PERMIT: 'Veterinary movement and loading permit',
   NCC_TYPE_APPROVAL: 'NCC type approval for this model',
   NCC_DEVICE_VERIFICATION: 'NCC device check for this IMEI',
   LASRERA_REG: 'LASRERA registration',
@@ -53,6 +65,7 @@ export const BLOCKED_COPY: Record<ProductBlockedReason, { label: string; body: s
   PROOF_REJECTED: { label: 'Document not accepted', body: 'We could not accept your document. Read the note and upload a new one.', tone: 'danger' },
   PROOF_EXPIRED: { label: 'Proof expired', body: 'Your proof has expired. Upload a current one so your AI can offer this product again.', tone: 'danger' },
   NEEDS_DECLARATION: { label: 'Needs your confirmation', body: 'Tick the statement below so your AI can offer this product.', tone: 'warning' },
+  CATEGORY_NOT_OPEN: { label: 'Category not open yet', body: 'We are still confirming the legal rules for this category, so it is closed for now. Your AI will not offer this product. We will tell you when it opens.', tone: 'warning' },
   NEEDS_CATEGORY: { label: 'Choose a category', body: 'Choose a category for this product. Your AI stopped offering products without one when the grace period ended.', tone: 'warning' },
   BANNED: { label: 'Not allowed', body: 'This category is not allowed on Venddly. Your AI will not offer this product.', tone: 'danger' },
 };
@@ -105,17 +118,18 @@ export const fieldHint = (f: CategoryField): string | undefined =>
 /** The newest proof that applies to this requirement: product-level for PRODUCT scope, store-level for STORE scope. */
 export function latestProof(
   proofs: readonly ProofDocumentDto[],
-  type: ProofType,
+  type: ProofType | readonly ProofType[],
   scope: 'PRODUCT' | 'STORE',
   productId: string | undefined,
 ): ProofDocumentDto | undefined {
+  const types: readonly ProofType[] = typeof type === 'string' ? [type] : type;
   return proofs
-    .filter((p) => p.type === type && (scope === 'STORE' ? p.productId === null : Boolean(productId) && p.productId === productId))
+    .filter((p) => types.includes(p.type) && (scope === 'STORE' ? p.productId === null : Boolean(productId) && p.productId === productId))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
 }
 
 export const PROOF_STATUS_COPY: Record<ProofDocumentDto['status'], { label: string; tone: 'success' | 'warning' | 'danger' }> = {
-  PENDING: { label: 'Being checked', tone: 'warning' },
+  AWAITING_REVIEW: { label: 'Being checked', tone: 'warning' },
   VERIFIED_FOR_LISTING: { label: 'Verified for listing', tone: 'success' },
   REJECTED: { label: 'Rejected', tone: 'danger' },
   EXPIRED: { label: 'Expired', tone: 'danger' },
@@ -135,3 +149,9 @@ export function catalogAttention(p: { categoryId?: string | null; blockedReason?
 export const PROOF_STATEMENT = 'The proof I give for this product is true and current. As the seller, I am responsible for this product being legal, safe and correctly described.';
 export const statementFor = (rule: CategoryRule | undefined): string | undefined =>
   rule?.declaration ?? (rule?.level === 'PROOF' ? PROOF_STATEMENT : undefined);
+
+/** Proofs the merchant uploads on the product form. Consignment proofs (for example animal movement permits) belong to an order, not the listing. */
+export const formProofs = (rule: CategoryRule | undefined) =>
+  (rule?.proof ?? []).filter((r): r is CategoryProofRequirement & { scope: 'PRODUCT' | 'STORE' } => r.scope !== 'CONSIGNMENT');
+
+export const hasConsignmentProof = (rule: CategoryRule | undefined) => (rule?.proof ?? []).some((r) => r.scope === 'CONSIGNMENT');

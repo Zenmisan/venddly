@@ -11,7 +11,7 @@ import { Switch } from '../../components/ui/Switch';
 import { getCategoryRule, type ProofType } from '@venddly/shared';
 import { CategorySection, type ProofDraft, type ProofDrafts } from '../../features/catalog/CategorySection';
 import { nairaToKobo, validateProduct } from '../../features/catalog/catalogModel';
-import { fromFieldValues, latestProof, needsNewProof, statementFor, toFieldValues, validateCategoryFields } from '../../features/catalog/categoryModel';
+import { formProofs, fromFieldValues, latestProof, needsNewProof, statementFor, toFieldValues, validateCategoryFields } from '../../features/catalog/categoryModel';
 import { useCatalogActions, useProduct, useProofActions, useProofs } from '../../features/catalog/useCatalog';
 
 const MAX_PHOTOS = 5;
@@ -102,7 +102,7 @@ function Form({ initial }: { initial?: ReturnType<typeof useProduct>['product'] 
       return;
     }
     // Proofs need the product id, so they go up after the product is saved.
-    const toSend = (rule?.proof ?? []).filter((req) => drafts[req.type]?.file && needsNewProof(latestProof(proofs, req.type, req.scope, savedId)));
+    const toSend = formProofs(rule).filter((req) => drafts[req.type]?.file && needsNewProof(latestProof(proofs, req.oneOf ?? req.type, req.scope, savedId)));
     if (toSend.length) {
       setSendingProof(true);
       try {
@@ -110,7 +110,7 @@ function Form({ initial }: { initial?: ReturnType<typeof useProduct>['product'] 
           const d = drafts[req.type]!;
           await proofActions.submit(d.file!, {
             productId: req.scope === 'STORE' ? null : savedId,
-            type: req.type,
+            type: d.chosenType ?? req.type,
             number: d.number.trim() || null,
             expiresAt: d.expiresAt ? new Date(`${d.expiresAt}T00:00:00Z`).toISOString() : null,
           });

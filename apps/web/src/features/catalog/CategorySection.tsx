@@ -15,6 +15,9 @@ import {
   type FieldValues,
   bannedCategories,
   fieldHint,
+  formProofs,
+  pickable,
+  hasConsignmentProof,
   latestProof,
   needsNewProof,
   pickerGroups,
@@ -26,6 +29,8 @@ export interface ProofDraft {
   file?: File;
   number: string;
   expiresAt: string;
+  /** For a requirement that accepts one of several documents (oneOf), the one the merchant has. */
+  chosenType?: ProofType;
 }
 export type ProofDrafts = Partial<Record<ProofType, ProofDraft>>;
 
@@ -70,8 +75,9 @@ export function CategorySection(p: Props) {
         {pickerGroups().map((g) => (
           <optgroup key={g.group} label={g.group}>
             {g.rules.map((r) => (
-              <option key={r.id} value={r.id}>
+              <option key={r.id} value={r.id} disabled={!pickable(r) && r.id !== p.categoryId}>
                 {r.label}
+                {r.level === 'BANNED' ? ' (not allowed)' : r.legalStatus === 'PENDING_LEGAL' ? ' (not open yet)' : ''}
               </option>
             ))}
           </optgroup>
@@ -119,7 +125,14 @@ export function CategorySection(p: Props) {
               label={statementFor(rule)}
             />
           )}
-          {rule.proof?.map((req) => <ProofRow key={req.type} req={req} {...p} />)}
+          {formProofs(rule).map((req) => <ProofRow key={req.type} req={req} {...p} />)}
+          {hasConsignmentProof(rule) && (
+            <Banner
+              tone="info"
+              title="Moving animals between states needs a permit for each delivery"
+              body="A veterinary movement and loading permit is needed for each consignment that crosses a state line. Until you can attach permits to orders, your AI only takes orders for delivery within your own state."
+            />
+          )}
           {p.proofError && <Banner tone="danger" title={p.proofError} />}
           {rule.bannedVariants && rule.bannedVariants.length > 0 && (
             <div className="type-body-sm text-fg-secondary">
@@ -137,16 +150,19 @@ export function CategorySection(p: Props) {
   );
 }
 
-function ProofRow({ req, proofs, productId, drafts, onDraft }: Props & { req: CategoryProofRequirement }) {
+function ProofRow({ req, proofs, productId, drafts, onDraft }: Props & { req: CategoryProofRequirement & { scope: 'PRODUCT' | 'STORE' } }) {
   const fileRef = useRef<HTMLInputElement>(null);
-  const current = latestProof(proofs, req.type, req.scope, productId);
+  const current = latestProof(proofs, req.oneOf ?? req.type, req.scope, productId);
   const draft = drafts[req.type] ?? { number: '', expiresAt: '' };
   const set = (d: Partial<ProofDraft>) => onDraft(req.type, { ...draft, ...d });
   const status = current ? PROOF_STATUS_COPY[current.status] : null;
   return (
     <div className="flex flex-col gap-2 rounded-md border border-line p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="type-label">{PROOF_LABELS[req.type]}</p>
+        <p className="type-label">
+          {req.oneOf ? 'One of these licences' : PROOF_LABELS[req.type]}
+          {req.optional && <span className="text-fg-secondary"> (only if it applies to you)</span>}
+        </p>
         {status && <Badge tone={status.tone}>{status.label}</Badge>}
       </div>
       <p className="type-body-sm text-fg-secondary">
@@ -155,6 +171,15 @@ function ProofRow({ req, proofs, productId, drafts, onDraft }: Props & { req: Ca
       {current?.status === 'REJECTED' && current.reviewerNote && <p className="type-body-sm text-[var(--text-danger)]">Note from our review: {current.reviewerNote}</p>}
       {needsNewProof(current) && (
         <>
+          {req.oneOf && (
+            <Select label="Which one do you have?" value={draft.chosenType ?? req.type} onChange={(e) => set({ chosenType: e.target.value as ProofType })}>
+              {req.oneOf.map((t) => (
+                <option key={t} value={t}>
+                  {PROOF_LABELS[t]}
+                </option>
+              ))}
+            </Select>
+          )}
           <div className="flex flex-col gap-3 sm:grid sm:grid-cols-2">
             <Input label="Number on the document (optional)" value={draft.number} onChange={(e) => set({ number: e.target.value })} />
             {req.expires && <Input label="Expiry date (optional)" type="date" value={draft.expiresAt} onChange={(e) => set({ expiresAt: e.target.value })} />}

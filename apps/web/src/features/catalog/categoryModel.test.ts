@@ -9,6 +9,9 @@ import {
   PROOF_STATEMENT,
   fromFieldValues,
   latestProof,
+  pickable,
+  formProofs,
+  hasConsignmentProof,
   needsNewProof,
   pickerGroups,
   toFieldValues,
@@ -24,7 +27,7 @@ const proof = (over: Partial<ProofDocumentDto>): ProofDocumentDto => ({
   fileUrl: 'https://f/x.pdf',
   issuedAt: null,
   expiresAt: null,
-  status: 'PENDING',
+  status: 'AWAITING_REVIEW',
   reviewerNote: null,
   createdAt: '2026-12-01T00:00:00.000Z',
   ...over,
@@ -89,7 +92,7 @@ describe('proofs', () => {
     expect(needsNewProof(undefined)).toBe(true);
     expect(needsNewProof(proof({ status: 'REJECTED' }))).toBe(true);
     expect(needsNewProof(proof({ status: 'EXPIRED' }))).toBe(true);
-    expect(needsNewProof(proof({ status: 'PENDING' }))).toBe(false);
+    expect(needsNewProof(proof({ status: 'AWAITING_REVIEW' }))).toBe(false);
     expect(needsNewProof(proof({ status: 'VERIFIED_FOR_LISTING' }))).toBe(false);
   });
 });
@@ -101,7 +104,22 @@ test('catalog attention label', () => {
 });
 
 test('statement to confirm when listing', () => {
-  expect(statementFor(getCategoryRule('phones'))).toContain('NCC type approved');
-  expect(statementFor(getCategoryRule('alcohol'))).toBe(PROOF_STATEMENT);
+  expect(statementFor(getCategoryRule('cooked_food'))).toContain('food hygiene');
+  expect(statementFor(getCategoryRule('phones'))).toBe(PROOF_STATEMENT);
+  expect(statementFor(getCategoryRule('packaged_food'))).toBe(PROOF_STATEMENT);
   expect(statementFor(getCategoryRule('clothing'))).toBeUndefined();
+});
+
+test('closed and banned categories cannot be picked', () => {
+  const byId = (id: string) => CATEGORY_RULES.find((r) => r.id === id)!;
+  expect(pickable(byId('raw_produce'))).toBe(true);
+  expect(pickable(byId('livestock'))).toBe(true);
+  expect(pickable(byId('perfume'))).toBe(false);
+  expect(pickable(byId('alcohol'))).toBe(false);
+});
+
+test('consignment proofs stay off the product form', () => {
+  const rule = CATEGORY_RULES.find((r) => r.id === 'livestock')!;
+  expect(formProofs(rule).some((r) => r.type === 'VET_MOVEMENT_PERMIT')).toBe(false);
+  expect(hasConsignmentProof(rule)).toBe(true);
 });
