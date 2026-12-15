@@ -31,11 +31,15 @@ Rules come from three places, and we say which applies so you know why. Some thi
 - freshly cooked meals made to order for eating soon, where you confirm you follow the food hygiene rules that apply to you, including your state's rules. Packaged or branded cakes and baked goods for resale count as packaged food;
 - mobile phones, tablets and other SIM-enabled devices, with the NCC Sales and Installation licence that fits your business (Class for small retailers and micro-importers, Major for manufacturers, importers and major dealers), the model's NCC type approval, and an NCC device check for each device (IMEI) you offer;
 - condoms, contraception and intimate hygiene products, to adults only, with a NAFDAC number;
-- live animals, with proof of lawful sourcing and any permit or veterinary certificate the law requires, kept and transported humanely;
+- raw, unprocessed produce (for example whole fruit, fresh vegetables and unprocessed beans), with your Environmental Health Authority premises approval or food-outlet permit and any market or trader registration your state or local government requires. Processed foods such as garri, milled rice, ground pepper and flour count as packaged food and need a NAFDAC number where the law requires one, even when sold loose;
+- livestock and poultry, with your registration with the State Director of Veterinary Services, a veterinary movement and loading permit for each consignment moved between states, and proof of lawful sourcing. Animals must be handled humanely and free of known infectious disease;
+- other live animals, with proof of lawful sourcing and any permit or veterinary certificate the law requires, kept and transported humanely;
 - hazardous chemicals or dangerous materials, with the approvals the law requires;
 - cryptocurrency or digital-asset services, forex dealing, investment schemes, loans, deposit-taking, insurance, payment services or any other financial service, with the licence the law requires and our written approval;
 - gift cards, only as an authorised reseller for the issuer and with our written approval;
 - any other goods or services that need a specific licence, permit or approval.
+
+For electronics, appliances and toys you resell, you confirm a short statement that they are genuine, lawfully sourced, safe and correctly described, give the supplier's name, and keep your supplier invoices. If you import or manufacture them yourself, you must also hold the SONCAP or MANCAP certificates that apply.
 
 Some categories in part B are not open yet while we confirm the rules that apply to them. The app shows which categories are open when you add a product.
 

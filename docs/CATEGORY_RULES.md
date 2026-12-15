@@ -28,7 +28,7 @@ Proof is per product where the law registers products (NAFDAC numbers, NCC model
 
 - **Version control and approval.** This file and `packages/shared/src/categories.ts` are the category policy. Every change goes through git and needs legal or compliance sign-off (recorded in the commit message or `docs/legal_pack_*`) before it changes what merchants can list or what the AI offers.
 - **System-level allowlist.** The AI may only offer products the product system marks sellable (`evaluateProductSellability`). Banned, unverified and pending categories are blocked in code, not only in the AI prompt.
-- **No-go-live.** A category whose legal basis is marked *Reported* or *To verify* is **not open for listing, advertising or sale** until the lawyer confirms it and the row is reclassified. Pending at 2026-12-15: perfumes; health services; raw foodstuff and fresh produce; meat, fish and poultry; baby food and infant formula; electronics and appliances; chargers, cables, solar panels, batteries and inverters; toys and kids' items; LPG; drones; cars and motorcycles; real estate (agents); short-let apartments; pets; livestock and poultry; seeds, fertiliser and agrochemicals; professional services.
+- **No-go-live.** A category whose legal basis is marked *Reported* or *To verify* is **not open for listing, advertising or sale** until the lawyer confirms it and the row is reclassified. Cleared 2026-12-15: raw unprocessed produce, processed food (NAFDAC), electronics and appliances, toys, livestock and poultry (with the conditions in their rows). Still pending: perfumes; health services; meat, fish and poultry (raw or frozen); baby food and infant formula; chargers, cables, solar panels, batteries and inverters; LPG; drones; cars and motorcycles; real estate (agents); short-let apartments; pets; aquaculture and fish farming; seeds, fertiliser and agrochemicals; professional services.
 
 ## 1a. Lawyer's second review (2026-12-15), applied
 
@@ -87,8 +87,8 @@ Fields listed are the ones the product form should ask for in that category, on 
 | Category | Level | Proof or check | Extra listing fields | Banned variants | Confidence |
 | --- | --- | --- | --- | --- | --- |
 | Cooked food and small chops (made to order, for eating soon) | DECLARATION | "Freshly made to order for eating soon, not packaged for resale, and I follow the food hygiene rules that apply to me, including my state's rules" | prep time, portion, allergens, delivery areas, order cut-off | packaged or branded cakes and baked goods for resale (treat as Packaged food) | Lawyer: meals for immediate eating differ from packaged food; food hygiene rules still apply. NAFDAC Food Hygiene Regulations 2025 still a draft |
-| Packaged food and drinks (non-alcoholic), including packaged cakes and baked goods | PROOF (per product) | NAFDAC registration number | expiry date, batch, storage, allergens, net weight | expired or recalled products | Confirmed (packaged food and packaged water are regulated products) |
-| Raw foodstuff and fresh produce (rice, beans, garri, pepper, fruit) | STANDARD | | unit (mudu, paint bucket, bag, kg), origin | branded pre-packaged items without NAFDAC numbers (treat as Packaged food) | To verify |
+| Processed and packaged food and drinks (non-alcoholic), including garri, milled or parboiled rice, ground pepper, flour, packaged cakes and baked goods | PROOF (per product) | NAFDAC registration number where the product requires it | expiry date, batch, size | products without a required NAFDAC number | Cleared by the lawyer 2026-12-15 (four-category letter): selling loose or unbranded does not exempt a processed food. NAFDAC Food and Related Products Registration Regulations 2025 are still a draft |
+| Raw, unprocessed produce (whole fruit, fresh vegetables, fresh pepper, unprocessed beans and grains) | PROOF (per store) + DECLARATION | Environmental Health Authority premises approval or food-outlet permit (store); market-stall or trader registration where the state or LGA requires it; EHA-approved vehicle where the seller delivers food itself | unit (mudu, paint bucket, bag, kg), origin | anything processed (garri, milled or parboiled rice, dried or ground pepper, flour): use Processed food | Cleared by the lawyer 2026-12-15 (four-category letter). Declaration: "These products are raw and unprocessed, stored properly and protected from contamination." National Environmental Health Practice Regulations 2024, reg 20 |
 | Meat, fish, poultry (raw or frozen) | DECLARATION | "Kept chilled or frozen, sourced from a licensed abattoir or supplier" | storage, cut, weight | | To verify (state abattoir and veterinary rules) |
 | Alcoholic drinks | BANNED AT LAUNCH (platform policy) | | | all | Lawyer: an AI age question is not enough; age-check and Lagos liquor-licence review pending. Keep the row so it can return after review |
 | Baby food and infant formula | PROOF (per product) | NAFDAC registration number | age range, expiry date, batch | promotions that break the infant-feeding marketing rules | Marketing rules: To verify |
@@ -99,10 +99,10 @@ Fields listed are the ones the product form should ask for in that category, on 
 | --- | --- | --- | --- | --- | --- |
 | Phones, tablets and SIM devices | PROOF (store, model and device) | NCC Sales and Installation licence, Class (small retailers and micro-importers) or Major (OEMs, importers and major dealers) (store); NCC type approval (device model); NCC device verification for each IMEI (individual device) | IMEI, storage, RAM, condition (new, UK used, Nigerian used), warranty | devices that fail the NCC check; phones reported stolen | Confirmed (NCC) |
 | SIM cards and phone numbers | BANNED | | | | Platform policy (lawyer: SIM registration and activation are NCC-regulated; not every resale is unlawful, so describe this as our choice) |
-| Electronics and appliances | STANDARD | | condition, warranty, wattage or voltage, brand, model | counterfeit or unsafe items | Imports need SONCAP (importer's duty): Reported |
+| Electronics and appliances (resellers) | DECLARATION | "These products are genuine, not counterfeit or stolen, lawfully sourced, meet the mandatory safety standards, are not recalled or knowingly defective, and I state clearly whether each is new, used, refurbished or reconditioned. I keep my supplier invoices." | supplier name (required), brand, model, serial or batch number, condition, warranty, wattage or voltage | counterfeit, stolen, recalled or unsafe items | Cleared by the lawyer 2026-12-15 (four-category letter). Merchants who import or manufacture need SONCAP or MANCAP themselves (FCCPA 2018 duties apply to all) |
 | Chargers, cables, solar panels, batteries, inverters | DECLARATION | "Meets Nigerian standards (SON)" | wattage, capacity, warranty | | SON lists these as life-endangering products: Reported |
 | Furniture, home and kitchen | STANDARD | | dimensions, material, colour, assembly | | |
-| Toys and kids' items | DECLARATION | "Suitable for the stated age; no small parts for under-3s unless warned" | age range | | SONCAP covers toys: Reported |
+| Toys and children's items (resellers) | DECLARATION | "These toys are genuine, lawfully sourced, safe for their intended use and correctly labelled, and I have shown the age recommendation and any warnings. I keep my supplier invoices." | manufacturer or supplier name (required), product name, model, age recommendation (required), warnings and instructions, small parts or choking risk (required yes or no) | counterfeit or recalled toys | Cleared by the lawyer 2026-12-15 (four-category letter). Merchants who import or manufacture need SONCAP or MANCAP themselves |
 | Gas (LPG) refills and cylinders | PROOF (per store) | NMDPRA licence for LPG retail | cylinder size | fuel (petrol, diesel, kerosene) | To verify |
 | Drones | PROOF (per store) | NCAA permit as required | | | To verify |
 
@@ -119,8 +119,9 @@ Fields listed are the ones the product form should ask for in that category, on 
 
 | Category | Level | Proof or check | Extra listing fields | Banned variants | Confidence |
 | --- | --- | --- | --- | --- | --- |
-| Pets (dogs, cats, birds, fish) | PROOF (per product) | vaccination or veterinary certificate | breed, age, vaccinations | protected or endangered species | To verify |
-| Livestock and poultry (goats, rams, cows, chickens, fish farming) | DECLARATION | "Healthy, lawfully sourced; vet certificate available for movement between states where required" | breed, weight, age | | To verify |
+| Pets (dogs, cats, birds, ornamental fish) | PROOF (per product) | vaccination or veterinary certificate | breed, age, vaccinations | protected or endangered species | To verify |
+| Livestock and poultry (goats, rams, cows, chickens) | PROOF (per store) + DECLARATION + PROOF (per interstate consignment) | State Director of Veterinary Services (DVS) registration as a livestock trader or value-chain operator (store); farm or hatchery registration if the seller runs one (store); veterinary movement and loading permit for each interstate consignment | species, breed, weight, age | protected species | Cleared by the lawyer 2026-12-15 (four-category letter). Animal Diseases (Control) Act 2022 s12(2); Nigeria Agricultural Quarantine Service Act 2018. Declaration: lawful sourcing, proper handling, animal welfare, no known infectious disease. No single generic vet certificate per listing |
+| Aquaculture and fish farming (live fish, fingerlings) | PROOF (per store) | State DVS registration and any farm or aquatic animal health approval | species, size, quantity | | Lawyer: separate category; DVS to confirm requirements. Stays closed until those are confirmed |
 | Wildlife, wildlife parts and products (bushmeat, ivory, pangolin scales, skins) | BANNED | | | | Confirmed (Endangered Species Act 1985, amended 2016; NESREA enforces; permits only in exceptional cases) |
 | Seeds, fertiliser and agrochemicals | PROOF (per product) | NAFDAC number (agrochemicals); seed certification (National Agricultural Seeds Council) | | banned pesticides | To verify |
 
@@ -154,6 +155,12 @@ Firearms, ammunition and explosives (Firearms Act: dealing needs police registra
 | `NCC_DEVICE_VERIFICATION` | NCC device checker (*315# or online portal) | individual device (one per IMEI) | no | 15-digit IMEI plus checker result |
 | `LASRERA_REG` | Lagos State Real Estate Regulatory Authority | store | yes | free text |
 | `VET_CERT` | licensed veterinarian | product (animal) | yes | upload only |
+| `EHA_PERMIT` | state or LGA Environmental Health Authority (premises approval or food-outlet permit) | store | yes | free text |
+| `TRADER_REG` | state or LGA market or trader registration | store | yes | free text |
+| `EHA_VEHICLE_APPROVAL` | Environmental Health Authority (food transport vehicle) | store | yes | upload only |
+| `DVS_REG` | State Director of Veterinary Services | store | yes | free text |
+| `FARM_REG` | State DVS or relevant authority (farm or hatchery) | store | yes | free text |
+| `VET_MOVEMENT_PERMIT` | competent veterinary authority (movement and loading permit) | **consignment (order)** | yes (per journey) | upload only |
 | `VEHICLE_PAPERS` | Customs / state licensing office | product | no | upload only |
 | `PROFESSIONAL_LICENCE` | professional body (MDCN, NMCN, NBA, ICAN) | store | yes | free text |
 | `FINANCIAL_LICENCE` | SEC, CBN, NAICOM | store | yes | free text |

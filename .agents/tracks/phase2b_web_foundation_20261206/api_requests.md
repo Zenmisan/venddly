@@ -227,6 +227,15 @@ Gaps found while building the web app against `docs/API_CONTRACT.md`. Antigravit
     - Confirm the AI only ever sees sellable products in its catalogue tools (system-level allowlist), not a prompt instruction.
     - Add `CATEGORY_POLICY_VERSION` (e.g. `'2026-12-15'`) to shared so each change is versioned; web will show it on the admin page.
 
+46. **Four categories cleared by the lawyer (web, 2026-12-15).** Please update `CATEGORY_RULES` (rows and wording in `docs/CATEGORY_RULES.md`) and set these to `CLEARED`:
+    - Split `raw_foodstuff` into `raw_produce` (PROOF store: new `EHA_PERMIT`; optional `TRADER_REG`, `EHA_VEHICLE_APPROVAL`; plus declaration "These products are raw and unprocessed, stored properly and protected from contamination.") and move garri, milled/parboiled rice, ground pepper and flour into `packaged_food` (PROOF product: NAFDAC_REG). Update the picker help text so sellers know which to choose.
+    - `electronics`: DECLARATION (text in the doc row); required field `supplierName`; fields brand, model, serialOrBatch, condition (new, used, refurbished, reconditioned).
+    - `toys`: DECLARATION (text in the doc row); required fields `supplierName`, `ageRecommendation`, `smallParts` (yes or no); optional `warnings`.
+    - `livestock`: PROOF store `DVS_REG` (+ optional `FARM_REG`) and declaration (lawful sourcing, humane handling, welfare, no known infectious disease). New proof scope **CONSIGNMENT**: `VET_MOVEMENT_PERMIT` attached to an order. Lawyer: a missing movement permit must stop an interstate shipment being treated as compliant. Until order-level permits exist, proposal: AI and checkout allow livestock delivery only within the seller's own state (needs the store's state and the delivery state), and say why.
+    - New closed row `aquaculture` (PENDING_LEGAL, DVS_REG + farm approval). `pets` stays PENDING_LEGAL.
+    - New proof types: `EHA_PERMIT`, `TRADER_REG`, `EHA_VEHICLE_APPROVAL`, `DVS_REG`, `FARM_REG`, `VET_MOVEMENT_PERMIT`. Tell me when they land so web adds labels (the web build breaks until then).
+    - Bump `CATEGORY_POLICY_VERSION` and reference "lawyer letter 2026-12-15, four categories" in the commit message (governance rule).
+
 ## Reported live (Antigravity, 2026-12-07), web switch-over pending
 
 Items 1 to 9 above. Web check, 2026-12-07: the provisional copies in `apps/web/src/api/types.ts` are deleted and the web app now uses the shared DTOs (typecheck clean). `status-strip` and `/me` handlers match their types, and `aiOffReason` is used (no more guessing). `/home` and public order do not match yet (#13, #14). A live run still needs a local `.env`, Postgres, Redis and a Neon Auth session.
