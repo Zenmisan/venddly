@@ -132,7 +132,7 @@ export function PlanPage() {
               <Clock size={12} style={{ marginTop: 2 }} />
               <span>
                 {payg
-                  ? 'Credits expire 90 days after top-up. The AI keeps working until your last credit is used.'
+                  ? 'Credits expire 12 months after top-up. The AI keeps working until your last credit is used.'
                   : [renews, b.creditsRemaining ? `${fmt(b.creditsRemaining)} extra credits saved` : null].filter(Boolean).join(' · ') || 'Your plan is active.'}
               </span>
             </div>

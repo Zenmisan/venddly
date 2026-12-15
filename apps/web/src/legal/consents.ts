@@ -4,7 +4,7 @@ import { LEGAL_VERSION } from './documents';
 /**
  * In-app consent wording, word for word from Legal Pack Part 8. Each acceptance is sent to
  * POST /consents with the exact wording shown, so do not reword these without updating the pack.
- * Our cut is set to 5% (founder, 2026-12-09, may change). [90] is still a blank to set before launch.
+ * Our cut is set to 5% (founder, 2026-12-09, may change). Credit expiry set to 12 months (founder, 2026-12-15, lawyer advice).
  */
 export const CONSENTS = {
   signUp: {
@@ -37,7 +37,7 @@ export const CONSENTS = {
   },
   topUp: {
     screen: 'Top-up',
-    note: 'Credits expire [90] days after purchase. They cannot be withdrawn or transferred.',
+    note: 'Credits expire 12 months after purchase. They cannot be withdrawn or transferred.',
     wording: 'I understand credits expire.',
     documents: ['CREDIT_EXPIRY_NOTICE'],
   },

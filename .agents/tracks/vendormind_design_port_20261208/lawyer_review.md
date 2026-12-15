@@ -29,7 +29,7 @@ Preliminary review, not a final opinion. Headline: **not ready to publish; keep 
 ## Founder decisions (2026-12-15)
 
 - Liability floor ₦500,000 (terms.md §12).
-- Credits expire after 12 months (credits.md). App copy still says 90 days until backend #39 ships.
+- Credits expire after 12 months (credits.md). App copy updated to 12 months after backend #39 shipped (018d9dd).
 - Live animals allowed with proof of lawful sourcing, permits and humane handling (acceptable-use.md). Founder wants a wider category-rules project (see plan).
 - Founder is DPO for now. Independence note drafted in `dpo_appointment.md`, to sign.
 - Sign-up screen now points to Terms §12 above the tick box.

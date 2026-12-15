@@ -127,7 +127,7 @@ export function ChoosePlanPage() {
                 <p className="type-caption text-fg-secondary">You pay with Paystack on the next screen.</p>
               </>
             ) : picked === 'PAYG' ? (
-              <p className="type-body-sm text-fg-secondary">No monthly charge. Top up credits when you need them. Credits expire 90 days after purchase.</p>
+              <p className="type-body-sm text-fg-secondary">No monthly charge. Top up credits when you need them. Credits expire 12 months after purchase.</p>
             ) : (
               <p className="type-body-sm text-fg-secondary">Your account moves to the Free limits now.</p>
             )}

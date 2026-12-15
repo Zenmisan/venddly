@@ -12,6 +12,7 @@ const pack = readFileSync(
 // Blanks in the pack that the founder has filled in: [in the app, as in the pack].
 const FILLED_BLANKS: Array<[string, string]> = [
   ['Our cut is 5%', 'Our cut is [X]%'], // founder, 2026-12-09
+  ['Credits expire 12 months after purchase', 'Credits expire [90] days after purchase'], // founder, 2026-12-15
 ];
 const asInPack = (text: string) => FILLED_BLANKS.reduce((t, [filled, blank]) => t.replace(filled, blank), text);
 
