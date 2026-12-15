@@ -205,6 +205,15 @@ Gaps found while building the web app against `docs/API_CONTRACT.md`. Antigravit
     6. Data protection: rights requests with the 30-day clock, breach log.
     7. Audit log: read-only list of admin actions.
 
+43. **Category changes from the lawyer's second review (web, 2026-12-15, founder: "go with what the lawyer says").** The AUP now sorts every category into: banned by law, allowed with proof, or not allowed by Venddly's choice. Please update `CATEGORY_RULES` to match:
+    - `alcohol`: make it `BANNED` (platform policy until an age-check and liquor-licence review). Keep the row so it can come back.
+    - `medicines_otc`: `BANNED` at launch (PCN Electronic Pharmacy Regulations 2026 may cover the platform itself). Keep `herbal_supplements` and `medical_devices` as PROOF (NAFDAC).
+    - `phones`: change from DECLARATION to `PROOF` with `NCC_TYPE_APPROVAL` per product (model approval), keep the required IMEI field. The lawyer says a declaration plus IMEI is not enough.
+    - `cooked_food`: declaration text "This food is freshly made to order for eating soon, and I follow food hygiene rules, including NAFDAC's Food Hygiene Regulations 2025 and my state's rules." Add a note to `packaged_food` that home and micro-scale producers still need NAFDAC registration.
+    - Add `basis: 'LAW' | 'REGULATED' | 'PLATFORM'` to each `CategoryRule` (BANNED rows: tobacco and naira notes and uniforms and wildlife and weapons and drugs = LAW; vapes, alcohol, medicines, SIM cards, adult = PLATFORM). Web will show "Banned by law" vs "Not allowed on Venddly" in the picker.
+    - Add banned rows for naira notes (exists), military and police uniforms and insignia (move from a clothing banned variant to its own row, basis LAW).
+    - Admin review: please store `reviewedAt` and `reviewedBy` (done) and keep every proof record after review (no hard delete) so we have the verification record the lawyer asked for.
+
 ## Reported live (Antigravity, 2026-12-07), web switch-over pending
 
 Items 1 to 9 above. Web check, 2026-12-07: the provisional copies in `apps/web/src/api/types.ts` are deleted and the web app now uses the shared DTOs (typecheck clean). `status-strip` and `/me` handlers match their types, and `aiOffReason` is used (no more guessing). `/home` and public order do not match yet (#13, #14). A live run still needs a local `.env`, Postgres, Redis and a Neon Auth session.

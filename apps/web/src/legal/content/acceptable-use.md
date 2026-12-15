@@ -2,31 +2,48 @@
 
 Part of the Venddly Terms of Service. This policy sets out what you may not do on Venddly. Breaking it can lead to a warning, a payout hold, loss of features, suspension or closing your account.
 
-## 1. You may not sell or promote
+## 1. What you may not sell or promote
 
-- anything illegal in Nigeria, or that needs a licence, permit or approval you do not have;
-- weapons, explosives or anything made to harm people;
-- illegal drugs or controlled substances;
-- prescription-only medicines, or any medicine, supplement or medical device that is unregistered or that you are not licensed to sell online (for medicines, a Pharmacy Council of Nigeria licence that covers online sale);
-- any product that needs NAFDAC registration or approval by law (for example certain foods and drinks, cosmetics, medicines, supplements and medical devices) unless it has valid registration or approval;
-- expired, recalled, unsafe or unlawfully marketed products;
-- false medical claims, fake cures or misleading health products;
-- tobacco, cigarettes, vapes, e-cigarettes or nicotine pouches;
-- alcohol to anyone under 18, alcohol in sachets or in bottles under 200 ml, or alcohol without a NAFDAC number. Your AI asks buyers to confirm they are 18 or over before taking an alcohol order;
-- counterfeit, stolen or unlawfully imported goods, or goods that copy another brand without permission;
-- hazardous chemicals, restricted pesticides or dangerous materials without the approvals the law requires;
-- live animals, unless you can show on request that they were lawfully sourced, that you hold any permit or veterinary certificate the law requires, and that they are kept and transported humanely;
+Rules come from three places, and we say which applies so you know why. Some things are banned by Nigerian law. Some are allowed only with proof of a licence, registration or approval. Some we do not allow on Venddly as our own choice, even where the law may allow them.
+
+**A. Banned by law.** You may not sell or promote:
+
+- anything illegal in Nigeria;
+- tobacco products, including cigarettes, by internet, mail or any online means (National Tobacco Control Act 2015, section 15(4));
+- naira notes or coins, including selling or trading them (Central Bank of Nigeria Act 2007, section 21(4));
+- military, police or other official uniforms, insignia, badges or related equipment, and anything that helps someone pretend to be an officer;
 - protected or endangered wildlife, wildlife parts or wildlife products, or any animal trade the law forbids;
+- weapons, firearms, ammunition, explosives or anything made to harm people;
+- illegal drugs or controlled substances;
+- counterfeit, stolen or unlawfully imported goods, or goods that copy another brand without permission;
+- expired, recalled, unsafe or unlawfully marketed products, and false medical claims or fake cures;
 - human organs, human remains, or products obtained through unlawful exploitation;
-- sexual content involving minors, any adult sexual content, sex toys or sexual enhancement products. Condoms, contraception and intimate hygiene products are allowed to adults with a NAFDAC number;
-- gambling, lotteries or betting without the right licence;
-- pyramid, Ponzi or get-rich-quick schemes;
-- cryptocurrency or digital-asset services, forex dealing, investment schemes, loans, deposit-taking, insurance, payment services or any other financial service, unless you hold the licence the law requires and we have approved it in writing;
-- buying, trading or reselling gift cards, unless you are an authorised reseller for the issuer and we have approved it in writing;
+- sexual content involving minors;
+- gambling, lotteries or betting without the right licence, and pyramid, Ponzi or get-rich-quick schemes;
 - fake documents, fake reviews, or services that help others cheat or commit fraud;
 - services involving identity theft, the sale of personal data, impersonation or unlawful surveillance;
 - human trafficking, exploitation, child abuse or any other unlawful service;
-- anything that spreads hate or encourages violence against any group of people;
+- anything that spreads hate or encourages violence against any group of people.
+
+**B. Allowed only with proof of approval.** You may sell these only if you upload the proof the app asks for and we have checked it:
+
+- packaged or branded food and drinks, cosmetics, supplements, medical devices, agrochemicals and other products that need NAFDAC registration or approval, with a valid NAFDAC number. Being small or home-based does not by itself exempt a product from NAFDAC rules. Products made under a NAFDAC micro or small scale scheme need that registration;
+- freshly cooked meals made to order for eating soon, where you confirm you follow food hygiene rules, including NAFDAC's Food Hygiene Regulations 2025 and your state's rules;
+- mobile phones, tablets and other SIM-enabled devices, with proof that the model has NCC type approval and that each device passes the NCC device check;
+- condoms, contraception and intimate hygiene products, to adults only, with a NAFDAC number;
+- live animals, with proof of lawful sourcing and any permit or veterinary certificate the law requires, kept and transported humanely;
+- hazardous chemicals or dangerous materials, with the approvals the law requires;
+- cryptocurrency or digital-asset services, forex dealing, investment schemes, loans, deposit-taking, insurance, payment services or any other financial service, with the licence the law requires and our written approval;
+- gift cards, only as an authorised reseller for the issuer and with our written approval;
+- any other goods or services that need a specific licence, permit or approval.
+
+**C. Not allowed on Venddly (our choice).** We do not allow these at present, even where the law may allow them in some cases:
+
+- vapes, e-cigarettes and nicotine pouches;
+- alcoholic drinks, until we have finished a review of age checks and liquor licensing;
+- medicines of any kind, including over-the-counter and prescription medicines, until we have finished a review of the Pharmacy Council of Nigeria's Electronic Pharmacy Regulations 2026;
+- SIM cards, phone numbers and SIM registration services;
+- sex toys, sexual enhancement products and adult sexual content. This does not cover the health products allowed in part B;
 - anything that breaks WhatsApp's business and commerce policies or our payment partner's rules.
 
 ## 2. You may not use Venddly to
@@ -59,7 +76,7 @@ Tell us about misuse at zenmisan@gmail.com. We may investigate, share informatio
 
 ## 6. Checks on regulated products
 
-When you add a product you choose its category. Some categories need proof, such as a NAFDAC number or a licence, before your AI can offer the product, and some need you to confirm a short statement. We may ask you at any time for licences, permits, product registrations (for example NAFDAC numbers) or other approvals for what you sell. If you cannot show them, we may remove the product, stop the AI offering it, or suspend your account until you can.
+When you add a product you choose its category. Some categories need proof, such as a NAFDAC number or a licence, before your AI can offer the product, and some need you to confirm a short statement. Our check of your proof is an administrative document check, not a regulatory approval, and we keep a record of it. We may ask you at any time for licences, permits, product registrations (for example NAFDAC numbers) or other approvals for what you sell. If you cannot show them, if a document looks false, expired or inconsistent, or if we receive a credible report that a product is unlawful, we may remove the product, stop the AI offering it, or suspend your account. Repeated or serious breaches can lead to closing the account.
 
 ## 7. Action we may take
 

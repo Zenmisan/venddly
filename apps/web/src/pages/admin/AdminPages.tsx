@@ -46,7 +46,7 @@ export function AdminLayout() {
 
 const FILTERS: Array<{ value: AdminProofFilter; label: string }> = [
   { value: 'PENDING', label: 'To review' },
-  { value: 'APPROVED', label: 'Approved' },
+  { value: 'APPROVED', label: 'Accepted' },
   { value: 'REJECTED', label: 'Rejected' },
   { value: 'EXPIRED', label: 'Expired' },
   { value: 'ALL', label: 'All' },
@@ -63,7 +63,7 @@ export function AdminProofsPage() {
       <div>
         <h1 className="type-title">Proof review</h1>
         <p className="type-body-sm text-fg-secondary">
-          Check that each document matches the product and is current. Approval is a basic document check, not a certification of the product.
+          Check each document with care: it should match the product and store, be current, and pass the issuing authority's checker where one exists (for example NAFDAC or the NCC device checker). Accepting is an administrative document check, not a regulatory approval. Never describe a product as approved or certified by Venddly.
         </p>
       </div>
       <FilterPills label="Filter proofs" options={FILTERS} value={status} onChange={setStatus} />
@@ -136,14 +136,14 @@ function ProofCard({ proof }: { proof: AdminProof }) {
       </a>
       {proof.status === 'PENDING' && (
         <div className="flex flex-col gap-2">
-          <Input label="Note to the merchant (needed to reject)" value={note} error={noteError} onChange={(e) => setNote(e.target.value)} />
+          <Input label="Note to the merchant (needed if you do not accept)" value={note} error={noteError} onChange={(e) => setNote(e.target.value)} />
           {review.isError && <Banner tone="danger" title="That did not save. Try again." />}
           <div className="flex flex-wrap gap-2">
             <Button loading={review.isPending && review.variables === 'APPROVED'} disabled={review.isPending} onClick={() => review.mutate('APPROVED')}>
-              Approve
+              Accept document
             </Button>
             <Button variant="danger" loading={review.isPending && review.variables === 'REJECTED'} disabled={review.isPending} onClick={reject}>
-              Reject
+              Do not accept
             </Button>
           </div>
         </div>

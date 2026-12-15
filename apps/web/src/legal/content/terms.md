@@ -1,6 +1,6 @@
 # Terms of Service
 
-These Terms are a contract between Venddly Technologies, a business based in Nigeria with its office at 2B Community Road, Akoka, Lagos ("Venddly", "we", "us"), and the business or person who opens a Venddly account ("you", the "Merchant"). By ticking the box when you sign up, or by using Venddly, you agree to these Terms and to the other documents they refer to.
+These Terms are a contract between Akin-David Ireyemi, trading as Venddly, of 2B Community Road, Akoka, Lagos, Nigeria ("Venddly", "we", "us"), and the business or person who opens a Venddly account ("you", the "Merchant"). By ticking the box when you sign up, or by using Venddly, you agree to these Terms and to the other documents they refer to.
 
 ## 1. What Venddly is
 
@@ -25,9 +25,10 @@ Venddly is software that helps you sell on WhatsApp. It links to your own WhatsA
 - You own your product details, photos, prices and messages. You give Venddly a limited licence to store and use them to run the service for you, including showing them to your customers through the AI.
 - You promise you have the right to sell what you list, that your descriptions are accurate, and that your goods and services are legal.
 - You are responsible for delivery, quality, refunds to customers and any consumer-law duties you owe your customers.
-- You alone are the seller of what you list. You are responsible for making sure it is legal, safe, correctly described, and properly registered or licensed. Venddly does not make, own, store, inspect or deliver your products.
+- You alone are the seller of what you list. You are responsible for making sure it is legal, safe, correctly described, and properly registered or licensed. Venddly does not make, own, take physical possession of, warehouse, physically inspect or deliver your products. We only hold the product information you give us in the app.
 - When you list a product in a category that needs proof or a statement, you confirm that the proof and the statement are true and current, and that you accept responsibility for the product.
-- **Our checks are not a guarantee.** When we review a NAFDAC number, licence or other proof, we do a basic check of the document you gave us. Approval does not mean that we certify the product, the document or your business, or that the product is safe or lawful. You stay fully responsible for it.
+- **Our checks are an administrative document check, not a regulatory approval.** When we review a NAFDAC number, licence or other proof, we check the document you gave us with reasonable care and, where the issuing authority offers a way to verify it, we may check it there. Accepting a document does not mean that we, or any regulator, certify the product, the document or your business, or that the product is safe or lawful. You stay fully responsible for it. We keep a record of what we checked and when.
+- We may remove a product, stop the AI offering it, or suspend your account if a document looks false, expired or inconsistent, if we receive a credible report that a product is unlawful, or if you break these rules again.
 
 ## 5. The AI and its limits
 
@@ -76,7 +77,7 @@ Please read this section carefully. It limits what we have to pay you if somethi
 
 ## 13. You protect us
 
-You will cover our reasonable losses if a customer, regulator or other third party makes a claim against us because of your goods or services, your content, or your breach of these Terms. This applies only to the extent the claim was caused by you, and not to the extent it was caused by our own fault.
+You will cover our reasonable losses if a customer, regulator or other third party makes a claim against us because of your goods or services, your content, or your breach of these Terms. This applies only to the extent the claim was caused by you. It does not cover loss caused by our own conduct, our own negligence or misleading statements, or our own duties under the law.
 
 ## 14. Disputes and governing law
 
@@ -92,4 +93,4 @@ These Terms and the documents they refer to are the whole agreement. If a part i
 
 ## 17. Contact
 
-Venddly Technologies, 2B Community Road, Akoka, Lagos, Nigeria. Email zenmisan@gmail.com. Phone +234 701 628 2012.
+Akin-David Ireyemi, trading as Venddly, 2B Community Road, Akoka, Lagos, Nigeria. Email zenmisan@gmail.com. Phone +234 701 628 2012.

@@ -46,11 +46,12 @@ export const PROOF_LABELS: Record<ProofType, string> = {
 };
 
 export const BLOCKED_COPY: Record<ProductBlockedReason, { label: string; body: string; tone: 'warning' | 'danger' }> = {
-  NEEDS_PROOF: { label: 'Needs proof', body: 'Upload the proof below. Your AI will not offer this product until it is approved.', tone: 'warning' },
-  PROOF_PENDING: { label: 'Proof in review', body: 'We are checking your proof. Your AI will offer this product once it is approved.', tone: 'warning' },
-  PROOF_REJECTED: { label: 'Proof rejected', body: 'Your proof was not accepted. Read the note and upload a new one.', tone: 'danger' },
+  NEEDS_PROOF: { label: 'Needs proof', body: 'Upload the proof below. Your AI will not offer this product until we have checked it.', tone: 'warning' },
+  PROOF_PENDING: { label: 'Document being checked', body: 'We are checking your document. Your AI will offer this product once we accept it.', tone: 'warning' },
+  PROOF_REJECTED: { label: 'Document not accepted', body: 'We could not accept your document. Read the note and upload a new one.', tone: 'danger' },
   PROOF_EXPIRED: { label: 'Proof expired', body: 'Your proof has expired. Upload a current one so your AI can offer this product again.', tone: 'danger' },
   NEEDS_DECLARATION: { label: 'Needs your confirmation', body: 'Tick the statement below so your AI can offer this product.', tone: 'warning' },
+  NEEDS_CATEGORY: { label: 'Choose a category', body: 'Choose a category for this product. Your AI stopped offering products without one when the grace period ended.', tone: 'warning' },
   BANNED: { label: 'Not allowed', body: 'This category is not allowed on Venddly. Your AI will not offer this product.', tone: 'danger' },
 };
 
@@ -112,8 +113,8 @@ export function latestProof(
 }
 
 export const PROOF_STATUS_COPY: Record<ProofDocumentDto['status'], { label: string; tone: 'success' | 'warning' | 'danger' }> = {
-  PENDING: { label: 'In review', tone: 'warning' },
-  APPROVED: { label: 'Approved', tone: 'success' },
+  PENDING: { label: 'Being checked', tone: 'warning' },
+  APPROVED: { label: 'Accepted', tone: 'success' },
   REJECTED: { label: 'Rejected', tone: 'danger' },
   EXPIRED: { label: 'Expired', tone: 'danger' },
 };

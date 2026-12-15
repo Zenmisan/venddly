@@ -97,7 +97,7 @@ describe('proofs', () => {
 test('catalog attention label', () => {
   expect(catalogAttention({ categoryId: 'clothing', blockedReason: null })).toBeNull();
   expect(catalogAttention({ categoryId: null })?.label).toBe('Choose a category');
-  expect(catalogAttention({ categoryId: 'alcohol', blockedReason: 'PROOF_PENDING' })).toEqual({ label: 'Proof in review', tone: 'warning' });
+  expect(catalogAttention({ categoryId: 'alcohol', blockedReason: 'PROOF_PENDING' })).toEqual({ label: 'Document being checked', tone: 'warning' });
 });
 
 test('statement to confirm when listing', () => {

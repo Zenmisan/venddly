@@ -24,7 +24,20 @@ A category can also carry **banned variants**: things inside an allowed category
 
 Proof is per product where the law registers products (NAFDAC numbers, NCC model approval), and per store where the law licenses the seller (pharmacy licence, estate agent licence). Store-level proof covers every product in that category.
 
-## 2. Findings that change our current Acceptable Use Policy
+## 1a. Lawyer's second review (2026-12-15), applied
+
+The lawyer confirmed or changed these rows. The AUP now groups categories as banned by law, allowed with proof, or not allowed by Venddly's choice.
+
+- Tobacco: banned by law online, National Tobacco Control Act 2015 s15(4). Confirmed.
+- Vapes and nicotine pouches: not clearly covered by the Act; banned as platform policy. Confirmed.
+- Alcohol: **banned at launch as platform policy** until an age-check and liquor-licence review (Lagos Liquor Licensing Law). An AI age question alone is not enough.
+- Medicines: **banned at launch as platform policy**. The PCN Electronic Pharmacy Regulations 2026 regulate e-pharmacy providers and aggregators, which may include Venddly itself.
+- Small producers: no general NAFDAC exemption. Micro-scale registration is still registration. Fresh meals for immediate eating fall under NAFDAC Food Hygiene Regulations 2025.
+- Phones: declaration plus IMEI is not enough. Needs proof of NCC type approval and device check.
+- Naira notes: banned by law, CBN Act 2007 s21(4). Uniforms and insignia: banned (Criminal Code ss109 to 111, Police Act 2020 s101). SIM cards: banned as platform policy.
+- Our document checks must use reasonable care, use the issuing authority's checkers where available, and be recorded.
+
+## 2. Findings that changed our first Acceptable Use Policy
 
 These need the founder's decision, then the lawyer's check, before the AUP is updated:
 

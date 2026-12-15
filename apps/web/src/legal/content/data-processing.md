@@ -25,7 +25,7 @@ Part of the Venddly Terms of Service.
 5. **Rights requests.** We help you answer requests from your customers and contacts to see, correct or delete their data. If a request comes to us, we pass it to you.
 6. **Assessments and regulators.** We give you the information you reasonably need for a data protection impact assessment, and we cooperate with the Nigeria Data Protection Commission.
 7. **Audits.** On reasonable notice, we give you the information you reasonably need to show that we meet these duties. If that is not enough, you may ask for an audit at your own cost, at a reasonable time and under a confidentiality promise.
-8. **Return and deletion.** When your account ends, you can ask us for a copy of your customers' data within 30 days. We delete your customers' and contacts' data 30 days after the account ends, unless the law requires us to keep it.
+8. **Return and deletion.** When your account ends, you can ask us for a copy of your customers' data within 30 days. We delete your customers' chats and details and your contacts' data 30 days after the account ends. Order and payment records are kept only as long as tax, accounting or payment law requires (up to 6 years) and used for nothing else. Deleted data can remain in encrypted backups until they are overwritten, as set out in the Privacy Policy.
 
 ## D. Your duties as controller
 

@@ -11,8 +11,8 @@ You can pay for Venddly in one of two ways: a monthly plan (Free, Starter, Pro; 
 - A plan gives you a monthly allowance of AI conversations and other limits. The app shows how much you have used as a percentage.
 - **Extra allowance.** If you pass your limit, we give you a small extra allowance so your AI does not stop mid-sale. What you use of it is taken from your next cycle's allowance. We only charge money for extra use if the price and how it is billed were shown to you and you agreed before you used it. If the extra allowance runs out and you have not paid or upgraded, the AI stops until you do.
 - **Renewal.** Plans renew each month. We charge you automatically only if you tick the box agreeing to be charged automatically. You can turn auto-renew off in the app at any time before the renewal date, in the same place you turned it on. We remind you at least 3 days before each charge.
-- **Changing plans.** You can upgrade at any time. A downgrade starts at your next renewal. Plan changes are not refunded for the current period.
-- **Cancelling.** You can cancel at any time. You keep access until the end of the period you paid for. Cancelled periods are not refunded. A plan cannot be converted into credits. Cancel it, keep access until it ends, and then buy credits if you want.
+- **Changing plans.** You can upgrade at any time. A downgrade starts at your next renewal. Plan changes are not refunded for the current period, except as set out in section 5.
+- **Cancelling.** You can cancel at any time. You keep access until the end of the period you paid for. A period you cancel yourself is not refunded, except as set out in section 5. A plan cannot be converted into credits. Cancel it, keep access until it ends, and then buy credits if you want.
 - **Free version and trial.** The Free version has the limits shown in the app. A free trial, if offered, ends on the date shown and then you move to Free unless you pay.
 
 ## 3. Credits (pay as you go)

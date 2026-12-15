@@ -7,7 +7,7 @@ Part of the Venddly Terms of Service.
 - When your customer pays through a Venddly payment link, the payment is handled by Paystack, an independent payment processor. Paystack's own terms apply to the payment itself.
 - Paystack splits each successful payment automatically. Your share goes to the bank account you gave us. Venddly's cut goes to Venddly.
 - Venddly does not hold your sales money, does not keep a balance for you and does not act as an escrow agent.
-- Paystack carries out the payment processing and settlement under its own licence and rules. Venddly sets up your store with Paystack and tells it how each payment is split. We cannot move, hold or release money that Paystack holds, except by asking Paystack to apply its own settlement and reserve settings.
+- Paystack carries out the payment processing and settlement under its own licence and rules. Venddly sets up your store with Paystack and tells it how each payment is split. We cannot move, hold or release money that Paystack holds. Paystack decides on its own settlement, reserve and payout arrangements.
 
 ## 2. Venddly's cut and fees
 
@@ -26,7 +26,7 @@ Part of the Venddly Terms of Service.
 
 - **Standard payout.** Your share reaches your bank account on Paystack's normal settlement schedule, usually the next business day. This is free.
 - Payout times depend on banks and payment partners. Delays caused by them are not our fault. Public holidays and bank downtime can add days.
-- Paystack may hold or delay a payout under its own rules. We may also ask Paystack to delay your settlement if we reasonably suspect fraud, if the law or a regulator requires it, if your account breaks these Terms, or while a dispute is open. We will tell you why where we can.
+- Paystack may hold or delay a payout under its own rules. If we reasonably suspect fraud, if the law or a regulator requires it, if your account breaks these Terms, or while a dispute is open, we may send Paystack a request to consider delaying your settlement. Paystack decides independently, under its own rules, whether to apply any delay or reserve. We will tell you about a request where we can.
 
 ## 5. Orders, delivery and your customers
 
@@ -46,7 +46,7 @@ You are responsible for delivering what the customer paid for, in the time and w
 - A chargeback happens when a customer asks their bank or card issuer to reverse a payment. Money is taken back from the payment, and Paystack or the bank may charge a dispute fee.
 - You are responsible for chargebacks on your sales. We will pass you the details so you can respond with proof (for example delivery proof and chat history). Respond within the time we give you.
 - If a chargeback succeeds, we may recover the amount and any fees under section 8.
-- High refund or chargeback rates are a risk to everyone. We may add a payout delay or reserve, restrict features or end your account if your rate is high.
+- High refund or chargeback rates are a risk to everyone. If your rate is high, we may ask Paystack to consider a payout delay or reserve, and we may restrict features or end your account.
 
 ## 8. How we recover money you owe
 
@@ -60,7 +60,7 @@ This section covers three kinds of amounts: (a) amounts Paystack takes back unde
 
 ## 9. Reserve for new or risky merchants
 
-Until you reach Stage 2, or if our risk checks flag your account, we may ask Paystack to pay your payouts on a slower schedule (for example weekly) instead of the next business day, until you have completed 5 orders without a refund or dispute and 14 days have passed since your first sale (Stage 1: New). This uses Paystack's own settlement schedule, so Venddly does not hold your funds. Payout timing always depends on what Paystack supports. We will tell you in the app which schedule applies to you.
+Until you reach Stage 2, or if our risk checks flag your account, we may ask Paystack to consider paying your payouts on a slower schedule (for example weekly) instead of the next business day, until you have completed 5 orders without a refund or dispute and 14 days have passed since your first sale (Stage 1: New). Paystack decides whether to apply it, using its own settlement schedule, so Venddly does not hold your funds. Payout timing always depends on what Paystack supports. We will tell you in the app which schedule applies to you.
 
 ## 9a. Limits for new stores
 

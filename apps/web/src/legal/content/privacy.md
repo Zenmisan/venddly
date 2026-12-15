@@ -4,7 +4,7 @@ Written for the Nigeria Data Protection Act 2023 (NDPA).
 
 ## 1. Who we are
 
-Venddly Technologies ("Venddly") runs Venddly. We are the data controller for merchant account details, billing and the security of the platform. For a merchant's customer chats, orders and WhatsApp contacts, the merchant is the controller and we are their processor (see the Data Processing Terms). Our founder is our data protection officer. Contact them at zenmisan@gmail.com.
+Venddly is run by Akin-David Ireyemi, trading as Venddly, 2B Community Road, Akoka, Lagos ("Venddly"). We are the data controller for merchant account details, billing and the security of the platform. For a merchant's customer chats, orders and WhatsApp contacts, the merchant is the controller and we are their processor (see the Data Processing Terms). Our founder is our data protection officer. Contact them at zenmisan@gmail.com.
 
 ## 2. What we collect
 
@@ -39,11 +39,13 @@ Some of our providers handle data outside Nigeria: in the United Kingdom (our ap
 
 ## 7. How long we keep it
 
-- Account and billing records: while your account is open and for 6 years after, as the law requires.
-- Chats and orders: while your account is open and for 12 months after, unless the merchant asks us to delete sooner or the law requires longer.
-- Personal and ignored chat content is not stored.
-- Contact names and numbers: while contact sync is on. When you turn it off or close your account, we delete them within 30 days.
-- Security logs: 12 months.
+- **Merchant account and billing records** (plans, credits, invoices, payouts): while your account is open and for 6 years after, as tax and accounting law requires.
+- **Customer chats and customer details:** while the merchant's account is open. We delete them 30 days after the account ends, or sooner if the merchant asks.
+- **Order and payment records:** while the merchant's account is open, then kept for 6 years after only as far as tax, accounting or payment law requires, and used for nothing else.
+- **Personal and ignored chat content:** not stored.
+- **Contact names and numbers:** while contact sync is on. When contact sync is turned off or the account closes, we delete them within 30 days.
+- **Security logs:** 12 months.
+- **Backups:** deleted data can remain in encrypted backups for up to [BACKUP RETENTION PERIOD] until the backups are overwritten. We do not restore or use it except to recover from a system failure.
 
 ## 8. Your rights
 
