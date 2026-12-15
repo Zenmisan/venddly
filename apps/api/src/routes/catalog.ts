@@ -6,18 +6,21 @@ import { embedProductQueue } from '@venddly/workers';
 import {
   adjustStockSchema,
   aiRuleSchema,
+  CATEGORY_GRACE_PERIOD_ENDS_AT,
   createProductSchema,
   createProofDocumentSchema,
   deliveryZoneSchema,
   evaluateProductSellability,
   getCategoryRule,
+  getProofTypeLabel,
   reviewProofDocumentSchema,
   type ProofDocumentDto,
   type ProofStatus,
   type ProofType,
 } from '@venddly/shared';
 import { createR2PresignedPutUrl, validateUploadRequest } from '../lib/r2';
-import { requireAuth, requireStoreRole } from '../middleware/auth';
+import { requireStoreRole } from '../middleware/auth';
+import { logAdminAction, requireAdmin } from './admin';
 
 const ALLOWED_PROOF_MIME_TYPES = new Map<string, string>([
   ['image/jpeg', 'jpg'],
@@ -66,6 +69,7 @@ function withSellability<
   proofs: ReadonlyArray<{ productId: string | null; type: string; status: string; expiresAt: Date | null }>,
   now = new Date(),
 ) {
+  const graceEndsAt = process.env['CATEGORY_GRACE_ENDS_AT'] || CATEGORY_GRACE_PERIOD_ENDS_AT;
   const { sellable, blockedReason } = evaluateProductSellability(
     {
       productId: product.id,
@@ -74,6 +78,7 @@ function withSellability<
       proofs,
     },
     now,
+    graceEndsAt,
   );
   return {
     ...product,
@@ -82,36 +87,6 @@ function withSellability<
     sellable,
     blockedReason,
   };
-}
-
-async function requireAdmin(
-  request: Parameters<typeof requireAuth>[0],
-  reply: Parameters<typeof requireAuth>[1],
-): Promise<{ reviewerId: string } | null> {
-  const adminKey = process.env['ADMIN_API_KEY']?.trim();
-  const headerKey = request.headers['x-admin-key'];
-  if (adminKey && typeof headerKey === 'string' && headerKey === adminKey) {
-    return { reviewerId: 'admin-api-key' };
-  }
-
-  const user = await requireAuth(request, reply);
-  if (!user) return null;
-
-  const allowedEmails = (process.env['ADMIN_EMAILS'] || 'zenmisan@gmail.com')
-    .split(',')
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  const allowedIds = (process.env['ADMIN_USER_IDS'] || '')
-    .split(',')
-    .map((id) => id.trim())
-    .filter(Boolean);
-
-  if (allowedEmails.includes(user.email.toLowerCase()) || allowedIds.includes(user.id)) {
-    return { reviewerId: user.id };
-  }
-
-  reply.status(403).send({ error: { code: 'FORBIDDEN', message: 'Admin access required.' } });
-  return null;
 }
 
 export async function registerCatalogRoutes(app: FastifyInstance) {
@@ -199,6 +174,11 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
           error: { code: 'BANNED_CATEGORY', message: 'This product category is not allowed on Venddly.' },
         });
       }
+      if (rule.legalStatus === 'PENDING_LEGAL') {
+        return reply.status(400).send({
+          error: { code: 'CATEGORY_NOT_OPEN', message: 'This category is not open for listing yet.' },
+        });
+      }
     }
 
     const product = await prisma.product.create({
@@ -243,6 +223,11 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
         if (!rule || rule.level === 'BANNED') {
           return reply.status(400).send({
             error: { code: 'BANNED_CATEGORY', message: 'This product category is not allowed on Venddly.' },
+          });
+        }
+        if (rule.legalStatus === 'PENDING_LEGAL') {
+          return reply.status(400).send({
+            error: { code: 'CATEGORY_NOT_OPEN', message: 'This category is not open for listing yet.' },
           });
         }
       }
@@ -539,7 +524,7 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
         fileUrl: parsed.data.fileUrl,
         issuedAt: parsed.data.issuedAt ? new Date(parsed.data.issuedAt) : null,
         expiresAt: parsed.data.expiresAt ? new Date(parsed.data.expiresAt) : null,
-        status: 'PENDING',
+        status: 'AWAITING_REVIEW',
       },
     });
     return reply.status(201).send({ proof: serializeProof(proof) });
@@ -555,9 +540,9 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
         where: { id: request.params.proofId, storeId: request.params.storeId },
       });
       if (!existing) return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Proof document not found.' } });
-      if (existing.status !== 'PENDING') {
+      if (existing.status !== 'AWAITING_REVIEW' && existing.status !== 'PENDING') {
         return reply.status(409).send({
-          error: { code: 'PROOF_NOT_PENDING', message: 'Only pending proof documents can be deleted.' },
+          error: { code: 'PROOF_NOT_PENDING', message: 'Only unreviewed proof documents can be deleted.' },
         });
       }
 
@@ -571,7 +556,7 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
     const admin = await requireAdmin(request, reply);
     if (!admin) return;
 
-    const status = request.query.status || 'PENDING';
+    const status = request.query.status || 'AWAITING_REVIEW';
     const items = await prisma.proofDocument.findMany({
       where: status === 'ALL' ? {} : { status },
       include: {
@@ -608,22 +593,36 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
       data: {
         status: parsed.data.status,
         reviewerNote: parsed.data.reviewerNote ?? null,
-        reviewedBy: admin.reviewerId,
+        ...(parsed.data.expiresAt !== undefined
+          ? { expiresAt: parsed.data.expiresAt ? new Date(parsed.data.expiresAt) : null }
+          : {}),
+        reviewedBy: admin.actorId,
         reviewedAt: new Date(),
       },
     });
 
+    const proofLabel = getProofTypeLabel(updated.type);
+    const isVerified = parsed.data.status === 'VERIFIED_FOR_LISTING';
     await prisma.notification.create({
       data: {
         storeId: updated.storeId,
         type: 'PROOF_REVIEWED',
-        title: parsed.data.status === 'APPROVED' ? 'Proof document approved' : 'Proof document needs attention',
-        body:
-          parsed.data.status === 'APPROVED'
-            ? `Your ${updated.type} proof has been approved. Covered products can now be sold by the AI.`
-            : `Your ${updated.type} proof was rejected.${parsed.data.reviewerNote ? ` Reason: ${parsed.data.reviewerNote}` : ''}`,
+        title: isVerified ? 'Your document was verified for listing' : 'We could not verify your document',
+        body: isVerified
+          ? `Your ${proofLabel} was verified for listing. Covered products can now be offered by the AI.`
+          : `We could not verify your ${proofLabel}.${parsed.data.reviewerNote ? ` Reason: ${parsed.data.reviewerNote}` : ''}`,
         dataJson: { proofId: updated.id, productId: updated.productId, status: updated.status },
       },
+    });
+
+    await logAdminAction({
+      actor: admin,
+      action: isVerified ? 'PROOF_VERIFIED_FOR_LISTING' : 'PROOF_REJECTED',
+      targetType: 'PROOF_DOCUMENT',
+      targetId: updated.id,
+      storeId: updated.storeId,
+      reason: parsed.data.reviewerNote ?? null,
+      details: { type: updated.type, expiresAt: updated.expiresAt },
     });
 
     return { proof: serializeProof(updated) };

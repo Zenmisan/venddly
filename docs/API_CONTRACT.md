@@ -92,14 +92,14 @@
 |---|---|---|---|
 | `GET /api/v1/stores/:storeId/products` | Any member | `?q=&category=&categoryId=&includeHidden=true&cursor=&limit=` | `Paginated<ProductWithVariants> & { aiIndexedCount: number, productCount: number }` *(each product includes `categoryId`, `categoryFields`, `declarationAcceptedAt`, `sellable`, `blockedReason`)* |
 | `GET /api/v1/stores/:storeId/products/:productId` | Any member | None | `{ product: ProductWithVariants }` |
-| `POST /api/v1/stores/:storeId/products` | `OWNER`, `INVENTORY_MANAGER` | `createProductSchema` *(includes `isActive`, `categoryId`, `categoryFields`, `acceptDeclaration`; rejects `BANNED` with `400 BANNED_CATEGORY`)* | `{ product }` |
+| `POST /api/v1/stores/:storeId/products` | `OWNER`, `INVENTORY_MANAGER` | `createProductSchema` *(includes `isActive`, `categoryId`, `categoryFields`, `acceptDeclaration`; rejects `BANNED` with `400 BANNED_CATEGORY` and `PENDING_LEGAL` with `400 CATEGORY_NOT_OPEN`)* | `{ product }` |
 | `PATCH /api/v1/stores/:storeId/products/:productId` | `OWNER`, `INVENTORY_MANAGER` | `createProductSchema.partial()` *(supports `isActive`, `variants`, `categoryId`, `categoryFields`, `acceptDeclaration`)* | `{ product }` |
 | `POST /api/v1/stores/:storeId/proofs/upload-url` | `OWNER`, `INVENTORY_MANAGER` | `{ contentType: string, sizeBytes: number }` *(JPEG/PNG/WebP/PDF, max 10 MB)* | `{ uploadUrl: string, publicUrl: string }` |
 | `GET /api/v1/stores/:storeId/proofs` | Any member | `?productId=&status=` | `{ items: ProofDocumentDto[] }` |
 | `POST /api/v1/stores/:storeId/proofs` | `OWNER`, `INVENTORY_MANAGER` | `createProofDocumentSchema` | `{ proof: ProofDocumentDto }` |
 | `DELETE /api/v1/stores/:storeId/proofs/:proofId` | `OWNER`, `INVENTORY_MANAGER` | None | `{ ok: true }` *(`409 PROOF_NOT_PENDING` if already reviewed)* |
-| `GET /api/v1/admin/proofs` | Admin | `?status=PENDING\|APPROVED\|REJECTED\|EXPIRED\|ALL` | `{ items: Array<ProofDocumentDto & { storeName, productName, productCategoryId }> }` |
-| `PATCH /api/v1/admin/proofs/:proofId` | Admin | `{ status: "APPROVED" \| "REJECTED", reviewerNote?: string \| null }` | `{ proof: ProofDocumentDto }` |
+| `GET /api/v1/admin/proofs` | Admin | `?status=AWAITING_REVIEW\|VERIFIED_FOR_LISTING\|REJECTED\|EXPIRED\|ALL` | `{ items: Array<ProofDocumentDto & { storeName, productName, productCategoryId }> }` |
+| `PATCH /api/v1/admin/proofs/:proofId` | Admin | `{ status: "VERIFIED_FOR_LISTING" \| "REJECTED", reviewerNote?: string \| null, expiresAt?: string \| null }` | `{ proof: ProofDocumentDto }` |
 | `DELETE /api/v1/stores/:storeId/products/:productId` | `OWNER`, `INVENTORY_MANAGER` | None | `{ ok: true }` *(sets `deletedAt`, separate from hiding via `isActive: false`)* |
 | `POST /api/v1/stores/:storeId/products/:productId/stock` | `OWNER`, `INVENTORY_MANAGER` | `adjustStockSchema` | `{ stock: number, reservedStock: number, isLowStock: boolean }` |
 | `POST /api/v1/stores/:storeId/products/upload-url` | `OWNER`, `INVENTORY_MANAGER` | `{ contentType: string, sizeBytes: number }` | `{ uploadUrl: string, publicUrl: string }` (Cloudflare R2 presigned PUT) |
@@ -195,3 +195,31 @@ Authenticated via session cookie/token. Server pushes JSON envelopes `{ event, s
 - `whatsapp.status`: `{ status, qrCode?, pairingCode?, contactSyncDone }`
 - `billing.alert`: `{ type: "HEADROOM" | "AI_OFF" | "CREDIT_EXPIRY" | "RENEWAL", message }`
 - `notification.new`: `{ notification }`
+
+---
+
+## 11. Staff Admin Endpoints (`/api/v1/admin/*`, guarded by `ADMIN_EMAILS` / `ADMIN_USER_IDS` / `X-Admin-Key`)
+
+Every admin write records an entry in `AdminAuditLog` (actor, action, target, storeId, reason, timestamp).
+
+| Method & Path | Query / Body | Response |
+|---|---|---|
+| `GET /api/v1/admin/stores` | `?q=&suspended=true\|false` | `{ items }` *(ownerEmail, riskStage, isLive, isSuspended, planTier, productCount, openDisputesCount, outstandingDebtKobo, adminNotes)* |
+| `GET /api/v1/admin/stores/:storeId` | None | `{ store, reports, auditLogs }` |
+| `PATCH /api/v1/admin/stores/:storeId` | `{ isSuspended?, suspendedReason?, aiPausedManually?, riskStage?, adminNotes?, reason? }` | `{ store }` |
+| `GET /api/v1/admin/products` | `?q=&storeId=&categoryId=&takenDown=true\|false` | `{ items }` |
+| `POST /api/v1/admin/products/:productId/takedown` | `{ reason: string }` | `{ ok: true, product }` *(notifies store)* |
+| `POST /api/v1/admin/products/:productId/restore` | `{ reason?: string }` | `{ ok: true, product }` |
+| `GET /api/v1/admin/reports` | `?status=&kind=` | `{ items }` |
+| `POST /api/v1/admin/reports` | `{ storeId?, productId?, orderId?, kind: "BUYER_COMPLAINT" \| "MISUSE_REPORT", reporterContact, summary }` | `{ report }` |
+| `PATCH /api/v1/admin/reports/:reportId` | `{ status?, forwardToStore?, resolutionNote? }` | `{ report }` *(notifies store when forwarded)* |
+| `GET /api/v1/admin/disputes` | None | `{ disputes, recoveryNotices }` |
+| `POST /api/v1/admin/orders/:orderId/direct-refund` | `{ reason: string, amountKobo?: number }` | `{ refund, notice }` *(creates 14-day itemised recovery notice)* |
+| `POST /api/v1/admin/recovery-notices` | `{ storeId, orderId?, amountKobo, reason, items? }` | `{ notice }` *(14-day dispute deadline)* |
+| `PATCH /api/v1/admin/recovery-notices/:noticeId` | `{ status?, merchantResponse?, reason? }` | `{ notice }` *(waiving reduces `outstandingDebtKobo`)* |
+| `POST /api/v1/admin/stores/:storeId/credits/grant` | `{ credits: number, expiryDays?, reason: string }` | `{ entry }` |
+| `PATCH /api/v1/admin/stores/:storeId/subscription` | `{ tier?, status?, currentPeriodEnd?, reason: string }` | `{ subscription }` |
+| `GET /api/v1/admin/data-protection` | `?kind=&status=` | `{ items }` |
+| `POST /api/v1/admin/data-protection` | `{ storeId?, kind: "RIGHTS_REQUEST" \| "BREACH_LOG", requesterEmail?, summary, dueAt? }` | `{ item }` *(defaults `dueAt` to +30 days for rights requests)* |
+| `PATCH /api/v1/admin/data-protection/:caseId` | `{ status?, resolutionNote? }` | `{ item }` |
+| `GET /api/v1/admin/audit-log` | `?storeId=&action=&limit=` | `{ items }` |

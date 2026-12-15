@@ -12,6 +12,7 @@ import { registerCatalogRoutes } from './routes/catalog';
 import { registerCommerceRoutes } from './routes/commerce';
 import { registerMoneyAndPublicRoutes } from './routes/moneyAndPublic';
 import { registerWebSocketRoutes } from './routes/ws';
+import { registerAdminRoutes } from './routes/admin';
 
 export async function createServer() {
   const app = Fastify({
@@ -121,6 +122,7 @@ export async function createServer() {
   await registerCommerceRoutes(app);
   await registerMoneyAndPublicRoutes(app);
   await registerWebSocketRoutes(app);
+  await registerAdminRoutes(app);
 
   return app;
 }

@@ -138,6 +138,7 @@ model Store {
   notificationPrefsJson    Json?
   aiGuardrailsJson         Json?
   portfolioUrls            String[]            @default([])
+  state                    String?             // Nigerian state where store operates (e.g. "Lagos") for in-state delivery rules
   timezone                 String              @default("Africa/Lagos")
   isLive                   Boolean             @default(false)
   aiPausedManually         Boolean             @default(false)
@@ -160,6 +161,9 @@ model Store {
   firstSaleAt              DateTime?           @db.Timestamptz
   outstandingDebtKobo      Int                 @default(0)
   platformCutBps           Int                 @default(500) // 5.00% platform cut (includes Paystack fee)
+  isSuspended              Boolean             @default(false)
+  suspendedReason          String?
+  adminNotes               String?
 
   createdAt                DateTime            @default(now()) @db.Timestamptz
   updatedAt                DateTime            @updatedAt @db.Timestamptz
@@ -298,6 +302,8 @@ model Product {
   isMadeToOrder         Boolean                      @default(false)
   isActive              Boolean                      @default(true)
   deletedAt             DateTime?                    @db.Timestamptz
+  takenDownAt           DateTime?                    @db.Timestamptz
+  takenDownReason       String?
   imageUrls             String[]                     @default([])
   cancellationPolicy    Json?
   embedding             Unsupported("vector(512)")?
@@ -325,7 +331,7 @@ model ProofDocument {
   fileUrl      String
   issuedAt     DateTime? @db.Timestamptz
   expiresAt    DateTime? @db.Timestamptz
-  status       String    @default("PENDING") // PENDING | APPROVED | REJECTED | EXPIRED
+  status       String    @default("AWAITING_REVIEW") // AWAITING_REVIEW | VERIFIED_FOR_LISTING | REJECTED | EXPIRED
   reviewerNote String?
   reviewedBy   String?
   reviewedAt   DateTime? @db.Timestamptz
@@ -336,6 +342,79 @@ model ProofDocument {
   @@index([productId])
   @@index([status, expiresAt])
   @@map("proof_documents")
+}
+
+// ============================================================================
+// Admin Operations: Audit Log, Compliance Reports, Recovery Notices, Data Protection (#42)
+// ============================================================================
+
+model AdminAuditLog {
+  id          String   @id @default(uuid(7))
+  actorId     String
+  actorEmail  String
+  action      String
+  targetType  String
+  targetId    String
+  storeId     String?
+  reason      String?
+  detailsJson Json?
+  createdAt   DateTime @default(now()) @db.Timestamptz
+
+  @@index([createdAt])
+  @@index([storeId, createdAt])
+  @@map("admin_audit_logs")
+}
+
+model ComplianceReport {
+  id              String    @id @default(uuid(7))
+  storeId         String?
+  productId       String?
+  orderId         String?
+  kind            String    // BUYER_COMPLAINT | MISUSE_REPORT
+  reporterContact String
+  summary         String
+  status          String    @default("OPEN") // OPEN | FORWARDED | RESOLVED | DISMISSED
+  forwardedAt     DateTime? @db.Timestamptz
+  resolutionNote  String?
+  createdAt       DateTime  @default(now()) @db.Timestamptz
+  updatedAt       DateTime  @updatedAt @db.Timestamptz
+
+  @@index([status, createdAt])
+  @@index([storeId])
+  @@map("compliance_reports")
+}
+
+model RecoveryNotice {
+  id                String   @id @default(uuid(7))
+  storeId           String
+  orderId           String?
+  amountKobo        Int
+  reason            String
+  itemsJson         Json?
+  status            String   @default("SENT") // SENT | DISPUTED | SETTLED | WAIVED
+  disputeDeadlineAt DateTime @db.Timestamptz
+  merchantResponse  String?
+  createdAt         DateTime @default(now()) @db.Timestamptz
+  updatedAt         DateTime @updatedAt @db.Timestamptz
+
+  @@index([storeId, status])
+  @@map("recovery_notices")
+}
+
+model DataProtectionCase {
+  id             String    @id @default(uuid(7))
+  storeId        String?
+  kind           String    // RIGHTS_REQUEST | BREACH_LOG
+  requesterEmail String?
+  summary        String
+  status         String    @default("OPEN") // OPEN | IN_PROGRESS | COMPLETED
+  dueAt          DateTime? @db.Timestamptz
+  resolutionNote String?
+  createdAt      DateTime  @default(now()) @db.Timestamptz
+  updatedAt      DateTime  @updatedAt @db.Timestamptz
+
+  @@index([kind, status])
+  @@map("data_protection_cases")
 }
 
 model ProductVariant {

@@ -1,5 +1,6 @@
 import { prisma } from '@venddly/db';
 import {
+  CATEGORY_GRACE_PERIOD_ENDS_AT,
   evaluateProductSellability,
   evaluateStoreStageCaps,
   formatNairaFromKobo,
@@ -71,6 +72,10 @@ const COMMERCE_TOOLS: LLMToolDefinition[] = [
       type: 'object',
       properties: {
         deliveryAddress: { type: 'string' },
+        deliveryState: {
+          type: 'string',
+          description: 'Nigerian state for delivery (e.g. Lagos, Ogun, FCT). Required for in-state-only items such as livestock.',
+        },
         deliveryZoneId: { type: 'string' },
         cancellationPolicyAgreed: { type: 'boolean', default: false },
         ageConfirmed: {
@@ -116,7 +121,7 @@ export class VenddlySalesAgent {
       `Currency: Always format prices in Naira (₦). Never invent prices, stock counts, or delivery fees — ALWAYS call tools first.`,
       `Payments: Customer payments go to ${store.name} via Paystack. Items are soft-reserved for 30 minutes.`,
       `Cancellation policy: If a product has a cancellation policy or deposit, show it clearly and get explicit buyer agreement before calling createCheckoutOrder.`,
-      `Regulated goods & safety: Never offer or take orders for banned categories (tobacco, vapes, firearms/weapons, illegal/controlled/prescription medicines, protected wildlife, SIM cards, currency trading, adult sexual products). Strictly enforce any bannedVariants listed on a product (for example, never sell alcohol sachets or bottles under 200 ml). Never repeat or make cure, treatment, or medical claims for herbal medicines, supplements, or cosmetics. If a product has ageMin 18, ask the buyer to confirm they are 18 or older BEFORE calling createCheckoutOrder, and pass ageConfirmed: true only after they confirm.`,
+      `Regulated goods & safety: Never offer or take orders for banned categories (tobacco, vapes, firearms/weapons, illegal/controlled/prescription medicines, protected wildlife, SIM cards, currency trading, adult sexual products). Strictly enforce any bannedVariants listed on a product (for example, never sell alcohol sachets or bottles under 200 ml). Never repeat or make cure, treatment, or medical claims for herbal medicines, supplements, or cosmetics. If a product has ageMin 18, ask the buyer to confirm they are 18 or older BEFORE calling createCheckoutOrder, and pass ageConfirmed: true only after they confirm. If a product has inStateOnly true (such as livestock), ask which Nigerian state the buyer wants delivery to and pass deliveryState; livestock can only be delivered within ${store.state || "the seller's own state"} because interstate movement requires a consignment veterinary movement permit.`,
       `Privacy: If a buyer asks how their chat or order data is handled, share ${(process.env['WEB_APP_URL'] || 'https://venddly.web.app').replace(/\/$/, '')}/legal/buyer-privacy.`,
       `Escalation: If the buyer asks for a human, refund, dispute, or is frustrated, call handoff immediately.`,
       input.rollingSummary ? `Conversation summary: ${input.rollingSummary}` : '',
@@ -207,6 +212,7 @@ export class VenddlySalesAgent {
     store: {
       id: string;
       name: string;
+      state: string | null;
       portfolioUrls: string[];
       paystackSubaccountCode: string | null;
       payoutVerified: boolean;
@@ -285,6 +291,7 @@ export class VenddlySalesAgent {
           select: { productId: true, type: true, status: true, expiresAt: true },
         });
         const now = new Date();
+        const graceEndsAt = process.env['CATEGORY_GRACE_ENDS_AT'] || CATEGORY_GRACE_PERIOD_ENDS_AT;
         const sellableProducts = products.filter(
           (p) =>
             evaluateProductSellability(
@@ -295,6 +302,7 @@ export class VenddlySalesAgent {
                 proofs: storeProofs,
               },
               now,
+              graceEndsAt,
             ).sellable,
         );
 
@@ -309,6 +317,7 @@ export class VenddlySalesAgent {
             imageUrls: p.imageUrls,
             cancellationPolicy: p.cancellationPolicy,
             ...(rule?.ageMin ? { ageMin: rule.ageMin } : {}),
+            ...(rule?.inStateOnly ? { inStateOnly: true, allowedDeliveryState: store.state } : {}),
             ...(rule?.bannedVariants?.length ? { bannedVariants: rule.bannedVariants } : {}),
             variants: p.variants.map((v) => ({
               id: v.id,
@@ -360,12 +369,17 @@ export class VenddlySalesAgent {
           where: { storeId: ctx.storeId, OR: [{ productId: null }, { productId: product.id }] },
           select: { productId: true, type: true, status: true, expiresAt: true },
         });
-        const check = evaluateProductSellability({
-          productId: product.id,
-          categoryId: product.categoryId,
-          declarationAcceptedAt: product.declarationAcceptedAt,
-          proofs,
-        });
+        const graceEndsAt = process.env['CATEGORY_GRACE_ENDS_AT'] || CATEGORY_GRACE_PERIOD_ENDS_AT;
+        const check = evaluateProductSellability(
+          {
+            productId: product.id,
+            categoryId: product.categoryId,
+            declarationAcceptedAt: product.declarationAcceptedAt,
+            proofs,
+          },
+          new Date(),
+          graceEndsAt,
+        );
         if (!check.sellable) {
           return { error: 'This product is not currently eligible for sale.' };
         }
@@ -397,7 +411,9 @@ export class VenddlySalesAgent {
           select: { productId: true, type: true, status: true, expiresAt: true },
         });
         const now = new Date();
+        const graceEndsAt = process.env['CATEGORY_GRACE_ENDS_AT'] || CATEGORY_GRACE_PERIOD_ENDS_AT;
         let requiresAge18 = false;
+        let requiresInState = false;
         for (const item of cart.items) {
           const check = evaluateProductSellability(
             {
@@ -407,12 +423,39 @@ export class VenddlySalesAgent {
               proofs,
             },
             now,
+            graceEndsAt,
           );
           if (!check.sellable) {
             return { error: `${item.product.name} is not currently eligible for sale.` };
           }
-          if (getCategoryRule(item.product.categoryId)?.ageMin === 18) {
+          const itemRule = getCategoryRule(item.product.categoryId);
+          if (itemRule?.ageMin === 18) {
             requiresAge18 = true;
+          }
+          if (itemRule?.inStateOnly) {
+            requiresInState = true;
+          }
+        }
+        if (requiresInState) {
+          const storeState = store.state?.trim().toLowerCase();
+          const deliveryState = String(args['deliveryState'] || '').trim().toLowerCase();
+          if (!storeState) {
+            return {
+              error:
+                'Livestock delivery requires the store to set its operating state first. Please hand off to the store owner.',
+            };
+          }
+          if (!deliveryState) {
+            return {
+              needsDeliveryState: true,
+              error: `Live livestock and poultry can only be delivered within ${store.state}. Ask the buyer which state they want delivery to before creating the order.`,
+            };
+          }
+          if (deliveryState !== storeState) {
+            return {
+              inStateOnlyBlocked: true,
+              error: `Live livestock and poultry can only be delivered within ${store.state} right now, because interstate movement requires a consignment veterinary movement permit.`,
+            };
           }
         }
         if (requiresAge18 && args['ageConfirmed'] !== true) {

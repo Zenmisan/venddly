@@ -26,6 +26,7 @@ export const storeProfileSchema = z.object({
   description: z.string().max(1000).optional(),
   aiName: z.string().min(1).max(60).optional(),
   aiTone: z.string().min(2).max(60).default('Friendly'),
+  state: z.string().min(2).max(60).optional(),
   timezone: z.string().default('Africa/Lagos'),
   portfolioUrls: z.array(z.string().url()).max(10).default([]),
 });
@@ -91,8 +92,9 @@ export const createProofDocumentSchema = z.object({
 });
 
 export const reviewProofDocumentSchema = z.object({
-  status: z.enum(['APPROVED', 'REJECTED']),
+  status: z.enum(['VERIFIED_FOR_LISTING', 'REJECTED']),
   reviewerNote: z.string().max(500).nullable().optional(),
+  expiresAt: z.string().datetime().nullable().optional(),
 });
 
 export const adjustStockSchema = z.object({

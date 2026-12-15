@@ -1,5 +1,6 @@
 import { Worker } from 'bullmq';
 import { expireTrialIfNeeded, prisma } from '@venddly/db';
+import { CATEGORY_GRACE_PERIOD_ENDS_AT, getProofTypeLabel } from '@venddly/shared';
 import { generateDailyBriefing, indexProductEmbedding } from '@venddly/ai-engine';
 import {
   EMBED_PRODUCT_QUEUE,
@@ -291,7 +292,7 @@ export function startMaintenanceSweeps() {
         const cutoff = new Date(now.getTime() + w.days * 24 * 60 * 60 * 1000);
         const minWin = w.days === 14 ? new Date(now.getTime() + 24 * 60 * 60 * 1000) : now;
         const expiringProofs = await prisma.proofDocument.findMany({
-          where: { status: 'APPROVED', expiresAt: { gt: minWin, lte: cutoff } },
+          where: { status: 'VERIFIED_FOR_LISTING', expiresAt: { gt: minWin, lte: cutoff } },
           take: 50,
         });
         for (const p of expiringProofs) {
@@ -299,20 +300,21 @@ export function startMaintenanceSweeps() {
           const claimed = await redis.set(dedupeKey, '1', 'EX', 15 * 24 * 60 * 60, 'NX');
           if (!claimed) continue;
 
+          const proofLabel = getProofTypeLabel(p.type);
           await prisma.notification.create({
             data: {
               storeId: p.storeId,
               type: 'PROOF_EXPIRING',
-              title: `Proof document expires in ${w.label}`,
-              body: `Your ${p.type} proof expires on ${p.expiresAt?.toDateString() ?? 'soon'}. Upload a renewed copy so the AI can keep selling covered products.`,
+              title: `${proofLabel} expires in ${w.label}`,
+              body: `Your ${proofLabel} expires on ${p.expiresAt?.toDateString() ?? 'soon'}. Upload a renewed copy so the AI can keep selling covered products.`,
               dataJson: { proofId: p.id, productId: p.productId, daysLeft: w.days },
             },
           });
           await sendStoreAlertEmail({
             storeId: p.storeId,
-            subject: `Action needed: your ${p.type} proof expires in ${w.label}`,
-            headline: `Proof document expires in ${w.label}`,
-            body: `Your ${p.type} proof expires on ${p.expiresAt?.toDateString() ?? 'soon'}. Upload a renewed document in Catalog so covered products stay sellable.`,
+            subject: `Action needed: your ${proofLabel} expires in ${w.label}`,
+            headline: `${proofLabel} expires in ${w.label}`,
+            body: `Your ${proofLabel} expires on ${p.expiresAt?.toDateString() ?? 'soon'}. Upload a renewed document in Catalog so covered products stay sellable.`,
             ctaLabel: 'Open Catalog',
             ctaPath: '/app/catalog',
           });
@@ -320,33 +322,63 @@ export function startMaintenanceSweeps() {
       }
 
       const expiredProofs = await prisma.proofDocument.findMany({
-        where: { status: 'APPROVED', expiresAt: { lte: now } },
+        where: { status: 'VERIFIED_FOR_LISTING', expiresAt: { lte: now } },
         take: 100,
       });
       for (const p of expiredProofs) {
         const res = await prisma.proofDocument.updateMany({
-          where: { id: p.id, status: 'APPROVED', expiresAt: { lte: now } },
+          where: { id: p.id, status: 'VERIFIED_FOR_LISTING', expiresAt: { lte: now } },
           data: { status: 'EXPIRED' },
         });
         if (res.count === 0) continue;
 
+        const proofLabel = getProofTypeLabel(p.type);
         await prisma.notification.create({
           data: {
             storeId: p.storeId,
             type: 'PROOF_EXPIRED',
-            title: 'Proof document expired',
-            body: `Your ${p.type} proof has expired. Covered products are paused from AI sales until you upload a valid renewal.`,
+            title: `${proofLabel} expired`,
+            body: `Your ${proofLabel} has expired. Covered products are paused from AI sales until you upload a valid renewal.`,
             dataJson: { proofId: p.id, productId: p.productId },
           },
         });
         await sendStoreAlertEmail({
           storeId: p.storeId,
-          subject: `Your ${p.type} proof has expired`,
-          headline: 'Proof document expired',
-          body: `Your ${p.type} proof expired and covered products have been paused from AI sales. Upload a renewed document in Catalog to resume.`,
+          subject: `Your ${proofLabel} has expired`,
+          headline: `${proofLabel} expired`,
+          body: `Your ${proofLabel} expired and covered products have been paused from AI sales. Upload a renewed document in Catalog to resume.`,
           ctaLabel: 'Open Catalog',
           ctaPath: '/app/catalog',
         });
+      }
+
+      // 7. Uncategorised product grace-period reminders (day 0, day 14, day 25 -> 30d/16d/5d left) (#41)
+      const graceEndsAt = new Date(process.env['CATEGORY_GRACE_ENDS_AT'] || CATEGORY_GRACE_PERIOD_ENDS_AT);
+      if (graceEndsAt.getTime() > now.getTime()) {
+        const daysRemaining = Math.ceil((graceEndsAt.getTime() - now.getTime()) / (24 * 60 * 60 * 1000));
+        const milestone = daysRemaining <= 5 ? 'day25' : daysRemaining <= 16 ? 'day14' : 'day0';
+        const uncategorizedCounts = await prisma.product.groupBy({
+          by: ['storeId'],
+          where: { deletedAt: null, isActive: true, categoryId: null },
+          _count: { id: true },
+        });
+        for (const row of uncategorizedCounts) {
+          const dedupeKey = `category_grace_notice:${row.storeId}:${milestone}`;
+          const claimed = await redis.set(dedupeKey, '1', 'EX', 35 * 24 * 60 * 60, 'NX');
+          if (!claimed) continue;
+
+          const count = row._count.id;
+          const endDateLabel = graceEndsAt.toDateString();
+          await prisma.notification.create({
+            data: {
+              storeId: row.storeId,
+              type: 'CATEGORY_GRACE_REMINDER',
+              title: `Choose a category for ${count} product${count > 1 ? 's' : ''}`,
+              body: `Choose a category for ${count} product${count > 1 ? 's' : ''}, or your AI stops offering them on ${endDateLabel}.`,
+              dataJson: { count, graceEndsAt: graceEndsAt.toISOString(), milestone },
+            },
+          });
+        }
       }
     } catch (err) {
       console.error('[MaintenanceSweep] Error:', err);
