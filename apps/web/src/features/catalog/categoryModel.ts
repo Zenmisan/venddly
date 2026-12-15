@@ -33,7 +33,9 @@ export const bannedCategories = (): CategoryRule[] => CATEGORY_RULES.filter((r) 
 export const PROOF_LABELS: Record<ProofType, string> = {
   NAFDAC_REG: 'NAFDAC registration',
   PCN_LICENCE: 'Pharmacy Council of Nigeria licence for online sale',
-  NCC_TYPE_APPROVAL: 'NCC type approval',
+  NCC_SI_LICENCE: 'NCC Sales and Installation licence',
+  NCC_TYPE_APPROVAL: 'NCC type approval for this model',
+  NCC_DEVICE_VERIFICATION: 'NCC device check for this IMEI',
   LASRERA_REG: 'LASRERA registration',
   VET_CERT: 'Vet or vaccination certificate',
   VEHICLE_PAPERS: 'Customs or vehicle registration papers',
@@ -114,7 +116,7 @@ export function latestProof(
 
 export const PROOF_STATUS_COPY: Record<ProofDocumentDto['status'], { label: string; tone: 'success' | 'warning' | 'danger' }> = {
   PENDING: { label: 'Being checked', tone: 'warning' },
-  APPROVED: { label: 'Verified for listing', tone: 'success' },
+  VERIFIED_FOR_LISTING: { label: 'Verified for listing', tone: 'success' },
   REJECTED: { label: 'Rejected', tone: 'danger' },
   EXPIRED: { label: 'Expired', tone: 'danger' },
 };

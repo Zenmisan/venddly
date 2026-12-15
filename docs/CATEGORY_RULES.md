@@ -24,6 +24,12 @@ A category can also carry **banned variants**: things inside an allowed category
 
 Proof is per product where the law registers products (NAFDAC numbers, NCC model approval), and per store where the law licenses the seller (pharmacy licence, estate agent licence). Store-level proof covers every product in that category.
 
+## 0. Governance and the no-go-live rule (lawyer, 2026-12-15)
+
+- **Version control and approval.** This file and `packages/shared/src/categories.ts` are the category policy. Every change goes through git and needs legal or compliance sign-off (recorded in the commit message or `docs/legal_pack_*`) before it changes what merchants can list or what the AI offers.
+- **System-level allowlist.** The AI may only offer products the product system marks sellable (`evaluateProductSellability`). Banned, unverified and pending categories are blocked in code, not only in the AI prompt.
+- **No-go-live.** A category whose legal basis is marked *Reported* or *To verify* is **not open for listing, advertising or sale** until the lawyer confirms it and the row is reclassified. Pending at 2026-12-15: perfumes; health services; raw foodstuff and fresh produce; meat, fish and poultry; baby food and infant formula; electronics and appliances; chargers, cables, solar panels, batteries and inverters; toys and kids' items; LPG; drones; cars and motorcycles; real estate (agents); short-let apartments; pets; livestock and poultry; seeds, fertiliser and agrochemicals; professional services.
+
 ## 1a. Lawyer's second review (2026-12-15), applied
 
 The lawyer confirmed or changed these rows. The AUP now groups categories as banned by law, allowed with proof, or not allowed by Venddly's choice.
@@ -32,22 +38,22 @@ The lawyer confirmed or changed these rows. The AUP now groups categories as ban
 - Vapes and nicotine pouches: not clearly covered by the Act; banned as platform policy. Confirmed.
 - Alcohol: **banned at launch as platform policy** until an age-check and liquor-licence review (Lagos Liquor Licensing Law). An AI age question alone is not enough.
 - Medicines: **banned at launch as platform policy**. The PCN Electronic Pharmacy Regulations 2026 regulate e-pharmacy providers and aggregators, which may include Venddly itself.
-- Small producers: no general NAFDAC exemption. Micro-scale registration is still registration. Fresh meals for immediate eating fall under NAFDAC Food Hygiene Regulations 2025.
+- Small producers: no general NAFDAC exemption. Micro-scale registration is still registration. Fresh meals for immediate eating are subject to the food hygiene rules that apply (NAFDAC's Food Hygiene Regulations 2025 are still a draft) and state rules.
 - Phones: declaration plus IMEI is not enough. Needs proof of NCC type approval and device check.
 - Naira notes: banned by law, CBN Act 2007 s21(4). Uniforms and insignia: banned (Criminal Code ss109 to 111, Police Act 2020 s101). SIM cards: banned as platform policy.
-- Lawyer round 3 (partial): proof types split into NCC_SI_LICENCE (store), NCC_TYPE_APPROVAL (model), NCC_DEVICE_VERIFICATION (device); status APPROVED renamed VERIFIED_FOR_LISTING. Category classifications still need corrections (details to come).
+- Lawyer round 3 (final letter, 2026-12-15): NCC proofs split into `NCC_SI_CLASS_LICENCE` (small retailers and micro-importers) or `NCC_SI_MAJOR_LICENCE` (OEMs, importers and major dealers), `NCC_TYPE_APPROVAL` (model) and `NCC_DEVICE_VERIFICATION` (each IMEI); statuses are `AWAITING_REVIEW`, `VERIFIED_FOR_LISTING`, `REJECTED`, `EXPIRED`. NAFDAC's Food Hygiene Regulations 2025 are published only as a draft: do not cite them as law until a final gazetted version is confirmed. See section 0 for governance and the no-go-live rule.
 - Our document checks must use reasonable care, use the issuing authority's checkers where available, and be recorded.
 
 ## 2. Findings that changed our first Acceptable Use Policy
 
 These need the founder's decision, then the lawyer's check, before the AUP is updated:
 
-1. **Tobacco cannot be sold online at all.** The National Tobacco Control Act 2015 bans selling or distributing tobacco products by mail, the internet or other online means, and bans single sticks and packs under 20. *Reported (several consistent secondary sources, including the Tobacco Control Laws database; section number to confirm).* Our AUP currently allows tobacco to adults. **Proposal: ban tobacco.**
+1. **Tobacco cannot be sold online at all.** The National Tobacco Control Act 2015 bans selling or distributing tobacco products by mail, the internet or other online means, and bans single sticks and packs under 20. *Confirmed by the lawyer: National Tobacco Control Act 2015, section 15(4) bans online sale; section 15(1) bans sale to under-18s.* Our AUP currently allows tobacco to adults. **Proposal: ban tobacco.**
 2. **Vapes and nicotine pouches sit in a legal gap.** They are not clearly defined as tobacco products under the 2015 Act and an amendment bill is pending. *Reported.* **Proposal: ban for now.** It is the lower-risk choice, and payment partners commonly restrict these goods.
 3. **Alcohol in sachets or bottles under 200 ml is banned by NAFDAC.** Enforcement was paused in December 2025, then NAFDAC said in January 2026 the ban stands. *Reported.* **Proposal: alcohol allowed to adults (`AGE` + `PROOF` of NAFDAC number), with sachets and under-200 ml packs as banned variants.** There is no clear national minimum drinking age in what we found; 18 is the age the founder chose and matches the AUP. *To verify.*
 4. **Selling medicines online needs a Pharmacy Council (PCN) e-pharmacy licence.** The Electronic Pharmacy Regulations 2026 replaced the 2021 online pharmacy rules. Controlled medicines cannot be sold online at all; prescription-only medicines only against a prescription and in the prescribed quantity. *Reported (law-firm and news summaries of the 2026 regulations).* **Proposal: medicines are `PROOF` (PCN licence covering online sale, per store); controlled medicines banned; prescription-only medicines banned at launch** because Venddly cannot check prescriptions.
 5. **Phones and other SIM devices must have NCC type approval** to be sold in Nigeria (Nigerian Communications Act 2003 s132, Type Approval Regulations 2024). Buyers can check with *315#. *Confirmed by the NCC's own pages.* **Proposal: phones `PROOF` per model is too heavy for small sellers; use `DECLARATION` plus a required IMEI field, and ban devices that fail the check.**
-6. **Skin-lightening products with mercury, or hydroquinone above the NAFDAC limit (2%), are banned.** NAFDAC Cosmetic Products (Prohibition of Bleaching Agents) Regulations 2019. *Reported; one source says hydroquinone products are now treated as drugs, unconfirmed.* **Proposal: ban mercury and over-limit hydroquinone; any product with hydroquinone needs proof of its NAFDAC number.**
+6. **Skin-lightening products containing bleaching agents banned by the NAFDAC Cosmetic Products (Prohibition of Bleaching Agents) Regulations 2019 may not be listed, and products with mercury are banned.** The lawyer asked us to follow the 2019 Regulations rather than the earlier "hydroquinone over 2%" figure from secondary sources. *To confirm: the exact list of banned agents and limits in the 2019 Regulations.*
 
 ## 3. Category table
 
@@ -57,7 +63,7 @@ Fields listed are the ones the product form should ask for in that category, on 
 
 | Category | Level | Proof or check | Extra listing fields | Banned variants | Confidence |
 | --- | --- | --- | --- | --- | --- |
-| Clothing | STANDARD | | sizes, colours, material, fit (men, women, unisex, kids) | counterfeit brands; military, police or other uniforms of the armed forces and security services | Uniforms: To verify (Criminal Code and Armed Forces Act restrict use and sale) |
+| Clothing | STANDARD | | sizes, colours, material, fit (men, women, unisex, kids) | counterfeit brands; official military, police and security-service uniforms, insignia and badges (ordinary clothing, costumes and camouflage-print fashion are not affected) | Uniforms: Confirmed by the lawyer (Criminal Code Act ss109 to 111; Police Act 2020 s101) |
 | Shoes and bags | STANDARD | | sizes, colours, material | counterfeit brands | |
 | Jewellery and watches | STANDARD | | material (gold, silver, plated), size | counterfeit brands | |
 | Hair, wigs and extensions | STANDARD | | length, texture, lace type, hair origin (human, synthetic), colour | | |
@@ -67,11 +73,11 @@ Fields listed are the ones the product form should ask for in that category, on 
 
 | Category | Level | Proof or check | Extra listing fields | Banned variants | Confidence |
 | --- | --- | --- | --- | --- | --- |
-| Cosmetics and skincare (packaged) | PROOF (per product) | NAFDAC registration number | expiry date, batch, key ingredients, skin type | mercury; hydroquinone over 2%; products on NAFDAC recall or ban lists | Registration: Confirmed (NAFDAC lists cosmetics as regulated products). Bleaching limits: Reported |
-| Handmade cosmetics (shea butter, black soap, oils) | PROOF (per product) | NAFDAC micro or small scale registration number | expiry date, batch, ingredients | as above | NAFDAC's micro scheme lists shea butter, soaps, oils and hair creams: Reported. Whether very small home sellers can be exempt: To verify |
+| Cosmetics and skincare (packaged) | PROOF (per product) | NAFDAC registration number | expiry date, batch, key ingredients, skin type | mercury; bleaching agents banned by the NAFDAC Cosmetic Products (Prohibition of Bleaching Agents) Regulations 2019; products on NAFDAC recall or ban lists | Registration: Confirmed. Bleaching agents: follow the 2019 Regulations (exact list to confirm) |
+| Handmade cosmetics (shea butter, black soap, oils) | PROOF (per product and per store) | NAFDAC facility recognition (store) and product registration under the micro or small scale scheme (product) | expiry date, batch, ingredients | as above | Confirmed by the lawyer: the micro-scale scheme is a restricted registration route, not an exemption |
 | Perfumes | PROOF (per product) | NAFDAC registration number | size (ml), scent notes | counterfeit brands | To verify (whether resellers of imported perfumes must show NAFDAC numbers) |
 | Beauty services (hair, nails, make-up, spa) | STANDARD | | duration, location (home service or salon), booking slots, cancellation terms | | |
-| Medicines (over the counter) | PROOF (per store) | PCN licence that covers online sale (e-pharmacy), plus premises licence | expiry date, batch, NAFDAC number, dosage form | controlled medicines; prescription-only medicines (at launch) | Reported |
+| Medicines (over the counter) | BANNED AT LAUNCH (platform policy) | | | all | Lawyer: PCN Electronic Pharmacy Regulations 2026 may cover Venddly itself. Keep the row so it can return after review |
 | Herbal medicines and supplements | PROOF (per product) | NAFDAC registration or listing number | expiry date, batch, NAFDAC number | any claim to cure or treat disease; products with no NAFDAC number | Registration: Confirmed (regulated product). Claim ban: Confirmed in our AUP |
 | Medical devices and test kits | PROOF (per product) | NAFDAC registration number | expiry date (kits), batch | | Confirmed (medical devices are NAFDAC-regulated) |
 | Health services (clinics, nursing, therapy) | PROOF (per store) | professional licence (for example MDCN, NMCN) | | | To verify |
@@ -80,19 +86,19 @@ Fields listed are the ones the product form should ask for in that category, on 
 
 | Category | Level | Proof or check | Extra listing fields | Banned variants | Confidence |
 | --- | --- | --- | --- | --- | --- |
-| Cooked food, small chops, cakes (made to order) | DECLARATION | "Freshly made to order, not pre-packaged for resale" | prep time, portion, allergens, delivery areas, order cut-off | | To verify (state food-hygiene permits may apply; NAFDAC registration usually targets pre-packaged food) |
-| Packaged food and drinks (non-alcoholic) | PROOF (per product) | NAFDAC registration number | expiry date, batch, storage, allergens, net weight | expired or recalled products | Confirmed (packaged food and packaged water are regulated products) |
+| Cooked food and small chops (made to order, for eating soon) | DECLARATION | "Freshly made to order for eating soon, not packaged for resale, and I follow the food hygiene rules that apply to me, including my state's rules" | prep time, portion, allergens, delivery areas, order cut-off | packaged or branded cakes and baked goods for resale (treat as Packaged food) | Lawyer: meals for immediate eating differ from packaged food; food hygiene rules still apply. NAFDAC Food Hygiene Regulations 2025 still a draft |
+| Packaged food and drinks (non-alcoholic), including packaged cakes and baked goods | PROOF (per product) | NAFDAC registration number | expiry date, batch, storage, allergens, net weight | expired or recalled products | Confirmed (packaged food and packaged water are regulated products) |
 | Raw foodstuff and fresh produce (rice, beans, garri, pepper, fruit) | STANDARD | | unit (mudu, paint bucket, bag, kg), origin | branded pre-packaged items without NAFDAC numbers (treat as Packaged food) | To verify |
 | Meat, fish, poultry (raw or frozen) | DECLARATION | "Kept chilled or frozen, sourced from a licensed abattoir or supplier" | storage, cut, weight | | To verify (state abattoir and veterinary rules) |
-| Alcoholic drinks | AGE + PROOF (per product) | NAFDAC registration number | volume (ml), ABV, expiry | sachets; bottles under 200 ml; home-brewed spirits | Sachet ban: Reported. Age 18: founder choice, To verify in law |
+| Alcoholic drinks | BANNED AT LAUNCH (platform policy) | | | all | Lawyer: an AI age question is not enough; age-check and Lagos liquor-licence review pending. Keep the row so it can return after review |
 | Baby food and infant formula | PROOF (per product) | NAFDAC registration number | age range, expiry date, batch | promotions that break the infant-feeding marketing rules | Marketing rules: To verify |
 
 ### 3.4 Electronics and home
 
 | Category | Level | Proof or check | Extra listing fields | Banned variants | Confidence |
 | --- | --- | --- | --- | --- | --- |
-| Phones, tablets and SIM devices | PROOF (store, model and device) | NCC Sales and Installation licence (store); NCC type approval (device model); NCC device verification for each IMEI (individual device) | IMEI, storage, RAM, condition (new, UK used, Nigerian used), warranty | devices that fail the NCC check; phones reported stolen | Confirmed (NCC) |
-| SIM cards and phone numbers | BANNED | | | | Reported (SIMs may only be sold and registered by licensed operators and agents with NIN) |
+| Phones, tablets and SIM devices | PROOF (store, model and device) | NCC Sales and Installation licence, Class (small retailers and micro-importers) or Major (OEMs, importers and major dealers) (store); NCC type approval (device model); NCC device verification for each IMEI (individual device) | IMEI, storage, RAM, condition (new, UK used, Nigerian used), warranty | devices that fail the NCC check; phones reported stolen | Confirmed (NCC) |
+| SIM cards and phone numbers | BANNED | | | | Platform policy (lawyer: SIM registration and activation are NCC-regulated; not every resale is unlawful, so describe this as our choice) |
 | Electronics and appliances | STANDARD | | condition, warranty, wattage or voltage, brand, model | counterfeit or unsafe items | Imports need SONCAP (importer's duty): Reported |
 | Chargers, cables, solar panels, batteries, inverters | DECLARATION | "Meets Nigerian standards (SON)" | wattage, capacity, warranty | | SON lists these as life-endangering products: Reported |
 | Furniture, home and kitchen | STANDARD | | dimensions, material, colour, assembly | | |
@@ -129,7 +135,7 @@ Fields listed are the ones the product form should ask for in that category, on 
 | Event tickets | STANDARD | | event date, venue, ticket type | | |
 | Gift cards | PROOF (per store) | authorisation from the issuer, plus Venddly approval in writing | | buying or trading gift cards for cash | Lawyer Q17 |
 | Crypto, forex, investments, loans, insurance, payments | PROOF (per store) + written approval | SEC, CBN or NAICOM licence as relevant | | not offered at launch | Lawyer Q16 |
-| Naira notes and currency trading | BANNED | | | | To verify (CBN Act naira-abuse rules) |
+| Naira notes and coins | BANNED (by law) | | | | Confirmed by the lawyer (CBN Act 2007 s21(4)) |
 
 ### 3.8 Always banned
 
@@ -141,7 +147,9 @@ Firearms, ammunition and explosives (Firearms Act: dealing needs police registra
 | --- | --- | --- | --- | --- |
 | `NAFDAC_REG` | NAFDAC | product | yes (registration is time-limited) | NAFDAC numbers look like `A1-1234` or `01-1234`; validate loosely, check by hand |
 | `PCN_LICENCE` | Pharmacy Council of Nigeria | store | yes (annual) | free text |
-| `NCC_SI_LICENCE` | NCC (Sales and Installation licence) | store | yes | free text |
+| `NCC_SI_CLASS_LICENCE` | NCC Sales and Installation licence, Class (small retailers, micro-importers) | store | yes | free text |
+| `NCC_SI_MAJOR_LICENCE` | NCC Sales and Installation licence, Major (OEMs, importers, major dealers) | store | yes | free text |
+| `NAFDAC_FACILITY` | NAFDAC facility recognition (micro or small scale) | store | yes | free text |
 | `NCC_TYPE_APPROVAL` | NCC | device model (product) | no | type-approval number or certificate |
 | `NCC_DEVICE_VERIFICATION` | NCC device checker (*315# or online portal) | individual device (one per IMEI) | no | 15-digit IMEI plus checker result |
 | `LASRERA_REG` | Lagos State Real Estate Regulatory Authority | store | yes | free text |
@@ -154,7 +162,7 @@ Firearms, ammunition and explosives (Firearms Act: dealing needs police registra
 | `ISSUER_AUTHORISATION` | gift card issuer | store | yes | upload only |
 | `OTHER` | any | either | optional | upload only |
 
-Each proof record: type, number (if any), file, issued date, expiry date, status (`PENDING`, `VERIFIED_FOR_LISTING`, `REJECTED`, `EXPIRED`), reviewer note, reviewer and review date. `VERIFIED_FOR_LISTING` means Venddly checked the document for listing purposes only. It is never shown or described as a regulatory approval.
+Each proof record: type, number (if any), file, issued date, expiry date, status (`AWAITING_REVIEW`, `VERIFIED_FOR_LISTING`, `REJECTED`, `EXPIRED`), reviewer note, reviewer and review date. `VERIFIED_FOR_LISTING` means Venddly checked the document for listing purposes only. It is never shown or described as a regulatory approval.
 
 ## 5. What the AI must do
 

@@ -1,34 +1,55 @@
-# Data Protection Officer: appointment and independence note
+# Data Protection Officer: appointment of an independent external DPO
 
-Draft for the founder to sign and keep on file. The lawyer's review (2026-12-15, Q9) says a founder may act as DPO only if this is assessed and written down, with safeguards.
+Draft. The lawyer's final letter (2026-12-15, Q10) did not approve the founder as DPO and recommends an independent external DPO under a service contract. This note replaces the founder appointment. Make it, by board resolution, in the name of the company once it is incorporated.
 
-**Business:** Venddly Technologies, 2B Community Road, Akoka, Lagos, Nigeria
-**DPO:** the founder, Akin-David Ireyemi
-**Contact published in the Privacy Policy:** zenmisan@gmail.com (to move to a dedicated business address, for example dpo@<domain>, once there is a domain)
+**Business:** [COMPANY NAME] (Venddly), 2B Community Road, Akoka, Lagos, Nigeria. Until incorporation: Akin-David Ireyemi, trading as Venddly.
+**DPO:** [DPO NAME], [FIRM, IF ANY], engaged under a service contract dated [DATE]
+**NDPC verification:** [VERIFICATION NUMBER], active until [DATE]
+**Published contact:** [DPO EMAIL]
 **Start date:** [DATE]
-**Review date:** 12 months after the start date, or earlier if Venddly hires staff, raises investment or registers with the NDPC as a data controller or processor of major importance.
+**Hours:** at least [HOURS] hours a month
+**Budget for training and independent advice:** [AMOUNT] a year
+**Review date:** [DATE], and at once if the DPO's duties or circumstances change materially
 
-## 1. Why the founder
+## 1. Role
 
-Venddly has no staff yet. The founder knows how the product handles personal data better than anyone and can act at once on breaches and requests. An external DPO will be considered when the business can pay for one, and at the latest at the review date.
+The DPO advises, monitors and reports. Management keeps responsibility for Venddly's data processing decisions and for its legal duties. Appointing a DPO does not move those duties to the DPO. The founder remains responsible for the product, operations and putting privacy controls in place.
 
-## 2. The conflict, stated openly
+## 2. Independence and reporting
 
-The founder also decides why and how Venddly processes personal data. The DPO is meant to check those decisions. The same person doing both can mark their own work.
+- The DPO reports directly to the board of directors (or a board committee), not only to the founder.
+- Venddly will not instruct the DPO on how to perform DPO tasks, and will not dismiss, penalise or interfere with the DPO for performing them.
 
-## 3. Safeguards
+## 3. Access and resources
 
-1. **Written advice on hard questions.** When a decision affects many people's data or carries high risk (for example a new AI provider, contact sync, a transfer abroad, a breach), the DPO writes down the question, the options and the decision, and asks the company's lawyer or another independent data protection adviser before acting where time allows.
-2. **Records.** The DPO keeps: the record of processing, the list of sub-processors and the transfer basis for each, DPIAs, breach log, and rights-request log with dates.
-3. **DPIA before launch of high-risk features.** Contact sync needs a DPIA before it goes live.
-4. **Breaches.** Every suspected breach is logged within 24 hours of discovery and assessed for notification to the NDPC within the time the law sets.
-5. **Rights requests.** Answered within 30 days, logged.
-6. **Time and resources.** At least [HOURS] hours a month are set aside for DPO work, and the DPO can spend up to [AMOUNT] a year on training or outside advice without further approval.
-7. **Training.** The DPO completes a recognised data protection course within [MONTHS] months.
-8. **Continuity.** A second person (or the lawyer) has access to the DPO mailbox and records so that requests and breaches are handled if the founder is unavailable.
+The DPO has access to all processing operations, records, staff and systems needed for the role, and the time, budget and professional support set out above.
 
-## 4. Sign-off
+## 4. Compliance reports
 
-Signed: ____________________ (founder, as director)
-Signed: ____________________ (founder, as DPO)
+Every six months the DPO gives the board a written data protection compliance report (GAID 2025, Article 13), covering: processing activities and their lawful bases, DPIAs, legitimate-interest assessments, data-subject requests, complaints, security measures, international transfers, and breaches and notifications.
+
+## 5. Qualifications
+
+The DPO has expert knowledge of data protection law and practice. Where the DPO holds NDPC verification, Venddly checks each year that it is active and that the DPO has earned the 20 CPD points a year the NDPC requires (at least 10 from structured training).
+
+## 6. Breaches
+
+- Every suspected breach is logged within 24 hours of discovery. This internal deadline does not replace the legal ones.
+- Venddly, as controller, notifies the NDPC within 72 hours of becoming aware of a breach likely to put people's rights at risk (NDPA s40), and tells affected people at once where the risk is high.
+- The DPO coordinates the assessment and escalation. Venddly remains responsible for the notifications.
+- Sub-processor contracts require them to tell Venddly of breaches without undue delay (Data Processing Terms, section E).
+
+## 7. Conflicts of interest
+
+The DPO gives a written declaration each year that no conflict of interest has arisen, and a new one whenever their duties or circumstances change materially.
+
+## 8. Publication and notification
+
+Venddly publishes the DPO's professional contact details in the Privacy Policy and notifies the NDPC of the appointment in the prescribed form, where required.
+
+## 9. Sign-off
+
+Board resolution reference: ____________________
+Signed for [COMPANY NAME]: ____________________ (director)
+Signed: ____________________ (DPO)
 Date: ____________________

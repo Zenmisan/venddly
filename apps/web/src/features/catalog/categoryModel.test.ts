@@ -78,7 +78,7 @@ describe('proofs', () => {
     const list = [
       proof({ id: 'old', productId: 'p1', createdAt: '2026-11-01T00:00:00.000Z', status: 'REJECTED' }),
       proof({ id: 'new', productId: 'p1', createdAt: '2026-12-01T00:00:00.000Z' }),
-      proof({ id: 'store', type: 'PCN_LICENCE', status: 'APPROVED' }),
+      proof({ id: 'store', type: 'PCN_LICENCE', status: 'VERIFIED_FOR_LISTING' }),
     ];
     expect(latestProof(list, 'NAFDAC_REG', 'PRODUCT', 'p1')?.id).toBe('new');
     expect(latestProof(list, 'NAFDAC_REG', 'PRODUCT', undefined)).toBeUndefined();
@@ -90,7 +90,7 @@ describe('proofs', () => {
     expect(needsNewProof(proof({ status: 'REJECTED' }))).toBe(true);
     expect(needsNewProof(proof({ status: 'EXPIRED' }))).toBe(true);
     expect(needsNewProof(proof({ status: 'PENDING' }))).toBe(false);
-    expect(needsNewProof(proof({ status: 'APPROVED' }))).toBe(false);
+    expect(needsNewProof(proof({ status: 'VERIFIED_FOR_LISTING' }))).toBe(false);
   });
 });
 

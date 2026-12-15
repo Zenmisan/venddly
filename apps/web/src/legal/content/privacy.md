@@ -4,7 +4,7 @@ Written for the Nigeria Data Protection Act 2023 (NDPA).
 
 ## 1. Who we are
 
-Venddly is run by Akin-David Ireyemi, trading as Venddly, 2B Community Road, Akoka, Lagos ("Venddly"). We are the data controller for merchant account details, billing and the security of the platform. For a merchant's customer chats, orders and WhatsApp contacts, the merchant is the controller and we are their processor (see the Data Processing Terms). Our founder is our data protection officer. Contact them at zenmisan@gmail.com.
+Venddly is run by Akin-David Ireyemi, trading as Venddly, 2B Community Road, Akoka, Lagos ("Venddly"). We are the data controller for merchant account details, billing and the security of the platform. For a merchant's customer chats, orders and WhatsApp contacts, the merchant is the controller and we are their processor (see the Data Processing Terms). Our data protection officer is [DPO NAME], an independent data protection officer engaged by us. Contact them at [DPO EMAIL]. You can also write to us at zenmisan@gmail.com.
 
 ## 2. What we collect
 
@@ -53,7 +53,7 @@ You can ask to see your data, correct it, delete it, limit or object to its use,
 
 ## 9. Security
 
-We protect data with encryption in transit and at rest, access controls, logging and staff confidentiality. No system is perfectly secure. If a breach puts people at risk, we will tell the Commission and affected people within the time the law requires.
+We protect data with encryption in transit and at rest, access controls, logging and staff confidentiality. No system is perfectly secure. If a breach is likely to put people's rights at risk, we will tell the Nigeria Data Protection Commission within 72 hours of becoming aware of it. If the risk to people is high, we will also tell the people affected straight away.
 
 ## 10. Children
 

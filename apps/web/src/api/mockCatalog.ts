@@ -162,7 +162,7 @@ export const proofRoutes: Array<[string, RegExp, Handler]> = [
     (m, init) => {
       const i = proofs.findIndex((p) => p.id === m[1]);
       if (i < 0) return { __status: 404, error: { code: 'NOT_FOUND', message: 'Proof document not found.' } };
-      const b = JSON.parse(String(init.body)) as { status: 'APPROVED' | 'REJECTED'; reviewerNote?: string | null };
+      const b = JSON.parse(String(init.body)) as { status: 'VERIFIED_FOR_LISTING' | 'REJECTED'; reviewerNote?: string | null };
       proofs[i] = { ...proofs[i]!, status: b.status, reviewerNote: b.reviewerNote ?? null };
       return { proof: proofs[i] };
     },

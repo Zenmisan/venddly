@@ -50,3 +50,24 @@ Thank you,
 Akin-David Ireyemi
 Venddly
 zenmisan@gmail.com
+
+# Lawyer's final letter for this round (2026-12-15, partner-approved)
+
+Status: CATEGORY_RULES reviewed (corrections applied below); DPO founder appointment **not approved**; Paystack agreement awaited; publication not cleared. Keep Draft labels, no merchant sign-ups or payments on these terms.
+
+## Done
+
+- CATEGORY_RULES: section 0 governance (version control, legal sign-off, system-level allowlist, no-go-live for Reported or To verify categories, with the list); tobacco, naira notes and uniforms confirmed by law with sections; uniforms limited to official uniforms, insignia and badges; SIM cards as platform policy; alcohol and medicines banned at launch; handmade cosmetics need NAFDAC facility recognition plus product registration; bleaching agents follow the 2019 Regulations (no 2% figure); cooked food split from packaged cakes; Food Hygiene Regulations 2025 noted as draft; NCC Class or Major licence; statuses AWAITING_REVIEW, VERIFIED_FOR_LISTING, REJECTED, EXPIRED.
+- AUP: food hygiene wording no longer cites the draft regulations; NCC Class or Major licence; micro-scheme facility recognition; note that some part B categories are not open yet.
+- Privacy 1: DPO is now [DPO NAME], independent, at [DPO EMAIL]. Privacy 9: NDPC within 72 hours, affected people at once if high risk.
+- DPA E: sub-processors bound to report breaches without undue delay and not to pass data on.
+- DPO note rewritten for an independent external DPO with the lawyer's nine points.
+- Web app uses VERIFIED_FOR_LISTING and the new NCC proof labels.
+- Backend asks: #44 updated (Class/Major licences, NAFDAC_FACILITY, AWAITING_REVIEW), #45 (no-go-live, allowlist, policy version).
+
+## Founder actions (new or changed)
+
+1. **Engage an independent external DPO** under a service contract (the lawyer can likely recommend one). Then fill [DPO NAME] and [DPO EMAIL] in the Privacy Policy and the blanks in `dpo_appointment.md`, and sign it by board resolution after incorporation.
+2. **Ask the lawyer to clear the pending categories** (CATEGORY_RULES section 0). Until each is cleared it stays closed in the app. Raw foodstuff, electronics, toys and livestock are big for WhatsApp sellers, so ask for those first.
+3. **Confirm the bleaching-agent list** in the NAFDAC 2019 Regulations (the lawyer or NAFDAC).
+4. Still open from before: CAC incorporation instructions, Paystack email and agreement, NDPC registration, contact-sync DPIA, transfer agreements per provider, backup retention figure, AI-training screenshots, WhatsApp test screenshots, contact deletion test, tax advice.

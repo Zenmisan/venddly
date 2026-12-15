@@ -46,7 +46,7 @@ export function AdminLayout() {
 
 const FILTERS: Array<{ value: AdminProofFilter; label: string }> = [
   { value: 'PENDING', label: 'To review' },
-  { value: 'APPROVED', label: 'Verified for listing' },
+  { value: 'VERIFIED_FOR_LISTING', label: 'Verified for listing' },
   { value: 'REJECTED', label: 'Rejected' },
   { value: 'EXPIRED', label: 'Expired' },
   { value: 'ALL', label: 'All' },
@@ -95,7 +95,7 @@ function ProofCard({ proof }: { proof: AdminProof }) {
   const [note, setNote] = useState('');
   const [noteError, setNoteError] = useState<string>();
   const review = useMutation({
-    mutationFn: (status: 'APPROVED' | 'REJECTED') => reviewProof(api, proof.id, { status, reviewerNote: note.trim() || null }),
+    mutationFn: (status: 'VERIFIED_FOR_LISTING' | 'REJECTED') => reviewProof(api, proof.id, { status, reviewerNote: note.trim() || null }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'proofs'] }),
   });
   const reject = () => {
@@ -139,7 +139,7 @@ function ProofCard({ proof }: { proof: AdminProof }) {
           <Input label="Note to the merchant (needed if you do not accept)" value={note} error={noteError} onChange={(e) => setNote(e.target.value)} />
           {review.isError && <Banner tone="danger" title="That did not save. Try again." />}
           <div className="flex flex-wrap gap-2">
-            <Button loading={review.isPending && review.variables === 'APPROVED'} disabled={review.isPending} onClick={() => review.mutate('APPROVED')}>
+            <Button loading={review.isPending && review.variables === 'VERIFIED_FOR_LISTING'} disabled={review.isPending} onClick={() => review.mutate('VERIFIED_FOR_LISTING')}>
               Verify for listing
             </Button>
             <Button variant="danger" loading={review.isPending && review.variables === 'REJECTED'} disabled={review.isPending} onClick={reject}>

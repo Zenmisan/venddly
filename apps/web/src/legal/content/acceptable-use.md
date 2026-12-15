@@ -27,15 +27,17 @@ Rules come from three places, and we say which applies so you know why. Some thi
 
 **B. Allowed only with proof of approval.** You may sell these only if you upload the proof the app asks for and we have checked it:
 
-- packaged or branded food and drinks, cosmetics, supplements, medical devices, agrochemicals and other products that need NAFDAC registration or approval, with a valid NAFDAC number. Being small or home-based does not by itself exempt a product from NAFDAC rules. Products made under a NAFDAC micro or small scale scheme need that registration;
-- freshly cooked meals made to order for eating soon, where you confirm you follow food hygiene rules, including NAFDAC's Food Hygiene Regulations 2025 and your state's rules;
-- mobile phones, tablets and other SIM-enabled devices, with your NCC Sales and Installation licence, the model's NCC type approval, and an NCC device check for each device (IMEI) you offer;
+- packaged or branded food and drinks, cosmetics, supplements, medical devices, agrochemicals and other products that need NAFDAC registration or approval, with a valid NAFDAC number. Being small or home-based does not by itself exempt a product from NAFDAC rules. Products made under a NAFDAC micro or small scale scheme need that scheme's facility recognition and product registration;
+- freshly cooked meals made to order for eating soon, where you confirm you follow the food hygiene rules that apply to you, including your state's rules. Packaged or branded cakes and baked goods for resale count as packaged food;
+- mobile phones, tablets and other SIM-enabled devices, with the NCC Sales and Installation licence that fits your business (Class for small retailers and micro-importers, Major for manufacturers, importers and major dealers), the model's NCC type approval, and an NCC device check for each device (IMEI) you offer;
 - condoms, contraception and intimate hygiene products, to adults only, with a NAFDAC number;
 - live animals, with proof of lawful sourcing and any permit or veterinary certificate the law requires, kept and transported humanely;
 - hazardous chemicals or dangerous materials, with the approvals the law requires;
 - cryptocurrency or digital-asset services, forex dealing, investment schemes, loans, deposit-taking, insurance, payment services or any other financial service, with the licence the law requires and our written approval;
 - gift cards, only as an authorised reseller for the issuer and with our written approval;
 - any other goods or services that need a specific licence, permit or approval.
+
+Some categories in part B are not open yet while we confirm the rules that apply to them. The app shows which categories are open when you add a product.
 
 **C. Not allowed on Venddly (our choice).** We do not allow these at present, even where the law may allow them in some cases:
 

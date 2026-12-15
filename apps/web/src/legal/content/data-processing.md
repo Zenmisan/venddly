@@ -35,7 +35,7 @@ Part of the Venddly Terms of Service.
 
 ## E. Sub-processors
 
-We use the sub-processors listed below and bind each of them in writing to protect the data.
+We use the sub-processors listed below and bind each of them in writing to protect the data, not to pass it on without our permission, and to tell us of any personal data breach without undue delay so that we can tell you in time.
 
 - **Google Cloud** (app server): United Kingdom
 - **Neon** (database and sign-in): United Kingdom

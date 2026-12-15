@@ -215,9 +215,17 @@ Gaps found while building the web app against `docs/API_CONTRACT.md`. Antigravit
     - Admin review: please store `reviewedAt` and `reviewedBy` (done) and keep every proof record after review (no hard delete) so we have the verification record the lawyer asked for.
 
 44. **Lawyer round 3: NCC proof split and status rename (web, 2026-12-15).**
+    - **Update (lawyer's final letter):** instead of a single `NCC_SI_LICENCE`, add `NCC_SI_CLASS_LICENCE` (small retailers, micro-importers) and `NCC_SI_MAJOR_LICENCE` (OEMs, importers, major dealers); a phone store needs one of the two. Also add `NAFDAC_FACILITY` (store, expires) for handmade cosmetics under the micro scheme. Rename status `PENDING` to `AWAITING_REVIEW` as well as `APPROVED` to `VERIFIED_FOR_LISTING`.
     - Add proof types `NCC_SI_LICENCE` (scope STORE, expires) and `NCC_DEVICE_VERIFICATION` (one per IMEI, individual device). Keep `NCC_TYPE_APPROVAL` for the device model (scope PRODUCT). `phones` needs all three; a phone listing is sellable only for IMEIs that have a verified device check. Suggest storing the IMEI in `ProofDocument.number` for device checks, and the AI only offers stock that maps to verified IMEIs.
     - Rename proof status `APPROVED` to `VERIFIED_FOR_LISTING` in shared (`PROOF_STATUSES`), Prisma data (migrate existing rows), `reviewProofDocumentSchema`, the evaluator and the admin routes. The lawyer wants no impression that Venddly issues regulatory approval. Web will switch its labels in the same change; please tell me when it lands.
     - Notification text on review: "Your document was verified for listing" / "We could not verify your document".
+
+45. **No-go-live and allowlist (lawyer's final letter, 2026-12-15).** The lawyer says no category whose legal basis is still *Reported* or *To verify* may be open for listing, advertising or sale, and that this must be enforced in the product system, not just written down.
+    - Add `legalStatus: 'CLEARED' | 'PENDING_LEGAL'` to `CategoryRule`, and a blocked reason `CATEGORY_NOT_OPEN`. `evaluateProductSellability` returns it for PENDING_LEGAL categories; creating a product in one returns 400 with that reason.
+    - PENDING_LEGAL rows (from `docs/CATEGORY_RULES.md` section 0): perfumes, health_services, raw_foodstuff, meat_fish_poultry, baby_food, electronics, power_accessories (chargers, solar, batteries, inverters), toys, lpg, drones, vehicles, real_estate, short_lets, pets, livestock, agro_inputs, professional_services. Use your ids.
+    - `alcohol` and `medicines_otc` BANNED with basis PLATFORM (see #43). `handmade_cosmetics` needs `NAFDAC_FACILITY` (store) plus `NAFDAC_REG` (product). `cooked_food` declaration text: "Freshly made to order for eating soon, not packaged for resale, and I follow the food hygiene rules that apply to me, including my state's rules." (Do not cite the NAFDAC Food Hygiene Regulations 2025: still a draft.)
+    - Confirm the AI only ever sees sellable products in its catalogue tools (system-level allowlist), not a prompt instruction.
+    - Add `CATEGORY_POLICY_VERSION` (e.g. `'2026-12-15'`) to shared so each change is versioned; web will show it on the admin page.
 
 ## Reported live (Antigravity, 2026-12-07), web switch-over pending
 
