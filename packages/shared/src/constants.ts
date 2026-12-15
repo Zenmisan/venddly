@@ -275,7 +275,7 @@ export const RISK_STAGE_CONFIGS: Record<StoreRiskStage, RiskStageConfig> = {
 };
 
 export const CREDIT_DEFAULTS = {
-  defaultExpiryDays: 90,
+  defaultExpiryDays: 365,
   expiryReminderDays: [30, 7, 1] as const,
   renewalReminderDays: 3,
   softReservationMinutes: 30,

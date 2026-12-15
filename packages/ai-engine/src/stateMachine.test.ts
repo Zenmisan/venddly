@@ -95,4 +95,55 @@ describe('evaluateConversationState (Venddly two-step & guardrails)', () => {
     });
     expect(second.action).toBe('SILENT_IGNORE');
   });
+
+  test('includes AI disclosure with HUMAN and STOP options on first reply only (#35)', () => {
+    const first = evaluateConversationState({
+      ...baseInput,
+      text: 'How much is the 24 inch wig?',
+      currentState: 'NEW',
+      aiDisclosureSent: false,
+    });
+    expect(first.action).toBe('INVOKE_AI_AGENT');
+    if (first.action === 'INVOKE_AI_AGENT') {
+      expect(first.prependDisclosure).toContain("GlowSkin Lagos's AI assistant");
+      expect(first.prependDisclosure).toContain('HUMAN');
+      expect(first.prependDisclosure).toContain('STOP');
+    }
+
+    const second = evaluateConversationState({
+      ...baseInput,
+      text: 'Do you have 26 inch?',
+      currentState: 'BUSINESS_ACTIVE',
+      aiDisclosureSent: true,
+    });
+    expect(second.action).toBe('INVOKE_AI_AGENT');
+    if (second.action === 'INVOKE_AI_AGENT') {
+      expect(second.prependDisclosure).toBeUndefined();
+    }
+  });
+
+  test('handles HUMAN handoff keyword and START resume after STOP (#36)', () => {
+    const handoff = evaluateConversationState({
+      ...baseInput,
+      text: 'HUMAN',
+      currentState: 'BUSINESS_ACTIVE',
+      aiDisclosureSent: true,
+    });
+    expect(handoff.action).toBe('SEND_STATIC_REPLY');
+    expect(handoff.nextState).toBe('HANDOFF');
+    if (handoff.action === 'SEND_STATIC_REPLY') {
+      expect(handoff.triggerHandoff).toBe(true);
+    }
+
+    const resumed = evaluateConversationState({
+      ...baseInput,
+      text: 'START',
+      currentState: 'OPTED_OUT',
+    });
+    expect(resumed.action).toBe('SEND_STATIC_REPLY');
+    expect(resumed.nextState).toBe('BUSINESS_ACTIVE');
+    if (resumed.action === 'SEND_STATIC_REPLY') {
+      expect(resumed.clearOptOut).toBe(true);
+    }
+  });
 });

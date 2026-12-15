@@ -159,7 +159,7 @@ model Store {
   cleanOrdersCount         Int                 @default(0)
   firstSaleAt              DateTime?           @db.Timestamptz
   outstandingDebtKobo      Int                 @default(0)
-  platformCutBps           Int                 @default(350) // 3.50% placeholder (includes Paystack fee)
+  platformCutBps           Int                 @default(500) // 5.00% platform cut (includes Paystack fee)
 
   createdAt                DateTime            @default(now()) @db.Timestamptz
   updatedAt                DateTime            @updatedAt @db.Timestamptz
@@ -184,6 +184,7 @@ model Store {
   consentLogs              ConsentLog[]
   notifications            Notification[]
   advisorBriefings         AdvisorBriefing[]
+  proofDocuments           ProofDocument[]
 
   @@map("stores")
 }
@@ -283,29 +284,58 @@ model Product {
   id                 String                       @id @default(uuid(7))
   storeId            String
   store              Store                        @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  name               String
-  description        String?
-  category           String?
-  priceKobo          Int
-  stock              Int                          @default(0)
-  reservedStock      Int                          @default(0)
-  soldCount          Int                          @default(0)
-  lowStockThreshold  Int                          @default(3)
-  isMadeToOrder      Boolean                      @default(false)
-  isActive           Boolean                      @default(true)
-  deletedAt          DateTime?                    @db.Timestamptz
-  imageUrls          String[]                     @default([])
-  cancellationPolicy Json?
-  embedding          Unsupported("vector(512)")?
-  createdAt          DateTime                     @default(now()) @db.Timestamptz
-  updatedAt          DateTime                     @updatedAt @db.Timestamptz
+  name                  String
+  description           String?
+  category              String?
+  categoryId            String?
+  categoryFields        Json?
+  declarationAcceptedAt DateTime?                    @db.Timestamptz
+  priceKobo             Int
+  stock                 Int                          @default(0)
+  reservedStock         Int                          @default(0)
+  soldCount             Int                          @default(0)
+  lowStockThreshold     Int                          @default(3)
+  isMadeToOrder         Boolean                      @default(false)
+  isActive              Boolean                      @default(true)
+  deletedAt             DateTime?                    @db.Timestamptz
+  imageUrls             String[]                     @default([])
+  cancellationPolicy    Json?
+  embedding             Unsupported("vector(512)")?
+  createdAt             DateTime                     @default(now()) @db.Timestamptz
+  updatedAt             DateTime                     @updatedAt @db.Timestamptz
 
-  variants           ProductVariant[]
-  cartItems          CartItem[]
-  orderItems         OrderItem[]
+  variants              ProductVariant[]
+  proofDocuments        ProofDocument[]
+  cartItems             CartItem[]
+  orderItems            OrderItem[]
 
   @@index([storeId, isActive])
+  @@index([storeId, categoryId])
   @@map("products")
+}
+
+model ProofDocument {
+  id           String    @id @default(uuid(7))
+  storeId      String
+  store        Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  productId    String?
+  product      Product?  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  type         String    // NAFDAC_REG | PCN_LICENCE | NCC_TYPE_APPROVAL | ...
+  number       String?
+  fileUrl      String
+  issuedAt     DateTime? @db.Timestamptz
+  expiresAt    DateTime? @db.Timestamptz
+  status       String    @default("PENDING") // PENDING | APPROVED | REJECTED | EXPIRED
+  reviewerNote String?
+  reviewedBy   String?
+  reviewedAt   DateTime? @db.Timestamptz
+  createdAt    DateTime  @default(now()) @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @db.Timestamptz
+
+  @@index([storeId, status])
+  @@index([productId])
+  @@index([status, expiresAt])
+  @@map("proof_documents")
 }
 
 model ProductVariant {
@@ -479,6 +509,7 @@ model Order {
   riderPhone                 String?
   cancellationPolicySnapshot Json?
   cancellationAgreedAt       DateTime?        @db.Timestamptz
+  ageConfirmedAt             DateTime?        @db.Timestamptz
   paidAt                     DateTime?        @db.Timestamptz
   deliveredAt                DateTime?        @db.Timestamptz
   createdAt                  DateTime         @default(now()) @db.Timestamptz

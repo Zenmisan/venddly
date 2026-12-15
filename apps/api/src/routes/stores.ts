@@ -794,7 +794,7 @@ export async function registerStoreRoutes(app: FastifyInstance) {
     await redis.del(`wa_auth:${request.params.storeId}`);
     await prisma.whatsAppConnection.updateMany({
       where: { storeId: request.params.storeId },
-      data: { status: 'DISCONNECTED', qrCode: null, pairingCode: null },
+      data: { status: 'DISCONNECTED', qrCode: null, pairingCode: null, contactSyncDone: false, lastDisconnectAt: new Date() },
     });
     return { ok: true };
   });

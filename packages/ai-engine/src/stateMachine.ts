@@ -12,12 +12,26 @@ export interface InboundStateInput {
   awayMessageEnabled: boolean;
   awayMessageText?: string | null;
   awayMessageAlreadySent: boolean;
+  aiDisclosureSent?: boolean;
+  buyerPrivacyUrl?: string;
 }
 
 export type InboundStateAction =
   | { action: 'SILENT_IGNORE'; nextState: ConversationState; suggestIgnoreContact?: boolean }
-  | { action: 'SEND_STATIC_REPLY'; nextState: ConversationState; replyText: string; markAwaySent?: boolean }
-  | { action: 'INVOKE_AI_AGENT'; nextState: 'BUSINESS_ACTIVE'; prependGreeting?: string };
+  | {
+      action: 'SEND_STATIC_REPLY';
+      nextState: ConversationState;
+      replyText: string;
+      markAwaySent?: boolean;
+      triggerHandoff?: boolean;
+      clearOptOut?: boolean;
+    }
+  | {
+      action: 'INVOKE_AI_AGENT';
+      nextState: 'BUSINESS_ACTIVE';
+      prependGreeting?: string;
+      prependDisclosure?: string;
+    };
 
 const BUSINESS_INTENT_KEYWORDS = [
   'how much',
@@ -77,35 +91,73 @@ export function looksClearlyPersonal(text: string): boolean {
   return PERSONAL_CHITCHAT_KEYWORDS.some((kw) => normalized.includes(kw));
 }
 
-export function buildDefaultPreGreeting(storeName: string, customGreeting?: string | null): string {
+const DEFAULT_BUYER_PRIVACY_URL = 'https://venddly.web.app/legal/buyer-privacy';
+
+export function buildAiDisclosure(storeName: string, buyerPrivacyUrl?: string): string {
+  const url = buyerPrivacyUrl?.trim() || DEFAULT_BUYER_PRIVACY_URL;
+  return `Hello, you're chatting with ${storeName}'s AI assistant. I can help with product enquiries and orders. Type HUMAN to speak with a member of the team, or STOP to pause automated replies. Privacy notice: ${url}`;
+}
+
+export function buildDefaultPreGreeting(
+  storeName: string,
+  customGreeting?: string | null,
+  buyerPrivacyUrl?: string,
+): string {
+  const disclosure = buildAiDisclosure(storeName, buyerPrivacyUrl);
   if (customGreeting && customGreeting.trim().length > 0) {
-    return customGreeting.trim();
+    return `${customGreeting.trim()}\n\n${disclosure}`;
   }
-  return `Hello! This is ${storeName}'s automated AI assistant. Are you messaging about an order, or is this a personal chat? Reply 1 for the shop, 2 for personal.`;
+  return `${disclosure}\n\nAre you messaging about an order, or is this a personal chat? Reply 1 for the shop, 2 for personal.`;
 }
 
 /**
  * Deterministic conversation state machine implementing:
  * - Ignored contacts & manual pause guardrails ($0 LLM cost)
- * - Buyer STOP opt-out (Legal Pack Part 6)
+ * - Buyer STOP opt-out (and START to resume) & HUMAN immediate handoff (#36)
+ * - First-reply AI disclosure with HUMAN/STOP options & privacy link (#35)
  * - AI-off + optional merchant plain-text Away Message (sent once per chat)
  * - Two-step greeting supporting both "1"/"2" AND natural buying/personal replies
  */
 export function evaluateConversationState(input: InboundStateInput): InboundStateAction {
   const trimmed = input.text.trim();
   const lower = trimmed.toLowerCase();
+  const disclosure = !input.aiDisclosureSent ? buildAiDisclosure(input.storeName, input.buyerPrivacyUrl) : undefined;
 
   // 1. Absolute guardrails ($0 cost)
-  if (input.isIgnoredContact || input.currentState === 'PERSONAL' || input.currentState === 'OPTED_OUT') {
+  if (input.isIgnoredContact || input.currentState === 'PERSONAL') {
     return { action: 'SILENT_IGNORE', nextState: input.currentState };
   }
 
-  // 2. Buyer STOP opt-out (Legal Pack Part 6B)
+  // Allow an opted-out buyer to opt back in with START / RESUME
+  if (input.currentState === 'OPTED_OUT') {
+    if (lower === 'start' || lower === 'resume') {
+      return {
+        action: 'SEND_STATIC_REPLY',
+        nextState: 'BUSINESS_ACTIVE',
+        replyText: `Automated replies for ${input.storeName} are back on. How can I help you today?`,
+        clearOptOut: true,
+      };
+    }
+    return { action: 'SILENT_IGNORE', nextState: 'OPTED_OUT' };
+  }
+
+  // 2. Buyer STOP opt-out (#36 — pauses AI only, never deletes customer data)
   if (lower === 'stop' || lower === 'unsubscribe') {
     return {
       action: 'SEND_STATIC_REPLY',
       nextState: 'OPTED_OUT',
-      replyText: 'You have opted out of automated replies. A human from the store can still message you directly if needed.',
+      replyText:
+        'You have paused automated replies. A human from the store can still message you directly, and your data is not deleted. Reply START anytime to turn automated replies back on.',
+    };
+  }
+
+  // 2b. Buyer HUMAN handoff keyword (#36)
+  if (lower === 'human' || lower === 'agent' || lower === 'speak to human' || lower === 'talk to human') {
+    return {
+      action: 'SEND_STATIC_REPLY',
+      nextState: 'HANDOFF',
+      replyText: `No problem, I have notified ${input.storeName} so a member of the team can take over here.`,
+      triggerHandoff: true,
     };
   }
 
@@ -130,7 +182,11 @@ export function evaluateConversationState(input: InboundStateInput): InboundStat
 
   // 5. Already an active business conversation
   if (input.currentState === 'BUSINESS_ACTIVE') {
-    return { action: 'INVOKE_AI_AGENT', nextState: 'BUSINESS_ACTIVE' };
+    return {
+      action: 'INVOKE_AI_AGENT',
+      nextState: 'BUSINESS_ACTIVE',
+      ...(disclosure ? { prependDisclosure: disclosure } : {}),
+    };
   }
 
   // 6. Resolving AWAITING_INTENT (Step 2 of the two-step greeting)
@@ -143,17 +199,29 @@ export function evaluateConversationState(input: InboundStateInput): InboundStat
       };
     }
     // Reply "1" or any natural buying/store inquiry transitions straight into BUSINESS_ACTIVE
-    return { action: 'INVOKE_AI_AGENT', nextState: 'BUSINESS_ACTIVE' };
+    return {
+      action: 'INVOKE_AI_AGENT',
+      nextState: 'BUSINESS_ACTIVE',
+      ...(disclosure ? { prependDisclosure: disclosure } : {}),
+    };
   }
 
   // 7. Brand new conversation (`NEW`)
   if (input.chatMode === 'DEDICATED_LINE') {
-    return { action: 'INVOKE_AI_AGENT', nextState: 'BUSINESS_ACTIVE' };
+    return {
+      action: 'INVOKE_AI_AGENT',
+      nextState: 'BUSINESS_ACTIVE',
+      ...(disclosure ? { prependDisclosure: disclosure } : {}),
+    };
   }
 
   if (input.chatMode === 'STRICT_BUSINESS') {
     if (hasClearBuyingIntent(lower)) {
-      return { action: 'INVOKE_AI_AGENT', nextState: 'BUSINESS_ACTIVE' };
+      return {
+        action: 'INVOKE_AI_AGENT',
+        nextState: 'BUSINESS_ACTIVE',
+        ...(disclosure ? { prependDisclosure: disclosure } : {}),
+      };
     }
     return { action: 'SILENT_IGNORE', nextState: 'NEW' };
   }
@@ -164,6 +232,7 @@ export function evaluateConversationState(input: InboundStateInput): InboundStat
       action: 'INVOKE_AI_AGENT',
       nextState: 'BUSINESS_ACTIVE',
       prependGreeting: input.customGreeting?.trim() || undefined,
+      ...(disclosure ? { prependDisclosure: disclosure } : {}),
     };
   }
 
@@ -179,6 +248,6 @@ export function evaluateConversationState(input: InboundStateInput): InboundStat
   return {
     action: 'SEND_STATIC_REPLY',
     nextState: 'AWAITING_INTENT',
-    replyText: buildDefaultPreGreeting(input.storeName, input.customGreeting),
+    replyText: buildDefaultPreGreeting(input.storeName, input.customGreeting, input.buyerPrivacyUrl),
   };
 }

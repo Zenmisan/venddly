@@ -1,5 +1,11 @@
 import { prisma } from '@venddly/db';
-import { evaluateStoreStageCaps, formatNairaFromKobo, type StoreRiskStage } from '@venddly/shared';
+import {
+  evaluateProductSellability,
+  evaluateStoreStageCaps,
+  formatNairaFromKobo,
+  getCategoryRule,
+  type StoreRiskStage,
+} from '@venddly/shared';
 import { computeSplitTransaction, PaystackService } from '@venddly/payments';
 import { LLMRouter, type LLMMessage, type LLMToolDefinition } from './llmRouter';
 import { semanticSearchProductIds } from './embeddings';
@@ -67,6 +73,11 @@ const COMMERCE_TOOLS: LLMToolDefinition[] = [
         deliveryAddress: { type: 'string' },
         deliveryZoneId: { type: 'string' },
         cancellationPolicyAgreed: { type: 'boolean', default: false },
+        ageConfirmed: {
+          type: 'boolean',
+          default: false,
+          description: 'Set true only after the buyer explicitly confirmed they are 18 or older for an age-restricted product',
+        },
       },
       required: ['deliveryAddress'],
     },
@@ -105,7 +116,8 @@ export class VenddlySalesAgent {
       `Currency: Always format prices in Naira (₦). Never invent prices, stock counts, or delivery fees — ALWAYS call tools first.`,
       `Payments: Customer payments go to ${store.name} via Paystack. Items are soft-reserved for 30 minutes.`,
       `Cancellation policy: If a product has a cancellation policy or deposit, show it clearly and get explicit buyer agreement before calling createCheckoutOrder.`,
-      `Privacy: If a buyer asks how their chat or order data is handled, share ${(process.env['WEB_APP_URL'] || 'https://venddly.app').replace(/\/$/, '')}/legal/buyer-privacy.`,
+      `Regulated goods & safety: Never offer or take orders for banned categories (tobacco, vapes, firearms/weapons, illegal/controlled/prescription medicines, protected wildlife, SIM cards, currency trading, adult sexual products). Strictly enforce any bannedVariants listed on a product (for example, never sell alcohol sachets or bottles under 200 ml). Never repeat or make cure, treatment, or medical claims for herbal medicines, supplements, or cosmetics. If a product has ageMin 18, ask the buyer to confirm they are 18 or older BEFORE calling createCheckoutOrder, and pass ageConfirmed: true only after they confirm.`,
+      `Privacy: If a buyer asks how their chat or order data is handled, share ${(process.env['WEB_APP_URL'] || 'https://venddly.web.app').replace(/\/$/, '')}/legal/buyer-privacy.`,
       `Escalation: If the buyer asks for a human, refund, dispute, or is frustrated, call handoff immediately.`,
       input.rollingSummary ? `Conversation summary: ${input.rollingSummary}` : '',
       rulesBlock,
@@ -214,6 +226,8 @@ export class VenddlySalesAgent {
         let products: Array<{
           id: string;
           name: string;
+          categoryId: string | null;
+          declarationAcceptedAt: Date | null;
           priceKobo: number;
           stock: number;
           reservedStock: number;
@@ -266,21 +280,44 @@ export class VenddlySalesAgent {
           });
         }
 
-        return products.map((p) => ({
-          id: p.id,
-          name: p.name,
-          price: formatNairaFromKobo(p.priceKobo),
-          priceKobo: p.priceKobo,
-          availableStock: p.isMadeToOrder ? 'Made to order' : Math.max(0, p.stock - p.reservedStock),
-          imageUrls: p.imageUrls,
-          cancellationPolicy: p.cancellationPolicy,
-          variants: p.variants.map((v) => ({
-            id: v.id,
-            label: v.label,
-            price: formatNairaFromKobo(v.priceKobo),
-            availableStock: Math.max(0, v.stock - v.reservedStock),
-          })),
-        }));
+        const storeProofs = await prisma.proofDocument.findMany({
+          where: { storeId: ctx.storeId },
+          select: { productId: true, type: true, status: true, expiresAt: true },
+        });
+        const now = new Date();
+        const sellableProducts = products.filter(
+          (p) =>
+            evaluateProductSellability(
+              {
+                productId: p.id,
+                categoryId: p.categoryId,
+                declarationAcceptedAt: p.declarationAcceptedAt,
+                proofs: storeProofs,
+              },
+              now,
+            ).sellable,
+        );
+
+        return sellableProducts.map((p) => {
+          const rule = getCategoryRule(p.categoryId);
+          return {
+            id: p.id,
+            name: p.name,
+            price: formatNairaFromKobo(p.priceKobo),
+            priceKobo: p.priceKobo,
+            availableStock: p.isMadeToOrder ? 'Made to order' : Math.max(0, p.stock - p.reservedStock),
+            imageUrls: p.imageUrls,
+            cancellationPolicy: p.cancellationPolicy,
+            ...(rule?.ageMin ? { ageMin: rule.ageMin } : {}),
+            ...(rule?.bannedVariants?.length ? { bannedVariants: rule.bannedVariants } : {}),
+            variants: p.variants.map((v) => ({
+              id: v.id,
+              label: v.label,
+              price: formatNairaFromKobo(v.priceKobo),
+              availableStock: Math.max(0, v.stock - v.reservedStock),
+            })),
+          };
+        });
       }
 
       case 'checkDelivery': {
@@ -316,8 +353,22 @@ export class VenddlySalesAgent {
         const variantId = args['variantId'] ? String(args['variantId']) : undefined;
         const quantity = Math.max(1, Number(args['quantity'] || 1));
 
-        const product = await prisma.product.findFirst({ where: { id: productId, storeId: ctx.storeId, isActive: true } });
+        const product = await prisma.product.findFirst({ where: { id: productId, storeId: ctx.storeId, isActive: true, deletedAt: null } });
         if (!product) return { error: 'Product not found in this store' };
+
+        const proofs = await prisma.proofDocument.findMany({
+          where: { storeId: ctx.storeId, OR: [{ productId: null }, { productId: product.id }] },
+          select: { productId: true, type: true, status: true, expiresAt: true },
+        });
+        const check = evaluateProductSellability({
+          productId: product.id,
+          categoryId: product.categoryId,
+          declarationAcceptedAt: product.declarationAcceptedAt,
+          proofs,
+        });
+        if (!check.sellable) {
+          return { error: 'This product is not currently eligible for sale.' };
+        }
 
         const cart = await prisma.cart.upsert({
           where: { customerId: ctx.customerId },
@@ -339,6 +390,36 @@ export class VenddlySalesAgent {
         if (!cart || cart.items.length === 0) return { error: 'Cart is empty' };
         if (!store.payoutVerified || !store.paystackSubaccountCode) {
           return { error: 'Store payout bank is not configured yet; hand off to merchant.' };
+        }
+
+        const proofs = await prisma.proofDocument.findMany({
+          where: { storeId: ctx.storeId },
+          select: { productId: true, type: true, status: true, expiresAt: true },
+        });
+        const now = new Date();
+        let requiresAge18 = false;
+        for (const item of cart.items) {
+          const check = evaluateProductSellability(
+            {
+              productId: item.product.id,
+              categoryId: item.product.categoryId,
+              declarationAcceptedAt: item.product.declarationAcceptedAt,
+              proofs,
+            },
+            now,
+          );
+          if (!check.sellable) {
+            return { error: `${item.product.name} is not currently eligible for sale.` };
+          }
+          if (getCategoryRule(item.product.categoryId)?.ageMin === 18) {
+            requiresAge18 = true;
+          }
+        }
+        if (requiresAge18 && args['ageConfirmed'] !== true) {
+          return {
+            needsAgeConfirmation: true,
+            error: 'This order contains an 18+ age-restricted item. Ask the buyer to confirm they are 18 or older before creating the order.',
+          };
         }
 
         const deliveryAddress = String(args['deliveryAddress'] || '');
@@ -392,6 +473,7 @@ export class VenddlySalesAgent {
             debtRecoveryKobo: split.debtRecoveryKobo,
             deliveryAddress,
             cancellationAgreedAt: args['cancellationPolicyAgreed'] ? new Date() : null,
+            ageConfirmedAt: requiresAge18 && args['ageConfirmed'] === true ? new Date() : null,
             items: {
               create: cart.items.map((i) => ({
                 productId: i.productId,

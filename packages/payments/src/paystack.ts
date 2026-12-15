@@ -61,7 +61,7 @@ export function resolveCreditTopupQuote(params: {
 
 export interface SplitCalculationInput {
   orderTotalKobo: number;
-  platformCutBps: number; // e.g. 350 = 3.50% (includes Paystack fee since bearer is 'account')
+  platformCutBps: number; // e.g. 500 = 5.00% (includes Paystack fee since bearer is 'account')
   outstandingDebtKobo?: number;
   maxDebtRecoveryShareBps?: number; // default 5000 = cap recovery at 50% of merchant share per order
 }
@@ -215,6 +215,16 @@ export class PaystackService {
     await this.request(`/subaccount/${encodeURIComponent(subaccountCode)}`, {
       method: 'PUT',
       body: JSON.stringify({ settlement_schedule: schedule }),
+    });
+  }
+
+  static async updateSubaccountPercentage(
+    subaccountCode: string,
+    percentageCharge: number,
+  ): Promise<void> {
+    await this.request(`/subaccount/${encodeURIComponent(subaccountCode)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ percentage_charge: percentageCharge }),
     });
   }
 

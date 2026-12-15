@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PROOF_TYPES } from './categories';
 import {
   CANCELLATION_FEE_CATEGORIES,
   CHAT_MODES,
@@ -58,10 +59,18 @@ export const cancellationPolicySchema = z.object({
   noticeText: z.string().max(500).optional(),
 });
 
+export const categoryFieldsSchema = z.record(
+  z.string(),
+  z.union([z.string(), z.number(), z.array(z.string())]),
+);
+
 export const createProductSchema = z.object({
   name: z.string().min(1).max(160),
   description: z.string().max(2000).optional(),
   category: z.string().max(80).optional(),
+  categoryId: z.string().max(64).nullable().optional(),
+  categoryFields: categoryFieldsSchema.optional(),
+  acceptDeclaration: z.boolean().optional(),
   priceKobo: z.number().int().nonnegative(),
   stock: z.number().int().nonnegative().default(0),
   isMadeToOrder: z.boolean().default(false),
@@ -70,6 +79,20 @@ export const createProductSchema = z.object({
   imageUrls: z.array(z.string().url()).max(5).default([]),
   variants: z.array(productVariantInputSchema).default([]),
   cancellationPolicy: cancellationPolicySchema.optional(),
+});
+
+export const createProofDocumentSchema = z.object({
+  productId: uuidSchema.nullable().optional(),
+  type: z.enum(PROOF_TYPES),
+  number: z.string().max(120).nullable().optional(),
+  fileUrl: z.string().url(),
+  issuedAt: z.string().datetime().nullable().optional(),
+  expiresAt: z.string().datetime().nullable().optional(),
+});
+
+export const reviewProofDocumentSchema = z.object({
+  status: z.enum(['APPROVED', 'REJECTED']),
+  reviewerNote: z.string().max(500).nullable().optional(),
 });
 
 export const adjustStockSchema = z.object({

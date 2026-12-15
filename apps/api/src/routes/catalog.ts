@@ -3,14 +3,121 @@ import * as XLSX from 'xlsx';
 import { prisma } from '@venddly/db';
 import { getCatalogIndexStats } from '@venddly/ai-engine';
 import { embedProductQueue } from '@venddly/workers';
-import { adjustStockSchema, aiRuleSchema, createProductSchema, deliveryZoneSchema } from '@venddly/shared';
+import {
+  adjustStockSchema,
+  aiRuleSchema,
+  createProductSchema,
+  createProofDocumentSchema,
+  deliveryZoneSchema,
+  evaluateProductSellability,
+  getCategoryRule,
+  reviewProofDocumentSchema,
+  type ProofDocumentDto,
+  type ProofStatus,
+  type ProofType,
+} from '@venddly/shared';
 import { createR2PresignedPutUrl, validateUploadRequest } from '../lib/r2';
-import { requireStoreRole } from '../middleware/auth';
+import { requireAuth, requireStoreRole } from '../middleware/auth';
+
+const ALLOWED_PROOF_MIME_TYPES = new Map<string, string>([
+  ['image/jpeg', 'jpg'],
+  ['image/png', 'png'],
+  ['image/webp', 'webp'],
+  ['application/pdf', 'pdf'],
+]);
+
+function serializeProof(p: {
+  id: string;
+  storeId: string;
+  productId: string | null;
+  type: string;
+  number: string | null;
+  fileUrl: string;
+  issuedAt: Date | null;
+  expiresAt: Date | null;
+  status: string;
+  reviewerNote: string | null;
+  createdAt: Date;
+}): ProofDocumentDto {
+  return {
+    id: p.id,
+    storeId: p.storeId,
+    productId: p.productId,
+    type: p.type as ProofType,
+    number: p.number,
+    fileUrl: p.fileUrl,
+    issuedAt: p.issuedAt ? p.issuedAt.toISOString() : null,
+    expiresAt: p.expiresAt ? p.expiresAt.toISOString() : null,
+    status: p.status as ProofStatus,
+    reviewerNote: p.reviewerNote,
+    createdAt: p.createdAt.toISOString(),
+  };
+}
+
+function withSellability<
+  T extends {
+    id: string;
+    categoryId: string | null;
+    categoryFields: unknown;
+    declarationAcceptedAt: Date | null;
+  },
+>(
+  product: T,
+  proofs: ReadonlyArray<{ productId: string | null; type: string; status: string; expiresAt: Date | null }>,
+  now = new Date(),
+) {
+  const { sellable, blockedReason } = evaluateProductSellability(
+    {
+      productId: product.id,
+      categoryId: product.categoryId,
+      declarationAcceptedAt: product.declarationAcceptedAt,
+      proofs,
+    },
+    now,
+  );
+  return {
+    ...product,
+    categoryFields: (product.categoryFields ?? {}) as Record<string, string | number | string[]>,
+    declarationAcceptedAt: product.declarationAcceptedAt ? product.declarationAcceptedAt.toISOString() : null,
+    sellable,
+    blockedReason,
+  };
+}
+
+async function requireAdmin(
+  request: Parameters<typeof requireAuth>[0],
+  reply: Parameters<typeof requireAuth>[1],
+): Promise<{ reviewerId: string } | null> {
+  const adminKey = process.env['ADMIN_API_KEY']?.trim();
+  const headerKey = request.headers['x-admin-key'];
+  if (adminKey && typeof headerKey === 'string' && headerKey === adminKey) {
+    return { reviewerId: 'admin-api-key' };
+  }
+
+  const user = await requireAuth(request, reply);
+  if (!user) return null;
+
+  const allowedEmails = (process.env['ADMIN_EMAILS'] || 'zenmisan@gmail.com')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  const allowedIds = (process.env['ADMIN_USER_IDS'] || '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
+
+  if (allowedEmails.includes(user.email.toLowerCase()) || allowedIds.includes(user.id)) {
+    return { reviewerId: user.id };
+  }
+
+  reply.status(403).send({ error: { code: 'FORBIDDEN', message: 'Admin access required.' } });
+  return null;
+}
 
 export async function registerCatalogRoutes(app: FastifyInstance) {
   app.get<{
     Params: { storeId: string };
-    Querystring: { q?: string; category?: string; includeHidden?: string; cursor?: string; limit?: string };
+    Querystring: { q?: string; category?: string; categoryId?: string; includeHidden?: string; cursor?: string; limit?: string };
   }>(
     '/api/v1/stores/:storeId/products',
     async (request, reply) => {
@@ -20,13 +127,14 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
       const limit = Math.min(100, Math.max(1, Number(request.query.limit || 25)));
       const q = request.query.q?.trim();
       const includeHidden = request.query.includeHidden === 'true';
-      const [items, indexStats] = await Promise.all([
+      const [items, indexStats, proofs] = await Promise.all([
         prisma.product.findMany({
           where: {
             storeId: request.params.storeId,
             deletedAt: null,
             ...(includeHidden ? {} : { isActive: true }),
             ...(request.query.category ? { category: request.query.category } : {}),
+            ...(request.query.categoryId ? { categoryId: request.query.categoryId } : {}),
             ...(q ? { OR: [{ name: { contains: q, mode: 'insensitive' } }, { description: { contains: q, mode: 'insensitive' } }] } : {}),
           },
           include: { variants: true },
@@ -35,10 +143,15 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
           ...(request.query.cursor ? { cursor: { id: request.query.cursor }, skip: 1 } : {}),
         }),
         getCatalogIndexStats(request.params.storeId),
+        prisma.proofDocument.findMany({
+          where: { storeId: request.params.storeId },
+          select: { productId: true, type: true, status: true, expiresAt: true },
+        }),
       ]);
 
+      const now = new Date();
       const hasMore = items.length > limit;
-      const sliced = hasMore ? items.slice(0, limit) : items;
+      const sliced = (hasMore ? items.slice(0, limit) : items).map((p) => withSellability(p, proofs, now));
       return {
         items: sliced,
         nextCursor: hasMore ? (sliced[sliced.length - 1]?.id ?? null) : null,
@@ -54,12 +167,18 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
       const access = await requireStoreRole(request, reply, request.params.storeId);
       if (!access) return;
 
-      const product = await prisma.product.findFirst({
-        where: { id: request.params.productId, storeId: request.params.storeId, deletedAt: null },
-        include: { variants: true },
-      });
+      const [product, proofs] = await Promise.all([
+        prisma.product.findFirst({
+          where: { id: request.params.productId, storeId: request.params.storeId, deletedAt: null },
+          include: { variants: true },
+        }),
+        prisma.proofDocument.findMany({
+          where: { storeId: request.params.storeId, OR: [{ productId: null }, { productId: request.params.productId }] },
+          select: { productId: true, type: true, status: true, expiresAt: true },
+        }),
+      ]);
       if (!product) return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Product not found.' } });
-      return { product };
+      return { product: withSellability(product, proofs) };
     },
   );
 
@@ -72,18 +191,34 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: { code: 'VALIDATION_ERROR', message: 'Invalid product details.', fieldErrors: parsed.error.flatten().fieldErrors } });
     }
 
-    const { variants, cancellationPolicy, ...rest } = parsed.data;
+    const { variants, cancellationPolicy, acceptDeclaration, categoryId, categoryFields, ...rest } = parsed.data;
+    if (categoryId) {
+      const rule = getCategoryRule(categoryId);
+      if (!rule || rule.level === 'BANNED') {
+        return reply.status(400).send({
+          error: { code: 'BANNED_CATEGORY', message: 'This product category is not allowed on Venddly.' },
+        });
+      }
+    }
+
     const product = await prisma.product.create({
       data: {
         ...rest,
         storeId: request.params.storeId,
+        ...(categoryId !== undefined ? { categoryId } : {}),
+        ...(categoryFields !== undefined ? { categoryFields } : {}),
+        ...(acceptDeclaration ? { declarationAcceptedAt: new Date() } : {}),
         ...(cancellationPolicy ? { cancellationPolicy } : {}),
         variants: { create: variants.map(({ id: _id, ...v }) => v) },
       },
       include: { variants: true },
     });
+    const proofs = await prisma.proofDocument.findMany({
+      where: { storeId: request.params.storeId, productId: null },
+      select: { productId: true, type: true, status: true, expiresAt: true },
+    });
     await embedProductQueue.add(`embed:${product.id}`, { productId: product.id, storeId: request.params.storeId }).catch(() => {});
-    return reply.status(201).send({ product });
+    return reply.status(201).send({ product: withSellability(product, proofs) });
   });
 
   app.patch<{ Params: { storeId: string; productId: string } }>(
@@ -102,7 +237,16 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
       });
       if (!existing) return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Product not found.' } });
 
-      const { variants, ...rest } = parsed.data;
+      const { variants, acceptDeclaration, categoryId, categoryFields, ...rest } = parsed.data;
+      if (categoryId) {
+        const rule = getCategoryRule(categoryId);
+        if (!rule || rule.level === 'BANNED') {
+          return reply.status(400).send({
+            error: { code: 'BANNED_CATEGORY', message: 'This product category is not allowed on Venddly.' },
+          });
+        }
+      }
+
       const product = await prisma.$transaction(async (tx) => {
         if (variants !== undefined) {
           await tx.productVariant.deleteMany({ where: { productId: existing.id } });
@@ -111,13 +255,20 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
           where: { id: existing.id },
           data: {
             ...rest,
+            ...(categoryId !== undefined ? { categoryId } : {}),
+            ...(categoryFields !== undefined ? { categoryFields } : {}),
+            ...(acceptDeclaration === true ? { declarationAcceptedAt: new Date() } : {}),
             ...(variants !== undefined ? { variants: { create: variants.map(({ id: _id, ...v }) => v) } } : {}),
           },
           include: { variants: true },
         });
       });
+      const proofs = await prisma.proofDocument.findMany({
+        where: { storeId: request.params.storeId, OR: [{ productId: null }, { productId: product.id }] },
+        select: { productId: true, type: true, status: true, expiresAt: true },
+      });
       await embedProductQueue.add(`embed:${product.id}`, { productId: product.id, storeId: request.params.storeId }).catch(() => {});
-      return { product };
+      return { product: withSellability(product, proofs) };
     },
   );
 
@@ -321,4 +472,160 @@ export async function registerCatalogRoutes(app: FastifyInstance) {
       return { ok: true };
     },
   );
+
+  // Proof Documents for regulated product categories (request #40 A2)
+  app.post<{ Params: { storeId: string } }>('/api/v1/stores/:storeId/proofs/upload-url', async (request, reply) => {
+    const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER', 'INVENTORY_MANAGER']);
+    if (!access) return;
+
+    const { contentType, sizeBytes } = (request.body ?? {}) as { contentType?: string; sizeBytes?: number };
+    const ext = contentType ? ALLOWED_PROOF_MIME_TYPES.get(contentType) : undefined;
+    if (!ext) {
+      return reply.status(400).send({ error: { code: 'INVALID_UPLOAD', message: 'Only JPEG, PNG, WebP, or PDF proof files are supported.' } });
+    }
+    if (!Number.isFinite(sizeBytes) || !sizeBytes || sizeBytes <= 0 || sizeBytes > 10 * 1024 * 1024) {
+      return reply.status(400).send({ error: { code: 'INVALID_UPLOAD', message: 'Proof file must be between 1 byte and 10 MB.' } });
+    }
+
+    const objectKey = `stores/${request.params.storeId}/proofs/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+    return createR2PresignedPutUrl({ objectKey, contentType: contentType! });
+  });
+
+  app.get<{ Params: { storeId: string }; Querystring: { productId?: string; status?: string } }>(
+    '/api/v1/stores/:storeId/proofs',
+    async (request, reply) => {
+      const access = await requireStoreRole(request, reply, request.params.storeId);
+      if (!access) return;
+
+      const items = await prisma.proofDocument.findMany({
+        where: {
+          storeId: request.params.storeId,
+          ...(request.query.productId ? { productId: request.query.productId } : {}),
+          ...(request.query.status ? { status: request.query.status } : {}),
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+      return { items: items.map(serializeProof) };
+    },
+  );
+
+  app.post<{ Params: { storeId: string } }>('/api/v1/stores/:storeId/proofs', async (request, reply) => {
+    const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER', 'INVENTORY_MANAGER']);
+    if (!access) return;
+
+    const parsed = createProofDocumentSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(400).send({
+        error: { code: 'VALIDATION_ERROR', message: 'Invalid proof document details.', fieldErrors: parsed.error.flatten().fieldErrors },
+      });
+    }
+
+    if (parsed.data.productId) {
+      const ownsProduct = await prisma.product.findFirst({
+        where: { id: parsed.data.productId, storeId: request.params.storeId, deletedAt: null },
+        select: { id: true },
+      });
+      if (!ownsProduct) {
+        return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Product not found in this store.' } });
+      }
+    }
+
+    const proof = await prisma.proofDocument.create({
+      data: {
+        storeId: request.params.storeId,
+        productId: parsed.data.productId ?? null,
+        type: parsed.data.type,
+        number: parsed.data.number ?? null,
+        fileUrl: parsed.data.fileUrl,
+        issuedAt: parsed.data.issuedAt ? new Date(parsed.data.issuedAt) : null,
+        expiresAt: parsed.data.expiresAt ? new Date(parsed.data.expiresAt) : null,
+        status: 'PENDING',
+      },
+    });
+    return reply.status(201).send({ proof: serializeProof(proof) });
+  });
+
+  app.delete<{ Params: { storeId: string; proofId: string } }>(
+    '/api/v1/stores/:storeId/proofs/:proofId',
+    async (request, reply) => {
+      const access = await requireStoreRole(request, reply, request.params.storeId, ['OWNER', 'INVENTORY_MANAGER']);
+      if (!access) return;
+
+      const existing = await prisma.proofDocument.findFirst({
+        where: { id: request.params.proofId, storeId: request.params.storeId },
+      });
+      if (!existing) return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Proof document not found.' } });
+      if (existing.status !== 'PENDING') {
+        return reply.status(409).send({
+          error: { code: 'PROOF_NOT_PENDING', message: 'Only pending proof documents can be deleted.' },
+        });
+      }
+
+      await prisma.proofDocument.delete({ where: { id: existing.id } });
+      return { ok: true };
+    },
+  );
+
+  // Admin proof review queue (request #40 A4)
+  app.get<{ Querystring: { status?: string } }>('/api/v1/admin/proofs', async (request, reply) => {
+    const admin = await requireAdmin(request, reply);
+    if (!admin) return;
+
+    const status = request.query.status || 'PENDING';
+    const items = await prisma.proofDocument.findMany({
+      where: status === 'ALL' ? {} : { status },
+      include: {
+        store: { select: { id: true, name: true } },
+        product: { select: { id: true, name: true, categoryId: true } },
+      },
+      orderBy: { createdAt: 'asc' },
+      take: 100,
+    });
+    return {
+      items: items.map((p) => ({
+        ...serializeProof(p),
+        storeName: p.store.name,
+        productName: p.product?.name ?? null,
+        productCategoryId: p.product?.categoryId ?? null,
+      })),
+    };
+  });
+
+  app.patch<{ Params: { proofId: string } }>('/api/v1/admin/proofs/:proofId', async (request, reply) => {
+    const admin = await requireAdmin(request, reply);
+    if (!admin) return;
+
+    const parsed = reviewProofDocumentSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(400).send({ error: { code: 'VALIDATION_ERROR', message: 'Invalid review decision.' } });
+    }
+
+    const existing = await prisma.proofDocument.findUnique({ where: { id: request.params.proofId } });
+    if (!existing) return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Proof document not found.' } });
+
+    const updated = await prisma.proofDocument.update({
+      where: { id: existing.id },
+      data: {
+        status: parsed.data.status,
+        reviewerNote: parsed.data.reviewerNote ?? null,
+        reviewedBy: admin.reviewerId,
+        reviewedAt: new Date(),
+      },
+    });
+
+    await prisma.notification.create({
+      data: {
+        storeId: updated.storeId,
+        type: 'PROOF_REVIEWED',
+        title: parsed.data.status === 'APPROVED' ? 'Proof document approved' : 'Proof document needs attention',
+        body:
+          parsed.data.status === 'APPROVED'
+            ? `Your ${updated.type} proof has been approved. Covered products can now be sold by the AI.`
+            : `Your ${updated.type} proof was rejected.${parsed.data.reviewerNote ? ` Reason: ${parsed.data.reviewerNote}` : ''}`,
+        dataJson: { proofId: updated.id, productId: updated.productId, status: updated.status },
+      },
+    });
+
+    return { proof: serializeProof(updated) };
+  });
 }

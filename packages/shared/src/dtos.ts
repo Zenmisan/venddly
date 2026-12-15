@@ -12,6 +12,7 @@ import type {
   SubscriptionStatus,
   WhatsAppStatus,
 } from './constants';
+import type { ProductBlockedReason, ProofStatus, ProofType } from './categories';
 import type {
   AiGuardrailsInput,
   BusinessHoursInput,
@@ -186,12 +187,39 @@ export interface ProductVariantDto {
   reservedStock: number;
 }
 
+export interface ProofDocumentDto {
+  id: string;
+  storeId: string;
+  productId: string | null;
+  type: ProofType;
+  number: string | null;
+  fileUrl: string;
+  issuedAt: string | null;
+  expiresAt: string | null;
+  status: ProofStatus;
+  reviewerNote: string | null;
+  createdAt: string;
+}
+
+export interface ProductCategoryPart {
+  categoryId: string | null;
+  categoryFields: Record<string, string | number | string[]>;
+  declarationAcceptedAt: string | null;
+  sellable: boolean;
+  blockedReason: ProductBlockedReason | null;
+}
+
 export interface ProductWithVariants {
   id: string;
   storeId: string;
   name: string;
   description: string | null;
   category: string | null;
+  categoryId?: string | null;
+  categoryFields?: Record<string, string | number | string[]>;
+  declarationAcceptedAt?: string | null;
+  sellable?: boolean;
+  blockedReason?: ProductBlockedReason | null;
   priceKobo: number;
   stock: number;
   reservedStock: number;

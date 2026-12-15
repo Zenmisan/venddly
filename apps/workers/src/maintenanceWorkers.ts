@@ -241,6 +241,113 @@ export function startMaintenanceSweeps() {
           );
         }
       }
+
+      // 5. 30-day synced-contact & closed-account data retention sweep (#37)
+      const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      const disconnectedConns = await prisma.whatsAppConnection.findMany({
+        where: {
+          status: { in: ['DISCONNECTED', 'LOGGED_OUT'] },
+          lastDisconnectAt: { lte: thirtyDaysAgo },
+        },
+        select: { id: true, storeId: true },
+        take: 100,
+      });
+
+      for (const conn of disconnectedConns) {
+        const deleted = await prisma.syncedContact.deleteMany({ where: { storeId: conn.storeId } });
+        if (deleted.count > 0) {
+          await prisma.whatsAppConnection.update({
+            where: { id: conn.id },
+            data: { contactSyncDone: false },
+          });
+        }
+      }
+
+      const agedDeletions = await prisma.notification.findMany({
+        where: {
+          type: 'ACCOUNT_DELETION_REQUESTED',
+          createdAt: { lte: thirtyDaysAgo },
+        },
+        select: { id: true, storeId: true },
+        take: 50,
+      });
+
+      for (const req of agedDeletions) {
+        await prisma.syncedContact.deleteMany({ where: { storeId: req.storeId } });
+        await prisma.conversation.deleteMany({ where: { storeId: req.storeId } });
+        await prisma.customer.deleteMany({ where: { storeId: req.storeId } });
+        await prisma.notification.update({
+          where: { id: req.id },
+          data: { type: 'ACCOUNT_DELETION_COMPLETED', readAt: now },
+        });
+      }
+
+      // 6. Proof document expiry sweep & 14d / 1d warnings (#40 A2)
+      const proofWarnWindows = [
+        { days: 14, label: '14 days' },
+        { days: 1, label: '1 day' },
+      ];
+      for (const w of proofWarnWindows) {
+        const cutoff = new Date(now.getTime() + w.days * 24 * 60 * 60 * 1000);
+        const minWin = w.days === 14 ? new Date(now.getTime() + 24 * 60 * 60 * 1000) : now;
+        const expiringProofs = await prisma.proofDocument.findMany({
+          where: { status: 'APPROVED', expiresAt: { gt: minWin, lte: cutoff } },
+          take: 50,
+        });
+        for (const p of expiringProofs) {
+          const dedupeKey = `proof_expiry_warn:${p.id}:${w.days}d`;
+          const claimed = await redis.set(dedupeKey, '1', 'EX', 15 * 24 * 60 * 60, 'NX');
+          if (!claimed) continue;
+
+          await prisma.notification.create({
+            data: {
+              storeId: p.storeId,
+              type: 'PROOF_EXPIRING',
+              title: `Proof document expires in ${w.label}`,
+              body: `Your ${p.type} proof expires on ${p.expiresAt?.toDateString() ?? 'soon'}. Upload a renewed copy so the AI can keep selling covered products.`,
+              dataJson: { proofId: p.id, productId: p.productId, daysLeft: w.days },
+            },
+          });
+          await sendStoreAlertEmail({
+            storeId: p.storeId,
+            subject: `Action needed: your ${p.type} proof expires in ${w.label}`,
+            headline: `Proof document expires in ${w.label}`,
+            body: `Your ${p.type} proof expires on ${p.expiresAt?.toDateString() ?? 'soon'}. Upload a renewed document in Catalog so covered products stay sellable.`,
+            ctaLabel: 'Open Catalog',
+            ctaPath: '/app/catalog',
+          });
+        }
+      }
+
+      const expiredProofs = await prisma.proofDocument.findMany({
+        where: { status: 'APPROVED', expiresAt: { lte: now } },
+        take: 100,
+      });
+      for (const p of expiredProofs) {
+        const res = await prisma.proofDocument.updateMany({
+          where: { id: p.id, status: 'APPROVED', expiresAt: { lte: now } },
+          data: { status: 'EXPIRED' },
+        });
+        if (res.count === 0) continue;
+
+        await prisma.notification.create({
+          data: {
+            storeId: p.storeId,
+            type: 'PROOF_EXPIRED',
+            title: 'Proof document expired',
+            body: `Your ${p.type} proof has expired. Covered products are paused from AI sales until you upload a valid renewal.`,
+            dataJson: { proofId: p.id, productId: p.productId },
+          },
+        });
+        await sendStoreAlertEmail({
+          storeId: p.storeId,
+          subject: `Your ${p.type} proof has expired`,
+          headline: 'Proof document expired',
+          body: `Your ${p.type} proof expired and covered products have been paused from AI sales. Upload a renewed document in Catalog to resume.`,
+          ctaLabel: 'Open Catalog',
+          ctaPath: '/app/catalog',
+        });
+      }
     } catch (err) {
       console.error('[MaintenanceSweep] Error:', err);
     }

@@ -92,6 +92,13 @@ export function startInboundWorker() {
       });
 
       const isAiPaused = Boolean(conversation.aiPausedUntil && conversation.aiPausedUntil > now);
+      const hasPriorAiReply = Boolean(
+        await prisma.message.findFirst({
+          where: { conversationId: conversation.id, sender: 'AI' },
+          select: { id: true },
+        }),
+      );
+      const webAppUrl = (process.env['WEB_APP_URL'] || 'https://venddly.web.app').replace(/\/$/, '');
 
       // 5. Run deterministic Conversation State Machine
       const decision = evaluateConversationState({
@@ -106,6 +113,8 @@ export function startInboundWorker() {
         awayMessageEnabled: store.awayMessageEnabled,
         awayMessageText: store.awayMessageText,
         awayMessageAlreadySent: Boolean(conversation.awayMsgSentAt),
+        aiDisclosureSent: hasPriorAiReply,
+        buyerPrivacyUrl: `${webAppUrl}/legal/buyer-privacy`,
       });
 
       // Never store message content for personal chats (Legal Pack Part 4 & Part 7)
@@ -149,12 +158,19 @@ export function startInboundWorker() {
           data: {
             state: decision.nextState,
             ...(decision.markAwaySent ? { awayMsgSentAt: new Date() } : {}),
+            ...(decision.triggerHandoff ? { aiPausedReason: 'HANDOFF' } : {}),
+            ...(decision.clearOptOut ? { aiPausedReason: null, aiPausedUntil: null } : {}),
           },
         });
         if (decision.nextState === 'OPTED_OUT') {
           await prisma.customer.update({
             where: { id: customer.id },
             data: { optedOut: true, optedOutAt: new Date() },
+          });
+        } else if (decision.clearOptOut) {
+          await prisma.customer.update({
+            where: { id: customer.id },
+            data: { optedOut: false, optedOutAt: null },
           });
         }
 
@@ -169,6 +185,19 @@ export function startInboundWorker() {
           conversationId: conversation.id,
         });
         await publishStoreEvent(storeId, 'message.sent', { conversationId: conversation.id, message: aiMsg });
+
+        if (decision.triggerHandoff) {
+          const notif = await prisma.notification.create({
+            data: {
+              storeId,
+              type: 'HANDOFF',
+              title: `${customer.name || customer.phoneNumber || 'A customer'} asked for a human`,
+              body: content.slice(0, 140),
+              dataJson: { conversationId: conversation.id, customerId: customer.id },
+            },
+          });
+          await publishStoreEvent(storeId, 'notification.new', { notification: notif });
+        }
         return;
       }
 
@@ -195,9 +224,9 @@ export function startInboundWorker() {
         rollingSummary: conversation.rollingSummary,
       });
 
-      const finalReply = decision.prependGreeting
-        ? `${decision.prependGreeting}\n\n${agentResult.replyText}`
-        : agentResult.replyText;
+      const prefixParts = [decision.prependDisclosure, decision.prependGreeting].filter(Boolean);
+      const finalReply =
+        prefixParts.length > 0 ? `${prefixParts.join('\n\n')}\n\n${agentResult.replyText}` : agentResult.replyText;
 
       // Update conversation state & deduct usage
       await prisma.conversation.update({

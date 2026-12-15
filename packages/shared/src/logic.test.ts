@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { evaluateProductSellability } from './categories';
 import {
   canSwitchToFreeOrPayg,
   demoteStageOnDispute,
@@ -227,5 +228,69 @@ describe('isTrialExpired', () => {
     expect(isTrialExpired({ status: 'ACTIVE', trialEndsAt: past }, now)).toBe(false);
     expect(isTrialExpired({ status: 'TRIALING', trialEndsAt: null }, now)).toBe(false);
     expect(isTrialExpired(null, now)).toBe(false);
+  });
+});
+
+describe('evaluateProductSellability (#40 category rules)', () => {
+  const now = new Date('2026-12-15T12:00:00Z');
+  const future = new Date('2027-06-01T00:00:00Z');
+  const past = new Date('2026-12-01T00:00:00Z');
+
+  test('allows legacy uncategorized products during grace period and STANDARD categories', () => {
+    expect(evaluateProductSellability({ productId: 'p1', categoryId: null, declarationAcceptedAt: null, proofs: [] }, now)).toEqual({
+      sellable: true,
+      blockedReason: null,
+    });
+    expect(evaluateProductSellability({ productId: 'p1', categoryId: 'clothing', declarationAcceptedAt: null, proofs: [] }, now)).toEqual({
+      sellable: true,
+      blockedReason: null,
+    });
+  });
+
+  test('blocks BANNED categories and DECLARATION categories until accepted', () => {
+    expect(evaluateProductSellability({ productId: 'p1', categoryId: 'banned_tobacco', declarationAcceptedAt: null, proofs: [] }, now)).toEqual({
+      sellable: false,
+      blockedReason: 'BANNED',
+    });
+    expect(evaluateProductSellability({ productId: 'p1', categoryId: 'phones', declarationAcceptedAt: null, proofs: [] }, now)).toEqual({
+      sellable: false,
+      blockedReason: 'NEEDS_DECLARATION',
+    });
+    expect(evaluateProductSellability({ productId: 'p1', categoryId: 'phones', declarationAcceptedAt: now, proofs: [] }, now)).toEqual({
+      sellable: true,
+      blockedReason: null,
+    });
+  });
+
+  test('enforces PRODUCT and STORE proof status and expiry', () => {
+    expect(evaluateProductSellability({ productId: 'p1', categoryId: 'cosmetics', declarationAcceptedAt: null, proofs: [] }, now)).toEqual({
+      sellable: false,
+      blockedReason: 'NEEDS_PROOF',
+    });
+    expect(
+      evaluateProductSellability(
+        { productId: 'p1', categoryId: 'cosmetics', declarationAcceptedAt: null, proofs: [{ productId: 'p1', type: 'NAFDAC_REG', status: 'PENDING', expiresAt: future }] },
+        now,
+      ),
+    ).toEqual({ sellable: false, blockedReason: 'PROOF_PENDING' });
+    expect(
+      evaluateProductSellability(
+        { productId: 'p1', categoryId: 'cosmetics', declarationAcceptedAt: null, proofs: [{ productId: 'p1', type: 'NAFDAC_REG', status: 'APPROVED', expiresAt: past }] },
+        now,
+      ),
+    ).toEqual({ sellable: false, blockedReason: 'PROOF_EXPIRED' });
+    expect(
+      evaluateProductSellability(
+        { productId: 'p1', categoryId: 'cosmetics', declarationAcceptedAt: null, proofs: [{ productId: 'p1', type: 'NAFDAC_REG', status: 'APPROVED', expiresAt: future }] },
+        now,
+      ),
+    ).toEqual({ sellable: true, blockedReason: null });
+    // Store-scoped proof (productId: null) satisfies PCN_LICENCE for medicines_otc
+    expect(
+      evaluateProductSellability(
+        { productId: 'p2', categoryId: 'medicines_otc', declarationAcceptedAt: null, proofs: [{ productId: null, type: 'PCN_LICENCE', status: 'APPROVED', expiresAt: future }] },
+        now,
+      ),
+    ).toEqual({ sellable: true, blockedReason: null });
   });
 });

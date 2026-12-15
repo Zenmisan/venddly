@@ -90,10 +90,16 @@
 
 | Method & Path | Role | Request Schema | Response |
 |---|---|---|---|
-| `GET /api/v1/stores/:storeId/products` | Any member | `?q=&category=&includeHidden=true&cursor=&limit=` | `Paginated<ProductWithVariants> & { aiIndexedCount: number, productCount: number }` *(excludes soft-deleted `deletedAt !== null`; pass `includeHidden=true` to see `isActive: false` items)* |
+| `GET /api/v1/stores/:storeId/products` | Any member | `?q=&category=&categoryId=&includeHidden=true&cursor=&limit=` | `Paginated<ProductWithVariants> & { aiIndexedCount: number, productCount: number }` *(each product includes `categoryId`, `categoryFields`, `declarationAcceptedAt`, `sellable`, `blockedReason`)* |
 | `GET /api/v1/stores/:storeId/products/:productId` | Any member | None | `{ product: ProductWithVariants }` |
-| `POST /api/v1/stores/:storeId/products` | `OWNER`, `INVENTORY_MANAGER` | `createProductSchema` *(includes `isActive`)* | `{ product }` |
-| `PATCH /api/v1/stores/:storeId/products/:productId` | `OWNER`, `INVENTORY_MANAGER` | `createProductSchema.partial()` *(supports `isActive` and `variants`)* | `{ product }` |
+| `POST /api/v1/stores/:storeId/products` | `OWNER`, `INVENTORY_MANAGER` | `createProductSchema` *(includes `isActive`, `categoryId`, `categoryFields`, `acceptDeclaration`; rejects `BANNED` with `400 BANNED_CATEGORY`)* | `{ product }` |
+| `PATCH /api/v1/stores/:storeId/products/:productId` | `OWNER`, `INVENTORY_MANAGER` | `createProductSchema.partial()` *(supports `isActive`, `variants`, `categoryId`, `categoryFields`, `acceptDeclaration`)* | `{ product }` |
+| `POST /api/v1/stores/:storeId/proofs/upload-url` | `OWNER`, `INVENTORY_MANAGER` | `{ contentType: string, sizeBytes: number }` *(JPEG/PNG/WebP/PDF, max 10 MB)* | `{ uploadUrl: string, publicUrl: string }` |
+| `GET /api/v1/stores/:storeId/proofs` | Any member | `?productId=&status=` | `{ items: ProofDocumentDto[] }` |
+| `POST /api/v1/stores/:storeId/proofs` | `OWNER`, `INVENTORY_MANAGER` | `createProofDocumentSchema` | `{ proof: ProofDocumentDto }` |
+| `DELETE /api/v1/stores/:storeId/proofs/:proofId` | `OWNER`, `INVENTORY_MANAGER` | None | `{ ok: true }` *(`409 PROOF_NOT_PENDING` if already reviewed)* |
+| `GET /api/v1/admin/proofs` | Admin | `?status=PENDING\|APPROVED\|REJECTED\|EXPIRED\|ALL` | `{ items: Array<ProofDocumentDto & { storeName, productName, productCategoryId }> }` |
+| `PATCH /api/v1/admin/proofs/:proofId` | Admin | `{ status: "APPROVED" \| "REJECTED", reviewerNote?: string \| null }` | `{ proof: ProofDocumentDto }` |
 | `DELETE /api/v1/stores/:storeId/products/:productId` | `OWNER`, `INVENTORY_MANAGER` | None | `{ ok: true }` *(sets `deletedAt`, separate from hiding via `isActive: false`)* |
 | `POST /api/v1/stores/:storeId/products/:productId/stock` | `OWNER`, `INVENTORY_MANAGER` | `adjustStockSchema` | `{ stock: number, reservedStock: number, isLowStock: boolean }` |
 | `POST /api/v1/stores/:storeId/products/upload-url` | `OWNER`, `INVENTORY_MANAGER` | `{ contentType: string, sizeBytes: number }` | `{ uploadUrl: string, publicUrl: string }` (Cloudflare R2 presigned PUT) |
