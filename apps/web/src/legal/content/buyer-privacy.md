@@ -6,6 +6,10 @@ For people who chat with a store that uses Venddly on WhatsApp.
 
 Stores that use Venddly can have an AI assistant answer their WhatsApp chats. The AI tells you this in its first reply. You can ask for a person on the store's team at any time.
 
+## Who you are buying from
+
+You are buying from the store, not from Venddly. The store is the seller and is responsible for its products, delivery and refunds. Venddly provides the chat and order tools the store uses.
+
 ## Who uses your data
 
 The store you are chatting with decides how your data is used. It is the data controller. Venddly runs the chat assistant and order tools for the store and handles your data only on the store's instructions. Venddly is the store's data processor.

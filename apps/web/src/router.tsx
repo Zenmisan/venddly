@@ -22,6 +22,8 @@ function page<M, K extends keyof M>(load: () => Promise<M>, name: K): M[K] {
 }
 
 const MerchantLayout = page(() => import('./layouts/MerchantLayout'), 'MerchantLayout');
+const AdminLayout = page(() => import('./pages/admin/AdminPages'), 'AdminLayout');
+const AdminProofsPage = page(() => import('./pages/admin/AdminPages'), 'AdminProofsPage');
 const OnboardingLayout = page(() => import('./layouts/OnboardingLayout'), 'OnboardingLayout');
 const OnboardingStepRoute = page(() => import('./layouts/OnboardingLayout'), 'OnboardingStepRoute');
 const HomePage = page(() => import('./pages/merchant/HomePage'), 'HomePage');
@@ -149,6 +151,16 @@ export const routes: RouteObject[] = [
           { index: true, element: <Navigate to="/onboarding/welcome" replace /> },
           { path: 'welcome', element: <WelcomePage /> },
           { path: ':step', element: <OnboardingStepRoute /> },
+        ],
+      },
+
+      // Venddly staff area (API checks admin access)
+      {
+        path: 'admin',
+        element: <AdminLayout />,
+        children: [
+          { index: true, element: <Navigate to="/admin/proofs" replace /> },
+          { path: 'proofs', element: <AdminProofsPage /> },
         ],
       },
 

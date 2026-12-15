@@ -7,10 +7,11 @@ import { api } from '../../api';
 import { bulkImportProducts, catalogKeys, productTemplateUrl } from '../../api/catalog';
 import { queryKeys } from '../../api/endpoints';
 import { stockView } from '../../features/catalog/catalogModel';
+import { catalogAttention } from '../../features/catalog/categoryModel';
 import { useProducts } from '../../features/catalog/useCatalog';
 import { useActiveStore } from '../../state/StoreContext';
 
-type StockFilter = 'all' | 'in_stock' | 'low_stock' | 'out_stock';
+type StockFilter = 'all' | 'in_stock' | 'low_stock' | 'out_stock' | 'attention';
 type SortField = 'name' | 'price' | 'stock' | 'reserved';
 
 const free = (p: ProductWithVariants) => {
@@ -19,7 +20,7 @@ const free = (p: ProductWithVariants) => {
 };
 const totalStock = (p: ProductWithVariants) => (p.variants.length > 0 ? p.variants : [p]).reduce((s, r) => s + r.stock, 0);
 const reserved = (p: ProductWithVariants) => (p.variants.length > 0 ? p.variants : [p]).reduce((s, r) => s + r.reservedStock, 0);
-const stockState = (p: ProductWithVariants): Exclude<StockFilter, 'all'> => {
+const stockState = (p: ProductWithVariants): Exclude<StockFilter, 'all' | 'attention'> => {
   if (p.isMadeToOrder) return 'in_stock';
   const f = free(p);
   return f <= 0 ? 'out_stock' : f <= p.lowStockThreshold ? 'low_stock' : 'in_stock';
@@ -78,7 +79,7 @@ export function CatalogPage() {
     sortField === 'name' ? p.name.toLowerCase() : sortField === 'price' ? p.priceKobo : sortField === 'stock' ? totalStock(p) : reserved(p);
 
   const filtered = products
-    .filter((p) => stockFilter === 'all' || stockState(p) === stockFilter)
+    .filter((p) => stockFilter === 'all' || (stockFilter === 'attention' ? catalogAttention(p) !== null : stockState(p) === stockFilter))
     .sort((a, b) => {
       const av = sortValue(a);
       const bv = sortValue(b);
@@ -174,6 +175,7 @@ export function CatalogPage() {
               { key: 'in_stock', label: 'In Stock' },
               { key: 'low_stock', label: 'Low Stock' },
               { key: 'out_stock', label: 'Out of Stock' },
+              { key: 'attention', label: `Needs attention (${products.filter((p) => catalogAttention(p)).length})` },
             ] as const
           ).map((f) => (
             <button key={f.key} type="button" aria-pressed={stockFilter === f.key} onClick={() => setStockFilter(f.key)} className={`vd-round-pill${stockFilter === f.key ? ' active' : ''}`}>
@@ -238,6 +240,7 @@ export function CatalogPage() {
                     <span className="badge" style={{ background: p.isActive ? STOCK_BG[state] : 'var(--surface-raised)', color: stockColor, fontSize: '0.7rem' }}>
                       {p.isActive ? (state === 'in_stock' && !p.isMadeToOrder ? `${free(p)} in stock` : sv.left) : 'Hidden'}
                     </span>
+                    <AttentionBadge p={p} />
                     <Link className="btn-ghost" to={`/app/catalog/${p.id}/edit`} onClick={(e) => e.stopPropagation()} style={{ padding: '0.3rem', marginLeft: 'auto' }} aria-label={`Edit ${p.name}`}>
                       <Edit size={12} />
                     </Link>
@@ -281,6 +284,7 @@ export function CatalogPage() {
                         <td>
                           <Link to={`/app/catalog/${p.id}`} style={{ fontWeight: 700, margin: 0, color: 'var(--text)', textDecoration: 'none' }}>{p.name}</Link>
                           {p.description && <p style={{ fontSize: '0.75rem', color: 'var(--text-3)', margin: '0.15rem 0 0', maxWidth: 320 }}>{p.description}</p>}
+                          <AttentionBadge p={p} block />
                         </td>
                         <td><span className="mono" style={{ fontWeight: 800 }}>{formatNairaFromKobo(p.priceKobo)}</span></td>
                         <td><span className="mono" style={{ color: 'var(--text-2)' }}>{p.isMadeToOrder ? '-' : totalStock(p)}</span></td>
@@ -308,5 +312,22 @@ export function CatalogPage() {
         )}
       </div>
     </div>
+  );
+}
+
+const ATTENTION_STYLE = {
+  warning: { background: 'rgba(245,158,11,0.12)', color: '#b45309' },
+  danger: { background: 'rgba(239,68,68,0.1)', color: '#ef4444' },
+  neutral: { background: 'var(--surface-raised)', color: 'var(--text-2)' },
+} as const;
+
+/** Why the AI cannot offer this product yet (proof, statement, banned), or that it has no category. */
+function AttentionBadge({ p, block }: { p: ProductWithVariants; block?: boolean }) {
+  const a = catalogAttention(p);
+  if (!a) return null;
+  return (
+    <span className="badge" style={{ ...ATTENTION_STYLE[a.tone], fontSize: '0.7rem', whiteSpace: 'nowrap', ...(block ? { marginTop: '0.3rem', display: 'inline-block' } : {}) }}>
+      {a.label}
+    </span>
   );
 }

@@ -25,6 +25,9 @@ Venddly is software that helps you sell on WhatsApp. It links to your own WhatsA
 - You own your product details, photos, prices and messages. You give Venddly a limited licence to store and use them to run the service for you, including showing them to your customers through the AI.
 - You promise you have the right to sell what you list, that your descriptions are accurate, and that your goods and services are legal.
 - You are responsible for delivery, quality, refunds to customers and any consumer-law duties you owe your customers.
+- You alone are the seller of what you list. You are responsible for making sure it is legal, safe, correctly described, and properly registered or licensed. Venddly does not make, own, store, inspect or deliver your products.
+- When you list a product in a category that needs proof or a statement, you confirm that the proof and the statement are true and current, and that you accept responsibility for the product.
+- **Our checks are not a guarantee.** When we review a NAFDAC number, licence or other proof, we do a basic check of the document you gave us. Approval does not mean that we certify the product, the document or your business, or that the product is safe or lawful. You stay fully responsible for it.
 
 ## 5. The AI and its limits
 

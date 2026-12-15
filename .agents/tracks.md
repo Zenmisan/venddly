@@ -18,6 +18,13 @@
   - **Locked Paths**: `apps/web/**`, `docs/VENDORMIND_DESIGN_STUDY.md`, `.agents/tracks/vendormind_design_port_20261208/**`
   - **Summary**: Replica of VendorMind's design (copied CSS, components and page markup), rebranded as Venddly and wired to Venddly's screens, data and flows. Founder rejected the "interpretation" approach on 2026-12-08.
 
+- [category-rules](tracks/category_rules_20261215/)
+  - **Owner**: `Claude` (research + web), `Antigravity` (shared, API, AI)
+  - **Branch**: `main`
+  - **Status**: `In Progress`
+  - **Locked Paths**: Claude: `docs/CATEGORY_RULES.md`, `.agents/tracks/category_rules_20261215/**`, web paths under the existing `apps/web/**` lock. Antigravity: `packages/shared/**`, `packages/db/**`, `apps/api/**`, `apps/workers/**` for A1 to A4.
+  - **Summary**: Researched rules for regulated product categories (banned, allowed with proof, documents, age limits, listing fields), then category picker and proof upload on web, and proof and age enforcement in the API and AI.
+
 ## Completed Tracks
 
 - [phase3c-advisor-insights-search](tracks/phase3c_advisor_insights_search_20261208/) *(Owner: Antigravity | Branch: main)* - Implemented #24 (Home `salesLast7Days`, `funnel7d`, `todaySalesChangePct`) and #25 (Daily AI Briefing sweep + `POST /advisor/ask`, 7d/30d `GET /insights` + `POST /insights/ask` charging 1 AI usage unit, 512-dim `pgvector` semantic `searchCatalog` with keyword fallback, BullMQ `embedProductWorker`, and `aiIndexedCount` / `productCount` on Catalog). Verified: `0` TS errors, `44/44` backend + `171/171` web tests passing.

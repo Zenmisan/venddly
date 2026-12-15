@@ -7,17 +7,18 @@ Part of the Venddly Terms of Service. This policy sets out what you may not do o
 - anything illegal in Nigeria, or that needs a licence, permit or approval you do not have;
 - weapons, explosives or anything made to harm people;
 - illegal drugs or controlled substances;
-- medicines, supplements or medical devices that are unregistered or that you are not licensed to supply;
+- prescription-only medicines, or any medicine, supplement or medical device that is unregistered or that you are not licensed to sell online (for medicines, a Pharmacy Council of Nigeria licence that covers online sale);
 - any product that needs NAFDAC registration or approval by law (for example certain foods and drinks, cosmetics, medicines, supplements and medical devices) unless it has valid registration or approval;
 - expired, recalled, unsafe or unlawfully marketed products;
 - false medical claims, fake cures or misleading health products;
-- alcohol, tobacco, nicotine products or vapes to anyone under 18. If you sell these to adults, you must follow all age rules that apply;
+- tobacco, cigarettes, vapes, e-cigarettes or nicotine pouches;
+- alcohol to anyone under 18, alcohol in sachets or in bottles under 200 ml, or alcohol without a NAFDAC number. Your AI asks buyers to confirm they are 18 or over before taking an alcohol order;
 - counterfeit, stolen or unlawfully imported goods, or goods that copy another brand without permission;
 - hazardous chemicals, restricted pesticides or dangerous materials without the approvals the law requires;
 - live animals, unless you can show on request that they were lawfully sourced, that you hold any permit or veterinary certificate the law requires, and that they are kept and transported humanely;
 - protected or endangered wildlife, wildlife parts or wildlife products, or any animal trade the law forbids;
 - human organs, human remains, or products obtained through unlawful exploitation;
-- sexual content involving minors, or any adult sexual content;
+- sexual content involving minors, any adult sexual content, sex toys or sexual enhancement products. Condoms, contraception and intimate hygiene products are allowed to adults with a NAFDAC number;
 - gambling, lotteries or betting without the right licence;
 - pyramid, Ponzi or get-rich-quick schemes;
 - cryptocurrency or digital-asset services, forex dealing, investment schemes, loans, deposit-taking, insurance, payment services or any other financial service, unless you hold the licence the law requires and we have approved it in writing;
@@ -58,7 +59,7 @@ Tell us about misuse at zenmisan@gmail.com. We may investigate, share informatio
 
 ## 6. Checks on regulated products
 
-We may ask you at any time for licences, permits, product registrations (for example NAFDAC numbers) or other approvals for what you sell. If you cannot show them, we may remove the product, stop the AI offering it, or suspend your account until you can.
+When you add a product you choose its category. Some categories need proof, such as a NAFDAC number or a licence, before your AI can offer the product, and some need you to confirm a short statement. We may ask you at any time for licences, permits, product registrations (for example NAFDAC numbers) or other approvals for what you sell. If you cannot show them, we may remove the product, stop the AI offering it, or suspend your account until you can.
 
 ## 7. Action we may take
 

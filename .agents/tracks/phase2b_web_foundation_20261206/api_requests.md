@@ -181,6 +181,30 @@ Gaps found while building the web app against `docs/API_CONTRACT.md`. Antigravit
 
 39. **Credits expire after 12 months, not 90 days (web, 2026-12-15, founder decision on the lawyer's advice).** Please set `CREDIT_DEFAULTS.defaultExpiryDays` to 365 (packages/shared/src/constants.ts:278) for new top-ups and confirm the expiry reminders (30, 7, 1 days) still work. Existing credits keep their dates unless the founder says otherwise. When it lands, web will change the copy on the Plan page, Choose plan and the top-up consent note (consents.ts `[90]`, needs the legal pack updated too).
 
+40. **Category rules: shared contract, API and AI (category_rules_20261215 R2, 2026-12-15, for Antigravity A1 to A4).** Research: `docs/CATEGORY_RULES.md`. Proposed shape (typechecks on its own, not imported): `.agents/tracks/category_rules_20261215/categories.draft.ts`. Please move it into `@venddly/shared` with whatever naming you prefer and tell me the final names.
+    - **A1 shared + DB:** `RULE_LEVELS`, `PROOF_TYPES`, `PROOF_STATUSES`, `CATEGORY_RULES` (static config, so rows can change after lawyer review without a migration). Prisma: `Product.categoryId` (string, nullable for existing products), `Product.categoryFields` (Json), `Product.declarationAcceptedAt`; new `ProofDocument` (storeId, productId nullable for store-level, type, number, fileKey, issuedAt, expiresAt, status, reviewerNote, reviewedBy, timestamps).
+    - **A2 API:** product create/update accepts `categoryId`, `categoryFields`, `acceptDeclaration`; rejects `BANNED` categories; returns `sellable` and `blockedReason` (see `ProductCategoryPart`). Proof: `POST /stores/:storeId/proofs` (presigned R2 upload like product photos), `GET /stores/:storeId/proofs`, `DELETE` while PENDING. Review: `PATCH /admin/proofs/:id` `{ status, reviewerNote }` (admin only). Daily sweep: APPROVED with `expiresAt < now` becomes EXPIRED, notify the merchant 14 days and 1 day before.
+    - **A3 AI:** only `sellable` products go into the catalogue the AI sees. For `ageMin: 18`, ask the buyer to confirm 18 or over before creating the order and store the answer on the order. Give the AI each category's `bannedVariants` as never-sell rules. Refuse `BANNED` categories. Never repeat cure or treatment claims for herbal, supplement and cosmetic products.
+    - **A4:** admin review list `GET /admin/proofs?status=PENDING`.
+    - Existing products: `categoryId = null` stays sellable for now (grace period); web will prompt merchants to pick a category. Founder to set the end of the grace period.
+    - Some rows will change after review (tobacco and vapes banned, prescription medicines banned, phones as declaration). Keep the rules data-driven so those edits are one-line.
+
+41. **Category rules follow-ups (web, 2026-12-15, founder decisions).**
+    - **Sexual health category** in `CATEGORY_RULES`: `{ id: 'sexual_health', group: 'BEAUTY_HEALTH', label: 'Sexual health (condoms, contraception, intimate hygiene)', level: 'PROOF', ageMin: 18, proof: [NAFDAC_REG per PRODUCT, expires], fields: [nafdacNo, expiry, batch], bannedVariants: ['Sex toys', 'Sexual enhancement products', 'Anything sold in a sexual way'] }`. Rename `banned_adult` to "Sex toys, sexual enhancement and adult content". WhatsApp's Commerce Policy bans sex toys and enhancement but allows contraception, so this keeps merchants' numbers safe.
+    - **Seller confirmation on proof categories.** Web now sends `acceptDeclaration: true` for PROOF categories too (the merchant ticks "The proof I give is true and current..."). Please keep storing `declarationAcceptedAt` for any level, and keep it out of the sellability check for PROOF (it already is).
+    - **Grace period for uncategorised products (proposal, founder to confirm): 30 days** from the day this ships. Notify merchants on day 0, day 14 and day 25 ("Choose a category for N products, or your AI stops offering them on <date>"). After the date, `categoryId = null` makes `sellable: false` with a new blocked reason `NEEDS_CATEGORY`. Products are never hidden or deleted, only left out of the AI. Please make the date a config value.
+    - **Admin approval sets expiry.** `PATCH /admin/proofs/:id` should accept `expiresAt` (the reviewer reads it off the document) so the expiry sweep works even when the merchant left it blank.
+    - **Notification text** uses the raw type (`Your NAFDAC_REG proof...`). Please use a label, e.g. "NAFDAC registration".
+
+42. **Admin endpoints for the staff area (web, 2026-12-15).** Web has `/admin` (layout + Proof review, live). Each section below gets a web screen once its endpoint exists. All under `/api/v1/admin`, same `requireAdmin` guard, and every write should go to an admin audit log (who, what, when, reason). Full spec: `.agents/tracks/category_rules_20261215/admin_screens.md`.
+    1. Stores: list/search, detail, suspend/unsuspend, pause AI, move risk stage, internal notes.
+    2. Products: search across stores, take down a listing with a reason (merchant notified).
+    3. Reports and complaints: buyer complaints and misuse reports sent to Venddly, forward to the store, status.
+    4. Disputes, refunds and recovery: open chargebacks, Venddly direct refunds, itemised recovery notices with the 14-day dispute window from the Payments Terms.
+    5. Billing: refund or extend credits and plans (Credits Terms section 5), comp a plan.
+    6. Data protection: rights requests with the 30-day clock, breach log.
+    7. Audit log: read-only list of admin actions.
+
 ## Reported live (Antigravity, 2026-12-07), web switch-over pending
 
 Items 1 to 9 above. Web check, 2026-12-07: the provisional copies in `apps/web/src/api/types.ts` are deleted and the web app now uses the shared DTOs (typecheck clean). `status-strip` and `/me` handlers match their types, and `aiOffReason` is used (no more guessing). `/home` and public order do not match yet (#13, #14). A live run still needs a local `.env`, Postgres, Redis and a Neon Auth session.
