@@ -2,9 +2,13 @@
 
 For people who chat with a store that uses Venddly on WhatsApp.
 
+## You may be chatting with an AI
+
+Stores that use Venddly can have an AI assistant answer their WhatsApp chats. The AI tells you this in its first reply. You can ask for a person on the store's team at any time.
+
 ## Who uses your data
 
-The store you are chatting with, and Venddly acting on the store's behalf.
+The store you are chatting with decides how your data is used. It is the data controller. Venddly runs the chat assistant and order tools for the store and handles your data only on the store's instructions. Venddly is the store's data processor.
 
 ## What is used
 
@@ -16,12 +20,16 @@ To answer your questions, take your order, deliver it and handle payment and ref
 
 ## Your rights
 
-Ask to see, correct or delete your data; stop the AI replying by sending STOP; complain to the Nigeria Data Protection Commission.
+- You can ask the store to show you your data, correct it, delete it, or stop using it for a purpose you object to.
+- Send STOP to pause the AI's automated replies. STOP does not delete your data. To have your data deleted, ask the store or write to us.
+- For the store's own privacy information, ask the store.
 
-## Contact
+## Contact and complaints
 
-The store you are chatting with on WhatsApp, or zenmisan@gmail.com.
+- Contact the store first, on WhatsApp.
+- If the store does not respond, write to Venddly at zenmisan@gmail.com. We will pass your request or complaint to the store and help it answer.
+- You can also complain to the Nigeria Data Protection Commission.
 
-## Refunds and complaints
+## Refunds
 
-Refunds and complaints go to the store first. If the store does not respond, contact zenmisan@gmail.com and we will pass it on.
+Refunds go to the store first. If the store does not respond, contact zenmisan@gmail.com and we will pass it on.

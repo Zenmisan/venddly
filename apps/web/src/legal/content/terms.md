@@ -18,7 +18,7 @@ Venddly is software that helps you sell on WhatsApp. It links to your own WhatsA
 - You must have the right to use the WhatsApp number you link and to let Venddly act on it.
 - WhatsApp is run by Meta, not by us. Meta's rules can change and may limit or end your WhatsApp access. We cannot promise WhatsApp will stay available, and we are not responsible for Meta's decisions.
 - The AI only replies to customers. It is off until you choose to go live, and you can pause it at any time.
-- Venddly reads contact names and numbers so that personal chats can be protected. See the Privacy Policy and the contact sync consent in the Data Processing Terms.
+- If you turn on contact sync, Venddly reads only the names and phone numbers saved in your WhatsApp contacts, so that personal chats can be protected. It does not read, send or store the messages in chats you mark personal or ignored. See the Privacy Policy and the contact sync section of the Data Processing Terms.
 
 ## 4. Your content and your products
 
@@ -32,6 +32,7 @@ Venddly is software that helps you sell on WhatsApp. It links to your own WhatsA
 - You are responsible for the rules you set (for example discounts and order limits) and for checking its work using the tools we provide.
 - Take over a chat any time. We do not promise that the AI will always follow your instructions.
 - Do not rely on the AI for legal, medical or financial advice to your customers.
+- This section does not limit our own duties to you, your customers or anyone else under data protection or consumer protection law.
 
 ## 6. Payments
 
@@ -63,15 +64,20 @@ We aim to keep Venddly running but we do not promise it will be error-free or al
 
 ## 12. Liability
 
-To the extent the law allows: (a) we are not liable for lost sales, lost profit or indirect losses, or for what customers or Meta or Paystack do; (b) our total liability to you for any claim is limited to the fees you paid to us in the 3 months before the claim. Nothing in these Terms limits liability that cannot be limited by law.
+Please read this section carefully. It limits what we have to pay you if something goes wrong.
+
+- To the extent the law allows, we are not liable for lost sales, lost profit or indirect losses, or for what customers, Meta or Paystack do.
+- Our total liability to you for all claims is limited to the greater of (a) the fees you paid to us in the 12 months before the claim and (b) ₦500,000.
+- These limits do not apply to loss caused by our fraud, wilful misconduct or gross negligence, or to any liability that the law does not allow us to limit or exclude.
+- Nothing in these Terms takes away the rights that you, your customers or anyone else have under consumer protection or data protection law.
 
 ## 13. You protect us
 
-You will cover our reasonable losses if a customer, regulator or other third party makes a claim against us because of your goods or services, your content, or your breach of these Terms.
+You will cover our reasonable losses if a customer, regulator or other third party makes a claim against us because of your goods or services, your content, or your breach of these Terms. This applies only to the extent the claim was caused by you, and not to the extent it was caused by our own fault.
 
 ## 14. Disputes and governing law
 
-These Terms are governed by the laws of the Federal Republic of Nigeria. We will try to settle a dispute by talking first. If that fails, the courts of Lagos State have exclusive jurisdiction.
+These Terms are governed by the laws of the Federal Republic of Nigeria. The parties shall first use reasonable efforts to resolve any dispute through good-faith discussions within 30 days after written notice of the dispute. If the dispute remains unresolved, either party may refer the matter to a court of competent jurisdiction sitting in Lagos State, subject to any mandatory jurisdiction or statutory procedure applicable to the dispute. Either party may still ask a court for urgent interim or injunctive relief at any time.
 
 ## 15. Changes to these Terms
 

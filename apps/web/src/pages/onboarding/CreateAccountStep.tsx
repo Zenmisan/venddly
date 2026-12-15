@@ -82,6 +82,10 @@ export function CreateAccountStep({ ctx }: { ctx: StepContext }) {
         onChange={set('password')}
         error={errors.password}
       />
+      <p className="type-body-sm text-fg-secondary">
+        Please note: section 12 of the <DocLink to={legalPath('terms')}>Terms of Service</DocLink> limits what Venddly
+        has to pay you if something goes wrong. Read it before you agree.
+      </p>
       <Checkbox
         checked={agreed}
         onChange={(e) => setAgreed(e.target.checked)}

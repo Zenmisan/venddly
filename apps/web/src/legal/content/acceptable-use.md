@@ -4,15 +4,29 @@ Part of the Venddly Terms of Service. This policy sets out what you may not do o
 
 ## 1. You may not sell or promote
 
-- anything illegal in Nigeria, or that needs a licence you do not have;
+- anything illegal in Nigeria, or that needs a licence, permit or approval you do not have;
 - weapons, explosives or anything made to harm people;
-- illegal drugs, or prescription medicines without the right licence;
-- counterfeit or stolen goods, or goods that copy another brand without permission;
+- illegal drugs or controlled substances;
+- medicines, supplements or medical devices that are unregistered or that you are not licensed to supply;
+- any product that needs NAFDAC registration or approval by law (for example certain foods and drinks, cosmetics, medicines, supplements and medical devices) unless it has valid registration or approval;
+- expired, recalled, unsafe or unlawfully marketed products;
+- false medical claims, fake cures or misleading health products;
+- alcohol, tobacco, nicotine products or vapes to anyone under 18. If you sell these to adults, you must follow all age rules that apply;
+- counterfeit, stolen or unlawfully imported goods, or goods that copy another brand without permission;
+- hazardous chemicals, restricted pesticides or dangerous materials without the approvals the law requires;
+- live animals, unless you can show on request that they were lawfully sourced, that you hold any permit or veterinary certificate the law requires, and that they are kept and transported humanely;
+- protected or endangered wildlife, wildlife parts or wildlife products, or any animal trade the law forbids;
+- human organs, human remains, or products obtained through unlawful exploitation;
 - sexual content involving minors, or any adult sexual content;
 - gambling, lotteries or betting without the right licence;
-- pyramid, Ponzi or get-rich-quick schemes, or unregistered investment products;
+- pyramid, Ponzi or get-rich-quick schemes;
+- cryptocurrency or digital-asset services, forex dealing, investment schemes, loans, deposit-taking, insurance, payment services or any other financial service, unless you hold the licence the law requires and we have approved it in writing;
+- buying, trading or reselling gift cards, unless you are an authorised reseller for the issuer and we have approved it in writing;
 - fake documents, fake reviews, or services that help others cheat or commit fraud;
-- anything that spreads hate or encourages violence against any group of people.
+- services involving identity theft, the sale of personal data, impersonation or unlawful surveillance;
+- human trafficking, exploitation, child abuse or any other unlawful service;
+- anything that spreads hate or encourages violence against any group of people;
+- anything that breaks WhatsApp's business and commerce policies or our payment partner's rules.
 
 ## 2. You may not use Venddly to
 
@@ -28,7 +42,9 @@ Part of the Venddly Terms of Service. This policy sets out what you may not do o
 
 ## 3. The AI and your customers
 
-- Tell customers when they are talking to an AI if they ask, and do not claim it is a human if asked.
+- Venddly makes your AI tell each customer, in its first reply, that they are chatting with your store's AI assistant, how to reach a person on your team, and how to pause automated replies. Do not remove, hide or contradict this message.
+- Never tell a customer, or instruct the AI to tell a customer, that the AI is a human.
+- When a customer asks for a person, take over the chat or reply yourself within a reasonable time.
 - Do not instruct the AI to lie about your products, prices, stock or delivery.
 - Do not use the AI to make medical, legal or financial decisions for customers.
 
@@ -40,6 +56,10 @@ You must not link a number that is not yours, and you must not use Venddly to re
 
 Tell us about misuse at zenmisan@gmail.com. We may investigate, share information with authorities and payment partners where the law allows, and take action without notice if there is a serious risk.
 
-## 6. Action we may take
+## 6. Checks on regulated products
+
+We may ask you at any time for licences, permits, product registrations (for example NAFDAC numbers) or other approvals for what you sell. If you cannot show them, we may remove the product, stop the AI offering it, or suspend your account until you can.
+
+## 7. Action we may take
 
 Warning; remove content; stop the AI; hold payouts; limit features; suspend or close the account; report to authorities. We will give reasons where we safely can.

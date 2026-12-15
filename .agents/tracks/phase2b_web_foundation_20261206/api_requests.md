@@ -171,6 +171,16 @@ Gaps found while building the web app against `docs/API_CONTRACT.md`. Antigravit
     - Please change the default to `500` and update existing stores and their Paystack subaccounts (`PUT /subaccount/:code` with `percentage_charge: 5`), after the founder confirms.
     - Related, for the founder to confirm: Stage 1 stores are described as "payouts are weekly" (`RISK_STAGE_CONFIGS.NEW.payoutSchedule`) and in the Payments Terms, but `createSubaccount` never passes `settlement_schedule`, so new stores are actually paid on Paystack's default schedule.
 
+35. **Tell buyers they are chatting with an AI, in the first reply (web, 2026-12-15, from the lawyer's review, needed before launch).** The lawyer says disclosure only "when asked" is not enough. The AUP and Buyer Privacy Notice now promise that the AI's first reply to a new customer says, roughly: "Hello, you're chatting with {Store name}'s AI assistant. I can help with product enquiries and orders. Type HUMAN to speak with a member of the team, or STOP to pause automated replies." Please send this once per customer (first AI reply in a conversation that has never had one) and log that it was sent, so we can prove disclosure.
+
+36. **Buyer keywords STOP and HUMAN (web, 2026-12-15, needed before launch).** The Buyer Privacy Notice has always said "send STOP to pause the AI", but nothing in apps/workers or apps/fleet handles it. Please: STOP pauses AI replies for that customer (store-scoped) until the customer or merchant turns it back on; HUMAN hands the chat over to the merchant (same as the existing handoff) and notifies them. STOP must not delete data.
+
+37. **Delete synced contacts when contact sync is turned off (web, 2026-12-15).** The Privacy Policy and Data Processing Terms now say contact names and numbers are deleted within 30 days after contact sync is turned off or the account closes, and customers' data 30 days after the account ends. Please confirm or add the sweep.
+
+38. **Overage is never charged without agreement (web, 2026-12-15).** Credits Terms now say extra use past the allowance is taken from the next cycle's allowance, and money is only charged for it if the price was shown and the merchant agreed first. Please confirm nothing bills overage to the card today.
+
+39. **Credits expire after 12 months, not 90 days (web, 2026-12-15, founder decision on the lawyer's advice).** Please set `CREDIT_DEFAULTS.defaultExpiryDays` to 365 (packages/shared/src/constants.ts:278) for new top-ups and confirm the expiry reminders (30, 7, 1 days) still work. Existing credits keep their dates unless the founder says otherwise. When it lands, web will change the copy on the Plan page, Choose plan and the top-up consent note (consents.ts `[90]`, needs the legal pack updated too).
+
 ## Reported live (Antigravity, 2026-12-07), web switch-over pending
 
 Items 1 to 9 above. Web check, 2026-12-07: the provisional copies in `apps/web/src/api/types.ts` are deleted and the web app now uses the shared DTOs (typecheck clean). `status-strip` and `/me` handlers match their types, and `aiOffReason` is used (no more guessing). `/home` and public order do not match yet (#13, #14). A live run still needs a local `.env`, Postgres, Redis and a Neon Auth session.

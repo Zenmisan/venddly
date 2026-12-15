@@ -9,8 +9,8 @@ You can pay for Venddly in one of two ways: a monthly plan (Free, Starter, Pro; 
 ## 2. Monthly plans
 
 - A plan gives you a monthly allowance of AI conversations and other limits. The app shows how much you have used as a percentage.
-- **Extra allowance.** If you pass your limit, we give you a small extra allowance so your AI does not stop mid-sale. What you use of it is taken from your next cycle's allowance or charged on your next renewal, as shown in the app. If the extra allowance runs out and you have not paid or upgraded, the AI stops until you do.
-- **Renewal.** Plans renew each month. Auto-renew is on by default and you can switch to manual renewal at any time. We remind you at least 3 days before each charge.
+- **Extra allowance.** If you pass your limit, we give you a small extra allowance so your AI does not stop mid-sale. What you use of it is taken from your next cycle's allowance. We only charge money for extra use if the price and how it is billed were shown to you and you agreed before you used it. If the extra allowance runs out and you have not paid or upgraded, the AI stops until you do.
+- **Renewal.** Plans renew each month. We charge you automatically only if you tick the box agreeing to be charged automatically. You can turn auto-renew off in the app at any time before the renewal date, in the same place you turned it on. We remind you at least 3 days before each charge.
 - **Changing plans.** You can upgrade at any time. A downgrade starts at your next renewal. Plan changes are not refunded for the current period.
 - **Cancelling.** You can cancel at any time. You keep access until the end of the period you paid for. Cancelled periods are not refunded. A plan cannot be converted into credits. Cancel it, keep access until it ends, and then buy credits if you want.
 - **Free version and trial.** The Free version has the limits shown in the app. A free trial, if offered, ends on the date shown and then you move to Free unless you pay.
@@ -18,7 +18,7 @@ You can pay for Venddly in one of two ways: a monthly plan (Free, Starter, Pro; 
 ## 3. Credits (pay as you go)
 
 - Credits let you use the AI by usage. Your exact credit balance is shown in the app.
-- Credits expire 90 days after the day you buy them. The expiry date is shown before you pay and in your balance. Expired credits cannot be restored or refunded. You must tick a box confirming you understand this before you pay.
+- Credits expire 12 months after the day you buy them. The purchase date and expiry date are shown before you pay and in your balance. Expired credits cannot be restored or refunded, except as set out in section 5. You must tick a box confirming you understand this before you pay.
 - Credits have no cash value. They are not money and not a bank balance. They cannot be withdrawn, refunded for cash, transferred to anyone else, or used to pay anyone except Venddly.
 - **Minimum balance.** Pay-as-you-go features work only while you have at least 1 credit. When you run out, your account returns to the Free version and the AI turns off until you top up.
 - **Subscriber safety net.** If you are on a plan and have credits, credits may be used if you pass your plan allowance and your extra allowance, so the AI keeps running.
@@ -26,7 +26,7 @@ You can pay for Venddly in one of two ways: a monthly plan (Free, Starter, Pro; 
 
 ## 4. Prices, tax and payment
 
-- Prices are in Naira and include or exclude VAT as the app shows.
+- Prices are in Naira. The exact price, renewal date, credit expiry date and any VAT are shown before you pay. We charge VAT where the law requires it.
 - We take payment through our payment partner. You authorise us to charge your chosen card or payment method for plans you choose to auto-renew. You can remove the card at any time.
 - We may change prices on 30 days' notice. A price change never applies to a period you have already paid for.
 - If a payment fails, we try again over 3 days. If it still fails, your plan moves to the Free version when the paid period ends.
@@ -34,7 +34,13 @@ You can pay for Venddly in one of two ways: a monthly plan (Free, Starter, Pro; 
 
 ## 5. Refunds of Venddly fees
 
-Plans and credits are not refundable once used or once the period begins, except where the law gives you a right, or where we charged you in error or the service was unavailable for a long time through our fault. Ask at zenmisan@gmail.com within 14 days of the charge.
+Plans and credits are not refundable once used or once the period begins, except:
+
+- where the law gives you a right to a refund or other remedy. Nothing in these Terms takes those rights away;
+- where we charged you in error or the service was unavailable for a long time through our fault;
+- where we stop offering the service or a paid feature you paid for, or close your account without you having broken these Terms. In that case we refund your unused paid credits and the unused part of a paid period, or, if you prefer, extend them.
+
+Ask at zenmisan@gmail.com. For charges made in error, please ask within 14 days of the charge so we can check it quickly.
 
 ## 6. Fair use
 
@@ -43,3 +49,7 @@ Allowances are for normal business use. If your use looks like abuse (for exampl
 ## 7. When your account ends
 
 If you stop paying, your account drops to the Free version. Products or chats above the Free limit become read-only for 30 days, then may be archived. We will tell you before that happens.
+
+- **If you close your account,** unused credits and any unused part of a paid period end with it and are not refunded, except as set out in section 5.
+- **If we close your account because you broke these Terms,** unused credits end with it and are not refunded, except where the law gives you a right.
+- **If we close your account without cause, or stop the service,** we refund unused paid credits and the unused part of a paid period under section 5.
