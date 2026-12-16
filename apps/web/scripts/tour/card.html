@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<!-- Title card for the demo video. Text comes from the query string: ?t=title&s=subtitle&k=kicker&logo=1 -->
+<script type="module">
+  import '@fontsource-variable/inter';
+  import '@fontsource-variable/plus-jakarta-sans';
+  const q = new URLSearchParams(location.search);
+  document.getElementById('k').textContent = q.get('k') ?? '';
+  document.getElementById('t').textContent = q.get('t') ?? '';
+  document.getElementById('s').textContent = q.get('s') ?? '';
+  if (q.get('logo')) document.getElementById('logo').style.display = 'flex';
+  for (const line of (q.get('list') ?? '').split('|').filter(Boolean)) {
+    const li = document.createElement('li');
+    li.textContent = line;
+    document.getElementById('list').appendChild(li);
+  }
+  document.fonts.ready.then(() => (window.__cardReady = true));
+</script>
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+  body {
+    background: radial-gradient(1200px 700px at 20% 10%, rgba(99,102,241,0.22), transparent 60%),
+                radial-gradient(900px 600px at 90% 90%, rgba(16,185,129,0.14), transparent 60%), #0A0A0F;
+    color: #F1F0FF; font-family: 'Inter Variable', sans-serif;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .wrap { width: 1400px; display: flex; flex-direction: column; gap: 28px; }
+  #logo { display: none; align-items: center; gap: 22px; font-family: 'Plus Jakarta Sans Variable'; font-weight: 800; font-size: 64px; }
+  #logo img { width: 96px; height: 96px; border-radius: 22px; }
+  #k { font-size: 26px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #818CF8; }
+  #t { font-family: 'Plus Jakarta Sans Variable'; font-weight: 800; font-size: 84px; line-height: 1.08; margin: 0; letter-spacing: -0.02em; }
+  #s { font-size: 34px; line-height: 1.45; color: #A09DC0; margin: 0; max-width: 1250px; }
+  #list { margin: 8px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 48px; }
+  #list li { font-size: 32px; color: #F1F0FF; padding-left: 34px; position: relative; }
+  #list li::before { content: ''; position: absolute; left: 0; top: 14px; width: 14px; height: 14px; border-radius: 4px; background: #6366F1; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="logo">
+      <img src="/apple-touch-icon.png" alt="" />
+      Venddly
+    </div>
+    <div id="k"></div>
+    <h1 id="t"></h1>
+    <p id="s"></p>
+    <ul id="list"></ul>
+  </div>
+</body>
+</html>
