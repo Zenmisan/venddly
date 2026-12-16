@@ -62,6 +62,7 @@ const AwayMessagePage = page(() => import('./pages/merchant/settings/AiPages'), 
 const ChatModePage = page(() => import('./pages/merchant/settings/AiPages'), 'ChatModePage');
 const HoursPage = page(() => import('./pages/merchant/settings/AiPages'), 'HoursPage');
 const PersonalityPage = page(() => import('./pages/merchant/settings/AiPages'), 'PersonalityPage');
+const StoreBriefPage = page(() => import('./pages/merchant/settings/StoreBriefPage'), 'StoreBriefPage');
 const ReviewRepliesPage = page(() => import('./pages/merchant/settings/AiPages'), 'ReviewRepliesPage');
 const RulesPage = page(() => import('./pages/merchant/settings/AiPages'), 'RulesPage');
 const ConsentLogPage = page(() => import('./pages/merchant/settings/StorePages'), 'ConsentLogPage');
@@ -200,6 +201,7 @@ export const routes: RouteObject[] = [
           { path: 'plan/credits', element: <CreditHistoryPage /> },
           { path: 'ai', element: <AiSettingsPage /> },
           { path: 'ai/personality', element: <PersonalityPage /> },
+          { path: 'ai/brief', element: <StoreBriefPage /> },
           { path: 'ai/rules', element: <RulesPage /> },
           { path: 'ai/hours', element: <HoursPage /> },
           { path: 'ai/chat-mode', element: <ChatModePage /> },

@@ -45,7 +45,8 @@ const SECTIONS: GuideSection[] = [
     Icon: Bot,
     color: '#10B981',
     steps: [
-      { title: 'Personality and greeting', body: 'Choose its name, tone and how it opens a chat.', to: '/app/ai/personality', cta: 'Personality' },
+      { title: 'Store brief', body: 'Write how it greets buyers, what it should know about your shop, and answers to the questions buyers ask most.', to: '/app/ai/brief', cta: 'Store brief' },
+      { title: 'Name and tone', body: 'Choose its name and how it speaks.', to: '/app/ai/personality', cta: 'Personality' },
       { title: 'Approval rules', body: 'Decide when the AI must ask you first, for example discounts, large orders or refunds.', to: '/app/ai/rules', cta: 'Rules' },
       { title: 'Business hours and away message', body: 'Choose whether the AI keeps selling after hours and what customers see when it is off.', to: '/app/ai/hours', cta: 'Hours' },
       { title: 'Review its answers', body: 'Read through recent replies and correct anything it should say differently.', to: '/app/ai/review', cta: 'Review' },

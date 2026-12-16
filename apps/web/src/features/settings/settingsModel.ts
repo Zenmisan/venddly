@@ -62,3 +62,21 @@ export function exampleReply({ aiName, storeName, tone }: { aiName: string; stor
       return `Hi, welcome to ${storeName}! How can I help?`;
   }
 }
+
+/* ---------- Store brief: the buyer's first WhatsApp message ---------- */
+
+export const BUYER_PRIVACY_URL = 'https://venddly.web.app/legal/buyer-privacy';
+
+/** Mirrors ai-engine buildAiDisclosure. The lawyer requires this wording; keep it in step with the server. */
+export const aiDisclosure = (storeName: string) =>
+  `Hello, you're chatting with ${storeName}'s AI assistant. I can help with product enquiries and orders. Type HUMAN to speak with a member of the team, or STOP to pause automated replies. Privacy notice: ${BUYER_PRIVACY_URL}`;
+
+/** Default opening line when the merchant has not written one (api_requests #47). */
+export const defaultGreeting = (storeName: string) => `Hello, welcome to ${storeName}! What would you like to get today?`;
+
+/** The first message a new buyer receives: the merchant's greeting (or the default), then the AI disclosure. */
+export function buyerFirstMessage(storeName: string, greeting?: string | null): string {
+  const name = storeName.trim() || 'your store';
+  const hello = greeting?.trim() || defaultGreeting(name);
+  return `${hello}\n\n${aiDisclosure(name)}`;
+}

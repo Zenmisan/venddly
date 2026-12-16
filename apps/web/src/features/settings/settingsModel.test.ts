@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { DEFAULT_HOURS, exampleReply, formatTime, hoursSummary, parseHours, validateZone, type Hours } from './settingsModel';
+import { DEFAULT_HOURS, buyerFirstMessage, exampleReply, formatTime, hoursSummary, parseHours, validateZone, type Hours } from './settingsModel';
 
 const monSat = (): Hours => ({
   ...DEFAULT_HOURS,
@@ -59,4 +59,20 @@ test('exampleReply uses the store name and tone', () => {
   expect(exampleReply({ aiName: 'Amaka', storeName: 'Mama Cee Kitchen', tone: 'Friendly' })).toBe('Hi, welcome to Mama Cee Kitchen! How can I help?');
   expect(exampleReply({ aiName: 'Amaka', storeName: 'Mama Cee Kitchen', tone: 'Professional' })).toBe('Good day, and welcome to Mama Cee Kitchen. I am Amaka. How may I help you?');
   expect(exampleReply({ aiName: 'Amaka', storeName: 'Mama Cee Kitchen', tone: 'Pidgin-friendly' })).toBe('How far! Welcome to Mama Cee Kitchen. Wetin you dey find today?');
+});
+
+describe('buyerFirstMessage', () => {
+  test('puts the merchant greeting before the AI disclosure', () => {
+    const msg = buyerFirstMessage('Bukky Cakes', 'Welcome to Bukky Cakes! What will you like to get?');
+    expect(msg.startsWith('Welcome to Bukky Cakes!')).toBe(true);
+    expect(msg).toContain("chatting with Bukky Cakes's AI assistant");
+    expect(msg).toContain('HUMAN');
+    expect(msg).toContain('STOP');
+  });
+  test('falls back to a branded default greeting', () => {
+    expect(buyerFirstMessage('Bukky Cakes', '  ').startsWith('Hello, welcome to Bukky Cakes!')).toBe(true);
+  });
+  test('never drops the disclosure', () => {
+    expect(buyerFirstMessage('ZTS', 'Hi')).toContain("ZTS's AI assistant");
+  });
 });

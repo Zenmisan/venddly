@@ -25,6 +25,13 @@
   - **Locked Paths**: Claude: `docs/CATEGORY_RULES.md`, `.agents/tracks/category_rules_20261215/**`, web paths under the existing `apps/web/**` lock. Antigravity: `packages/shared/**`, `packages/db/**`, `apps/api/**`, `apps/workers/**` for A1 to A4.
   - **Summary**: Researched rules for regulated product categories (banned, allowed with proof, documents, age limits, listing fields), then category picker and proof upload on web, and proof and age enforcement in the API and AI.
 
+- [store-brief](tracks/store_brief_20261216/)
+  - **Owner**: `Claude` (web), `Antigravity` (AI prompt and greeting, requests #47 to #50)
+  - **Branch**: `main`
+  - **Status**: `In Progress`
+  - **Locked Paths**: Claude: `apps/web/**` (existing lock), `.agents/tracks/store_brief_20261216/**`. Antigravity: `packages/ai-engine/**` for #47 to #50.
+  - **Summary**: Store brief page (greeting, about, buyer Q&A, first-message preview), plus a branded default greeting, WhatsApp-safe formatting, and merchant text kept below platform rules.
+
 ## Completed Tracks
 
 - [phase3c-advisor-insights-search](tracks/phase3c_advisor_insights_search_20261208/) *(Owner: Antigravity | Branch: main)* - Implemented #24 (Home `salesLast7Days`, `funnel7d`, `todaySalesChangePct`) and #25 (Daily AI Briefing sweep + `POST /advisor/ask`, 7d/30d `GET /insights` + `POST /insights/ask` charging 1 AI usage unit, 512-dim `pgvector` semantic `searchCatalog` with keyword fallback, BullMQ `embedProductWorker`, and `aiIndexedCount` / `productCount` on Catalog). Verified: `0` TS errors, `44/44` backend + `171/171` web tests passing.

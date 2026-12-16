@@ -159,14 +159,22 @@ function WorkingHoursCard({ hours }: { hours: Hours }) {
   );
 }
 
-function TaughtRules() {
+export function TaughtRules({
+  title = 'What the AI has learned',
+  topicLabel = 'Topic',
+  topicPlaceholder = 'e.g. Fabric care',
+  answerLabel = 'What the AI should say',
+  answerPlaceholder = 'e.g. Hand wash Ankara in cold water.',
+  addLabel = 'Add rule',
+  empty = 'Nothing yet. Teach the AI from Review replies, or add a rule here.',
+}: { title?: string; topicLabel?: string; topicPlaceholder?: string; answerLabel?: string; answerPlaceholder?: string; addLabel?: string; empty?: string } = {}) {
   const rules = useRules();
   const { addRule, removeRule } = useSettingsActions();
   const [topic, setTopic] = useState('');
   const [instruction, setInstruction] = useState('');
   const [error, setError] = useState<string>();
   const add = async () => {
-    if (topic.trim().length < 2 || instruction.trim().length < 4) return setError('Add a topic and what the AI should say.');
+    if (topic.trim().length < 2 || instruction.trim().length < 4) return setError(`Fill in both "${topicLabel}" and "${answerLabel}".`);
     setError(undefined);
     try {
       await addRule.mutateAsync({ triggerTopic: topic.trim(), instruction: instruction.trim() });
@@ -177,7 +185,7 @@ function TaughtRules() {
     }
   };
   return (
-    <Section title="What the AI has learned">
+    <Section title={title}>
       {(rules.data?.items ?? []).map((r) => (
         <div key={r.id} className="flex items-start gap-2 border-t border-line py-2 first:border-0">
           <span className="flex min-w-0 flex-1 flex-col">
@@ -189,12 +197,12 @@ function TaughtRules() {
           </button>
         </div>
       ))}
-      {rules.data && !rules.data.items.length && <p className="type-body-sm text-fg-secondary">Nothing yet. Teach the AI from Review replies, or add a rule here.</p>}
+      {rules.data && !rules.data.items.length && <p className="type-body-sm text-fg-secondary">{empty}</p>}
       <div className="flex flex-col gap-2 border-t border-line pt-3">
-        <Input label="Topic" placeholder="e.g. Fabric care" value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={160} />
-        <Input label="What the AI should say" placeholder="e.g. Hand wash Ankara in cold water." value={instruction} onChange={(e) => setInstruction(e.target.value)} maxLength={1000} error={error} />
+        <Input label={topicLabel} placeholder={topicPlaceholder} value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={160} />
+        <Input label={answerLabel} placeholder={answerPlaceholder} value={instruction} onChange={(e) => setInstruction(e.target.value)} maxLength={1000} error={error} />
         <Button variant="secondary" size="sm" loading={addRule.isPending} onClick={() => void add()} className="self-start">
-          Add rule
+          {addLabel}
         </Button>
       </div>
     </Section>
@@ -648,6 +656,7 @@ export function AiSettingsPage() {
       <div className="flex flex-col gap-3 lg:hidden">
         <Availability />
         <Card className="flex flex-col p-0">
+          <ChevronRow to="/app/ai/brief" label="Store brief" value={st.description ? 'Greeting, about, questions' : 'Not filled in yet'} />
           <ChevronRow to="/app/ai/personality" label="Name" value={st.aiName ?? 'Not set'} />
           <ChevronRow to="/app/ai/personality" label="Tone" value={st.aiTone} />
           <ChevronRow to="/app/ai/rules" label="Rules" value="Discounts, hand-offs, working hours" />
@@ -666,6 +675,7 @@ export function AiSettingsPage() {
             </Section>
             {personality.preview}
             <Card className="flex flex-col p-0">
+              <ChevronRow to="/app/ai/brief" label="Store brief" value={st.description ? 'Greeting, about, questions' : 'Not filled in yet'} />
               <ChevronRow to="/app/ai/chat-mode" label="Chat mode" value={modeLabel(st.chatMode)} />
               <ChevronRow to="/app/ai/away" label="Away message" value={st.awayMessageEnabled ? (st.awayMessageText ?? '') : 'Off'} />
               <ChevronRow to="/app/ai/review" label="Review replies" value={toCheck ? `${toCheck} to check` : 'Nothing to check'} />
