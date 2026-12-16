@@ -8,6 +8,7 @@ import { Card } from '../../components/ui/Card';
 import { Checkbox } from '../../components/ui/Checkbox';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
+import { CategoryPicker } from './CategoryPicker';
 import {
   BLOCKED_COPY,
   PROOF_LABELS,
@@ -16,11 +17,9 @@ import {
   bannedCategories,
   fieldHint,
   formProofs,
-  pickable,
   hasConsignmentProof,
   latestProof,
   needsNewProof,
-  pickerGroups,
   statementFor,
 } from './categoryModel';
 
@@ -65,24 +64,12 @@ export function CategorySection(p: Props) {
       {p.blockedReason && (
         <Banner tone={BLOCKED_COPY[p.blockedReason].tone} title={BLOCKED_COPY[p.blockedReason].label} body={BLOCKED_COPY[p.blockedReason].body} />
       )}
-      <Select
+      <CategoryPicker
         label="What are you selling?"
         value={p.categoryId}
-        onChange={(e) => p.onCategory(e.target.value)}
+        onChange={p.onCategory}
         hint={p.categoryId ? undefined : 'Choose a category so your AI knows the rules for this product.'}
-      >
-        <option value="">Choose a category</option>
-        {pickerGroups().map((g) => (
-          <optgroup key={g.group} label={g.group}>
-            {g.rules.map((r) => (
-              <option key={r.id} value={r.id} disabled={!pickable(r) && r.id !== p.categoryId}>
-                {r.label}
-                {r.level === 'BANNED' ? ' (not allowed)' : r.legalStatus === 'PENDING_LEGAL' ? ' (not open yet)' : ''}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </Select>
+      />
       <details className="type-body-sm text-fg-secondary">
         <summary className="cursor-pointer">Not allowed on Venddly</summary>
         <p className="mt-1">{bannedCategories().map((r) => r.label).join('. ')}.</p>

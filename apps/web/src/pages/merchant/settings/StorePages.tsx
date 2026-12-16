@@ -85,7 +85,7 @@ export function StoreSettingsPage() {
               </div>
             ) : (
               <>
-                {field('Store name', s?.name ?? store.name)}
+                {role === 'OWNER' ? <StoreNameForm current={s?.name ?? store.name} /> : field('Store name', s?.name ?? store.name)}
                 {field('Store handle', s?.slug ?? store.slug, true)}
                 {s?.category ? field('Category', s.category) : null}
                 {field('AI assistant', s?.aiName ? `${s.aiName} · ${s.aiTone.toLowerCase()} tone` : `Default name · ${(s?.aiTone ?? 'friendly').toLowerCase()} tone`)}
@@ -106,6 +106,56 @@ export function StoreSettingsPage() {
         </section>
       </div>
     </div>
+  );
+}
+
+/** Store name editor for owners. The AI greets buyers with this name, so changes apply to new chats straight away. */
+function StoreNameForm({ current }: { current: string }) {
+  const { profile } = useSettingsActions();
+  const [name, setName] = useState(current);
+  const [error, setError] = useState<string>();
+  const [saved, setSaved] = useState(false);
+  useEffect(() => setName(current), [current]);
+  const trimmed = name.trim();
+  const changed = trimmed !== current.trim();
+  const save = async () => {
+    setSaved(false);
+    if (trimmed.length < 2) return setError('Enter a store name of at least 2 characters.');
+    setError(undefined);
+    try {
+      await profile.mutateAsync({ name: trimmed });
+      setSaved(true);
+    } catch {
+      setError(SAVE_ERROR);
+    }
+  };
+  return (
+    <form
+      style={{ display: 'grid', gap: '0.5rem' }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
+    >
+      <Input
+        label="Store name"
+        value={name}
+        maxLength={120}
+        onChange={(e) => {
+          setName(e.target.value);
+          setSaved(false);
+        }}
+        error={error}
+        hint="Your AI uses this name when it greets buyers on WhatsApp."
+      />
+      {changed && (
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <Button type="submit" disabled={profile.isPending}>{profile.isPending ? 'Saving...' : 'Save store name'}</Button>
+          <Button type="button" variant="secondary" onClick={() => { setName(current); setError(undefined); }}>Cancel</Button>
+        </div>
+      )}
+      <Saved show={saved && !changed} />
+    </form>
   );
 }
 

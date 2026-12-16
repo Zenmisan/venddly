@@ -138,3 +138,9 @@ bun --cwd apps/web run typecheck
 bun --cwd apps/web test
 bun --cwd apps/web run build
 ```
+
+## 2026-12-16: Store name editing and category picker
+- [x] Settings > Business Profile: owners can rename the store (PATCH /stores/:id/profile `{ name }`, 2 to 120 characters). Others see it read-only. Saving refreshes /me, so the sidebar and AI greeting use the new name.
+- [x] Product form: native category select replaced by `features/catalog/CategoryPicker.tsx`. It has a search box, sticky group headings, a "Not open yet" tag on closed categories, a check on the chosen one, and the group name under the choice. Keyboard: arrows, Enter, Escape. It uses the ARIA combobox and listbox pattern.
+- [x] `filterPickerGroups` in categoryModel with 4 tests.
+- Verify: `bunx tsc --noEmit -p apps/web`, `bun test` (apps/web), `bun run build`; checked manually on the mock dev server (search, keyboard pick, rename and save).

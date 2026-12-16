@@ -32,7 +32,16 @@ export function pickerGroups(): Array<{ group: string; rules: CategoryRule[] }> 
 /** Merchants can choose a category only if it is open (cleared by the lawyer) and not banned. */
 export const pickable = (r: CategoryRule) => r.level !== 'BANNED' && r.legalStatus !== 'PENDING_LEGAL';
 
-export const bannedCategories = (): CategoryRule[] => CATEGORY_RULES.filter((r) => r.level === 'BANNED');
+/** Picker groups narrowed to categories whose label or group matches the search words; empty groups are dropped. */
+export function filterPickerGroups(groups: Array<{ group: string; rules: CategoryRule[] }>, query: string) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return groups;
+  return groups
+    .map((g) => ({ ...g, rules: g.rules.filter((r) => words.every((w) => `${r.label} ${g.group}`.toLowerCase().includes(w))) }))
+    .filter((g) => g.rules.length > 0);
+}
+
+export const bannedCategories =(): CategoryRule[] => CATEGORY_RULES.filter((r) => r.level === 'BANNED');
 
 export const PROOF_LABELS: Record<ProofType, string> = {
   NAFDAC_REG: 'NAFDAC registration',

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { CATEGORY_RULES, getCategoryRule, type ProofDocumentDto } from '@venddly/shared';
 import {
+  filterPickerGroups,
   BLOCKED_COPY,
   PROOF_LABELS,
   bannedCategories,
@@ -122,4 +123,23 @@ test('consignment proofs stay off the product form', () => {
   const rule = CATEGORY_RULES.find((r) => r.id === 'livestock')!;
   expect(formProofs(rule).some((r) => r.type === 'VET_MOVEMENT_PERMIT')).toBe(false);
   expect(hasConsignmentProof(rule)).toBe(true);
+});
+
+describe('filterPickerGroups', () => {
+  test('returns every group for an empty search', () => {
+    expect(filterPickerGroups(pickerGroups(), '  ')).toEqual(pickerGroups());
+  });
+  test('matches category labels across words and drops empty groups', () => {
+    const out = filterPickerGroups(pickerGroups(), 'small chops');
+    expect(out.map((g) => g.group)).toEqual(['Food and drink']);
+    expect(out[0]!.rules.map((r) => r.id)).toContain('cooked_food');
+  });
+  test('matches the group name too', () => {
+    const out = filterPickerGroups(pickerGroups(), 'fashion');
+    expect(out).toHaveLength(1);
+    expect(out[0]!.rules.length).toBe(pickerGroups().find((g) => g.group === 'Fashion')!.rules.length);
+  });
+  test('returns nothing for an unknown word', () => {
+    expect(filterPickerGroups(pickerGroups(), 'zzzz')).toEqual([]);
+  });
 });
